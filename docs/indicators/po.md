@@ -22,8 +22,8 @@
 | Category | `momentum` |
 | Registered in `Category` | yes — `Category['momentum']`, so `df.ta.strategy()` sweeps it |
 | Accessor | yes — `df.ta.po()` |
-| Tests | no `tests/test_po.py`; covered only by the suite-wide guards (`tests/test_wiring_accessors.py`, the category suites) |
-| Inputs | C |
+| Tests | `tests/test_po.py` exists but produced no case in the recorded full-suite run |
+| Inputs | H/L/C |
 | Params (**declared signature**) | `length=None` |
 | Params (**effective defaults**) | STUB: not measured — fill from pandas_ta/momentum/po.py |
 | Warm-up (dictionary probe) | 13 |
@@ -42,7 +42,7 @@ module docstring so a reader can see exactly how much of §1 is still owed.
 
 ```
 Projection Oscillator (PO)
-The Projection Oscillator measures the percentage deviation of price from its linear regression trend line. It helps identify overbought and oversold conditions relative to the trend.
+Mel Widner's Projection Oscillator: where the close sits between his Projection Bands, as a percentage (0 at the lower band, 100 at the upper). The bands take the highs (lows) of the last `length` bars, carry each forward to the current bar parallel to the linear regression line of the highs (lows), and keep the highest (lowest).
 ```
 
 ## 2. Columns and ML form
@@ -55,7 +55,7 @@ about the engine, not about this indicator.
 
 | Column | Dictionary ML form | warm-up | observed range on the probe fixture | Register verdict |
 |---|---|---|---|---|
-| `PO_14` | `PX` | 13 | 1.61652e+19 … 4.43199e+19 | no row |
+| `PO_14` | `SF` | 13 | 0.592599 … 99.4174 | no row |
 
 Per-column one-line descriptions are owed with §1: STUB: not measured — fill from pandas_ta/momentum/po.py
 
@@ -71,7 +71,7 @@ and were alive on real prices (`CLAUDE.md`, FVGDEAD).
 | | |
 |---|---|
 | Source | STUB: not measured — fill from pandas_ta/momentum/po.py |
-| Module length | 81 newline-terminated lines, 2225 bytes (`grep -c '' pandas_ta/momentum/po.py`) |
+| Module length | 112 newline-terminated lines, 4018 bytes (`grep -c '' pandas_ta/momentum/po.py`) |
 | Version / licence | STUB: not measured — fill from pandas_ta/momentum/po.py |
 | TA-Lib equivalent | STUB: not measured — fill from docs/TalibPortsMeasured.md |
 | Gate A anchor | STUB: not measured — fill from pandas_ta/momentum/po.py |

@@ -1,12 +1,19 @@
 # -*- coding: utf-8 -*-
 # Volume Flow Indicator (VFI)
 from typing import Any, Optional
+from numpy import log, nan, where
 from pandas import Series
 from pandas_ta.overlap.ma import ma
-from pandas_ta.utils import get_offset, non_zero_range, verify_series
+from pandas_ta.utils import get_offset, verify_series
+
+# Fixed by the published formula, not parameters: Stdev(INTER,30) and Mov(VFI,3,E).
+_VOL_LENGTH = 30
+_SMOOTH_LENGTH = 3
 
 
 def vfi(
+    high: Series,
+    low: Series,
     close: Series,
     volume: Series,
     length: Optional[int] = None,
@@ -19,44 +26,43 @@ def vfi(
     """Indicator: Volume Flow Indicator (VFI)"""
     # Validate arguments
     length = int(length) if length and length > 0 else 130
-    coef = float(coef) if coef else 0.2
-    vcoef = float(vcoef) if vcoef else 2.5
+    coef = float(coef) if coef and coef > 0 else 0.2
+    vcoef = float(vcoef) if vcoef and vcoef > 0 else 2.5
     mamode = mamode.lower() if mamode and isinstance(mamode, str) else "ema"
-    _length = length
-    close = verify_series(close, _length)
-    volume = verify_series(volume, _length)
+    high = verify_series(high, length)
+    low = verify_series(low, length)
+    close = verify_series(close, length)
+    volume = verify_series(volume, length)
     offset = get_offset(offset)
 
-    if close is None or volume is None:
+    if high is None or low is None or close is None or volume is None:
         return None
 
-    # Calculate Result
-    # Typical price
-    typical = close
+    # Calculate Result (Katsanos, TASC June 2004; the MetaStock code line by line)
+    typical = (high + low + close) / 3.0
+    # INTER:=Log(Typical())-Log(Ref(Typical(),-1)); VINTER:=Stdev(INTER,30)
+    inter = log(typical) - log(typical.shift(1))
+    vinter = inter.rolling(_VOL_LENGTH, min_periods=_VOL_LENGTH).std(ddof=0)
+    # CUTOFF:=COEF*VINTER*C
+    cutoff = coef * vinter * close
+    # VAVE:=Ref(Mov(V,PERIOD,S),-1); VMAX:=VAVE*VCOEF; VC:=If(V<VMAX,V,VMAX)
+    vave = volume.rolling(length, min_periods=length).mean().shift(1)
+    vc = volume.where(volume < vave * vcoef, vave * vcoef)
+    # MF:=Typical()-Ref(Typical(),-1)
+    mf = typical - typical.shift(1)
+    # If(MF>CUTOFF,+VC,If(MF<-CUTOFF,-VC,0)); NaN until every input exists
+    vcp = Series(where(mf > cutoff, vc, where(mf < -cutoff, -vc, 0.0)), index=close.index)
+    vcp[mf.isna() | cutoff.isna() | vc.isna()] = nan
+    # VFI:=Sum(...,PERIOD)/VAVE
+    raw = vcp.rolling(length, min_periods=length).sum() / vave.where(vave > 0)
 
-    # Volume cutoff
-    vave = volume.rolling(length).mean().shift(1)
-    vmax = vave * vcoef
-    vc = volume.clip(upper=vmax)
-
-    # Calculate MF (Money Flow) with volatility threshold
-    # Only consider price changes above the threshold
-    inter = typical - typical.shift(1)
-
-    # Apply volatility threshold: coef * close
-    cutoff = coef * close
-    mf = inter.where(inter.abs() > cutoff, 0)
-
-    # VCP (Volume times Cutoff Price)
-    vcp = vc * mf
-
-    # Calculate VFI (protect against division by zero)
-    vave_mean = vave.rolling(length).mean()
-    vave_mean = non_zero_range(vave_mean, vave_mean)
-    vfi = vcp.rolling(length).sum() / vave_mean
-
-    # Smooth VFI
-    vfi = ma(mamode, vfi, length=3)
+    # Mov(VFI,3,E), started at the first defined bar (as macd seeds its signal)
+    first = raw.first_valid_index()
+    vfi = Series(nan, index=close.index, dtype=float)
+    if first is not None:
+        smooth = ma(mamode, raw.loc[first:], length=_SMOOTH_LENGTH)
+        if smooth is not None:
+            vfi = smooth.reindex(close.index)
 
     # Offset
     if offset != 0:
@@ -80,39 +86,41 @@ def vfi(
 
 vfi.__doc__ = """Volume Flow Indicator (VFI)
 
-The Volume Flow Indicator (VFI) is a volume-based indicator that helps identify
-the strength of bulls vs bears in the market. It combines price movement with
-volume to show the flow of money into or out of a security.
+Markos Katsanos' Volume Flow Indicator: a running sum of signed, capped volume over
+`length` bars, divided by the average volume. A bar counts only when its typical price
+moved by more than a volatility cutoff, so small moves add nothing.
 
 Sources:
-    https://www.tradingview.com/script/MhlDpfdS-Volume-Flow-Indicator-LazyBear/
-    https://www.investopedia.com/terms/v/volume-analysis.asp
+    Markos Katsanos, "Using Money Flow To Stay With The Trend", Technical Analysis of
+    Stocks & Commodities, June 2004 (MetaStock code in the article). Code reprinted at
+    https://forum.metastock.com/posts/t151133-Jun-2004--Using-Money-Flow-to-Stay-with-the-Trend
 
 Calculation:
     Default Inputs:
         length=130, coef=0.2, vcoef=2.5, mamode='ema'
 
-    typical = close
-    inter = typical - typical.shift(1)  # Price change
-    cutoff = coef * close  # Volatility threshold
-    mf = inter if abs(inter) > cutoff else 0  # Filter minimal price changes
+    TYP = (high + low + close) / 3
+    INTER = log(TYP) - log(TYP[1])
+    VINTER = STDEV(INTER, 30)            # population (ddof=0), MetaStock's Stdev
+    CUTOFF = coef * VINTER * close
+    VAVE = SMA(volume, length)[1]        # lagged one bar
+    VC = min(volume, vcoef * VAVE)
+    MF = TYP - TYP[1]
+    VCP = +VC if MF > CUTOFF, -VC if MF < -CUTOFF, else 0
+    VFI = EMA(SUM(VCP, length) / VAVE, 3)
 
-    vave = SMA(volume, length).shift(1)
-    vmax = vave * vcoef
-    vc = min(volume, vmax)  # Clipped volume
-
-    vcp = vc * mf  # Volume-weighted money flow
-
-    VFI = SUM(vcp, length) / SMA(vave, length)  # Protected against division by zero
-    VFI = EMA(VFI, 3)  # Smooth the result
+    The 30-bar volatility window and the 3-bar EMA are fixed by the article. The EMA
+    starts at the first defined bar, as `macd` seeds its signal line. VAVE = 0 gives NaN.
 
 Args:
+    high (pd.Series): Series of 'high's
+    low (pd.Series): Series of 'low's
     close (pd.Series): Series of 'close's
     volume (pd.Series): Series of 'volume's
     length (int): The period. Default: 130
-    coef (float): Volatility threshold coefficient (0.2 for day trading, 0.1 for intra-day). Default: 0.2
-    vcoef (float): Volume coefficient. Default: 2.5
-    mamode (str): Moving average mode for smoothing. Default: 'ema'
+    coef (float): Cutoff as a multiple of the 30-bar log-return volatility. Default: 0.2
+    vcoef (float): Volume cap as a multiple of the average volume. Default: 2.5
+    mamode (str): Moving average for the final 3-bar smoothing. Default: 'ema'
     offset (int): How many periods to offset the result. Default: 0
 
 Kwargs:

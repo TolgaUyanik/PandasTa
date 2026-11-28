@@ -42,7 +42,7 @@ module docstring so a reader can see exactly how much of §1 is still owed.
 
 ```
 Volume Weighted MACD (VWMACD)
-Volume Weighted MACD is a variation of the traditional MACD that incorporates volume into the calculation. It uses Volume Weighted Moving Averages (VWMA) instead of EMAs to give more weight to periods with higher volume.
+Buff Dormeier's Volume-Weighted MACD: Appel's MACD with the two exponential averages replaced by volume-weighted moving averages. The signal line stays a plain EMA.
 ```
 
 ## 2. Columns and ML form
@@ -56,8 +56,8 @@ about the engine, not about this indicator.
 | Column | Dictionary ML form | warm-up | observed range on the probe fixture | Register verdict |
 |---|---|---|---|---|
 | `VWMACD_12_26_9` | `PX` | 25 | -5.50816 … 2.71117 | no row |
-| `VWMACDh_12_26_9` | `PX` | 33 | -1.91199 … 1.58729 | no row |
-| `VWMACDs_12_26_9` | `PX` | 33 | -5.26086 … 2.49655 | no row |
+| `VWMACDh_12_26_9` | `PX` | 33 | -1.50339 … 1.23509 | no row |
+| `VWMACDs_12_26_9` | `PX` | 33 | -5.05082 … 2.24041 | no row |
 
 Per-column one-line descriptions are owed with §1: STUB: not measured — fill from pandas_ta/momentum/vwmacd.py
 
@@ -73,7 +73,7 @@ and were alive on real prices (`CLAUDE.md`, FVGDEAD).
 | | |
 |---|---|
 | Source | STUB: not measured — fill from pandas_ta/momentum/vwmacd.py |
-| Module length | 122 newline-terminated lines, 3905 bytes (`grep -c '' pandas_ta/momentum/vwmacd.py`) |
+| Module length | 130 newline-terminated lines, 4265 bytes (`grep -c '' pandas_ta/momentum/vwmacd.py`) |
 | Version / licence | STUB: not measured — fill from pandas_ta/momentum/vwmacd.py |
 | TA-Lib equivalent | STUB: not measured — fill from docs/TalibPortsMeasured.md |
 | Gate A anchor | STUB: not measured — fill from pandas_ta/momentum/vwmacd.py |

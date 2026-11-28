@@ -71,7 +71,7 @@ and were alive on real prices (`CLAUDE.md`, FVGDEAD).
 | | |
 |---|---|
 | Source | STUB: not measured — fill from pandas_ta/momentum/lrsi.py |
-| Module length | 120 newline-terminated lines, 3856 bytes (`grep -c '' pandas_ta/momentum/lrsi.py`) |
+| Module length | 128 newline-terminated lines, 4250 bytes (`grep -c '' pandas_ta/momentum/lrsi.py`) |
 | Version / licence | STUB: not measured — fill from pandas_ta/momentum/lrsi.py |
 | TA-Lib equivalent | STUB: not measured — fill from docs/TalibPortsMeasured.md |
 | Gate A anchor | STUB: not measured — fill from pandas_ta/momentum/lrsi.py |
