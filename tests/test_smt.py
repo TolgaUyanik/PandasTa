@@ -180,8 +180,8 @@ def test_centering_s_does_not_move_the_top_degree_coefficient():
     checks `beta` and not `se(beta)`: se needs (X'X)^-1, and forming X'X
     from raw s squares the already-large condition number, which is the
     instability centring exists to avoid (see the Gate A fixture above,
-    which caught a 13-order-of-magnitude disagreement before centring was
-    added). The se side of the claim is the textbook OLS fact that an affine
+    which caught a ~7-order-of-magnitude disagreement, 1.68e6 vs 1.30e13,
+    before centring was added). The se side of the claim is the textbook OLS fact that an affine
     reparametrisation of a regressor changes only the lower-order
     coefficients' variances, not the top-degree one's -- not re-derived
     numerically here because the raw basis is precisely the computation

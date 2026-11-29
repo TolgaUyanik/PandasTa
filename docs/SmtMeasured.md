@@ -6,9 +6,8 @@ start point of a trailing window, for four trend shapes. Issue #436 (2026-11-29)
 parameters `length=100, min_length=20, phi=0.5`. Same family as SADF-100 (filed the same
 day, separate issue).
 
-**Status: Gates A, B, D, E cleared (all four columns SHIP); Gate C synthetic only
-(real-data counts still owed).** `smt` is in `Category`, so any `df.ta.strategy()` sweep
-in the parent repo picks it up.
+**Status: Gates A–E cleared (all four columns SHIP).** `smt` is in `Category`, so any
+`df.ta.strategy()` sweep in the parent repo picks it up.
 
 Shipped: `pandas_ta/statistics/smt.py`, four columns `SMT_POLY1_100_20`,
 `SMT_POLY2_100_20`, `SMT_EXP_100_20`, `SMT_POW_100_20`. Tests: `tests/test_smt.py` (13).
@@ -40,7 +39,8 @@ then needs one `X'y` (one matmul against the sliding windows of that length) and
 
 The first build used raw `s = 1..n` in the design matrix. At `n = 30`, comparing against
 an independent `numpy.linalg.lstsq` oracle (`tests/test_smt.py`'s Gate A fixture) the two
-methods disagreed by **13 orders of magnitude** (1.68e6 vs 1.30e13) on `SMT_POLY1`: `s^2`
+methods disagreed by ~7 orders of magnitude (1.68e6 vs 1.30e13, a factor of 7.7e6) on
+`SMT_POLY1`: `s^2`
 reaching into the thousands next to a column of 1s makes the EXPLICIT `(X'X)^-1` this
 module needs (one inverse per window length, reused by every bar — the whole point of the
 design) too ill-conditioned to trust.
@@ -85,9 +85,9 @@ failure mode CLAUDE.md names).
 | Gate | Result | Evidence |
 |---|---|---|
 | A Correctness | pass (book formula; no reference implementation exists to diff against — the weakest of the four source kinds, per `docs/ImplementingAnIndicator.md`) | `test_against_a_hand_fixture_single_window`: at `min_length == length` there is exactly one start point, and the module's output for all four shapes matches an independently written `numpy.linalg.lstsq` oracle to `rtol=1e-9` on a 30-bar random-walk window |
-| B Causality | pass | `_reach` (perturb only bars >= cut, by ×1.37) measures **0** bars of look-ahead for the real module on a 1,200-bar synthetic walk (seed 11) across both test and proxy runs; a mutant that shifts the output one bar into the future is caught (`_reach >= 1`) |
-| C Reachability | synthetic only | 1,200-bar GBM walk (seed 11): all four columns finite 1,101 times (first valid bar 99, the 100th close), 1,101 distinct values each, 0 constant. Ranges: `POLY1` [0.4536, 3.5726], `POLY2` [0.4563, 3.8968], `EXP` [0.4765, 6.0591], `POW` [0.5165, 3.2385] — all non-negative, as the issue states. **Real-data counts owed.** |
-| D Scale-free | pass | ×8 / ×64: bit-identical, max \|diff\| `0.000e+00` on all four columns (Poly1 scales its coefficient and SE together; the log specs ratio against an anchor that scales the same way, per `trend_scan`'s device, so the shift lands only on the intercept both ignore). ×10 / ×3.7: max relative diff `6.1e-12` to `7.2e-12` (well inside `rtol=1e-9`'s complement — measured, not asserted, since the test bar is 1e-9 and these pass well under it). 0 < 1,101 fires < 1,200 bars |
+| B Causality | pass | `_reach` (perturb only bars >= cut, by ×1.37) measures **0** bars of look-ahead for the real module and >= 1 for the shift(-1) mutant on the test's 600-bar walk (seed 0, `tests/test_smt.py`), and 0 on the proxy's 1,200-bar walk (seed 11, `docs/measure_smt_proxy.py`) |
+| C Reachability | pass | Real data (Gate E's 89 frozen BIST frames, `overlap_max.csv`): all four columns 390,038 non-NaN and 390,038 non-zero (0 exact zeros) of 398,849 pooled bars, i.e. `0 < fires < n` holds for every shipped column (`SMT_POLY1`'s `n` of 390,023 two rows below is the paired sample size against `EFFICIENCY_RATIO`, not its own fire count — its own fire count is 390,038 like the other three). Synthetic sanity check, 1,200-bar GBM walk (seed 11): all four columns finite 1,101 times (first valid bar 99, the 100th close), 1,101 distinct values each, 0 constant. Ranges: `POLY1` [0.4536, 3.5726], `POLY2` [0.4563, 3.8968], `EXP` [0.4765, 6.0591], `POW` [0.5165, 3.2385] — all non-negative, as the issue states. |
+| D Scale-free | pass | ×8 / ×64: bit-identical, max \|diff\| `0.000e+00` on all four columns (Poly1 scales its coefficient and SE together; the log specs ratio against an anchor that scales the same way, per `trend_scan`'s device, so the shift lands only on the intercept both ignore). ×10 / ×3.7: max relative diff 6.1e-12 to 7.2e-12, three orders inside the `rtol=1e-9` the test asserts. 0 < 1,101 fires < 1,200 bars |
 | E Attribution | **pass — all four SHIP** | see below |
 | F Suites | this repo only (parent repo is issue-solver's / launcher's) | see below |
 
@@ -100,9 +100,11 @@ python -m pytest -q tests/test_smt.py tests/test_readme_counts.py tests/test_alt
     tests/test_wiring_accessors.py tests/test_ml_companions.py tests/test_gate_e_ledger.py \
     tests/test_pine_coverage_csv.py tests/test_prose_counts_match_the_csvs.py
 ```
-Result: 1 failed, 1790 passed, 7 skipped. The one failure is
-`tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one` — expected:
-`smt` is wired into `Category` and owes a Gate E row, which does not exist yet.
+Result at the time (before the ledger row existed): 1 failed, 1790 passed, 7
+skipped, the one failure being
+`tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one` —
+expected. Re-run now, at HEAD, after the ledger row was recorded (commit
+31f3d3f): 1816 passed, 7 skipped, 0 failed — `test_gate_e_ledger.py` passes.
 
 ```
 python docs/measure_smt_cpu.py
@@ -150,6 +152,4 @@ Gate E was available; the real Gate E run above is the authoritative measurement
 
 ## To close
 
-1. Fill Gate C from the same real BIST frames (fires, non-negativity, range per column) —
-   still owed; nothing here blocks shipping since Gate E has already cleared.
-2. Run both repos' whole suites (parent repo: issue-solver/launcher).
+1. Run both repos' whole suites (parent repo: issue-solver/launcher).
