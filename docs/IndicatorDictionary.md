@@ -296,6 +296,7 @@ No counts are printed here (#331: a retyped or generated total is a line every p
 | `rd_quadfit_resid_20` | C | `length=None` | `RD_QUADFIT_RESID_20` SF | 19 | Over a trailing window of `length` bars of log close, fits a 2nd-order polynomial (quadratic) by ordinary least squares and reports the LAST bar's… |
 | `rolling_sum` | C | `length=None` | `SUM_10` PX | 9 | The sliding sum of the last `length` values. |
 | `skew` | C | `length=None` | `SKEW_30` SF | 29 | Sources: |
+| `smt` | C | `length=None`, `min_length=None`, `phi=None` | `SMT_POLY1_100_20` SF<br>`SMT_POLY2_100_20` SF<br>`SMT_EXP_100_20` SF<br>`SMT_POW_100_20` SF | 99 | For the end bar t and every start bar t0 with n = t - t0 + 1 between `min_length` and `length` (81 start points at the defaults), fits one of four… |
 | `stability` | C | `length=None` | `STABILITY_100` SF | 100 | How concentrated a persistent directional run is inside a rolling window of one-bar returns: z-score the window's returns, split them into tiles,… |
 | `stdev` | C | `length=None`, `ddof=1` | `STDEV_30` PX | 29 | Sources: |
 | `stl_seasonal_strength` | C | `length=None` | `STLSEAS_100` SF | 99 | The strength of a 5-bar (trading-week) seasonal cycle in a rolling window of log close, from an STL (Seasonal-Trend decomposition using LOESS) fit of… |
@@ -670,6 +671,7 @@ Indicators whose every column is `SF`, `BIN`, or `ORD` — no transformation nee
 - `rd_knot_pos_40`
 - `rd_quadfit_resid_20`
 - `skew`
+- `smt`
 - `stability`
 - `stl_seasonal_strength`
 - `stl_trend_strength`
