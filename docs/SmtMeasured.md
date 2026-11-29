@@ -10,7 +10,7 @@ day, separate issue).
 `df.ta.strategy()` sweep in the parent repo picks it up.
 
 Shipped: `pandas_ta/statistics/smt.py`, four columns `SMT_POLY1_100_20`,
-`SMT_POLY2_100_20`, `SMT_EXP_100_20`, `SMT_POW_100_20`. Tests: `tests/test_smt.py` (13).
+`SMT_POLY2_100_20`, `SMT_EXP_100_20`, `SMT_POW_100_20`. Tests: `tests/test_smt.py` (14).
 Numbers: `python docs/measure_smt_proxy.py`. Environment: Python 3.11.2, pandas 2.3.3,
 numpy 1.26.4. Measured 2026-11-29.
 
@@ -84,10 +84,10 @@ failure mode CLAUDE.md names).
 
 | Gate | Result | Evidence |
 |---|---|---|
-| A Correctness | pass (book formula; no reference implementation exists to diff against — the weakest of the four source kinds, per `docs/ImplementingAnIndicator.md`) | `test_against_a_hand_fixture_single_window`: at `min_length == length` there is exactly one start point, and the module's output for all four shapes matches an independently written `numpy.linalg.lstsq` oracle to `rtol=1e-9` on a 30-bar random-walk window |
+| A Correctness | pass (book formula; no reference implementation exists to diff against — the weakest of the four source kinds, per `docs/ImplementingAnIndicator.md`) | `test_against_a_hand_fixture_single_window`: at `min_length == length` there is exactly one start point, and the module's output for all four shapes matches an independently written `numpy.linalg.lstsq` oracle to `rtol=1e-9` on a 30-bar random-walk window. `test_against_a_hand_fixture_multi_window`: at `length=30, min_length=20` (11 start points) on a 60-bar walk, the same `lstsq` oracle loops every window length — each with its own `(n-1)**phi` normaliser — and takes the max itself, matching the module at three end bars to `rtol=1e-9`; this is the fixture that exercises the sup over t0 and the per-window normaliser the single-window fixture cannot |
 | B Causality | pass | `_reach` (perturb only bars >= cut, by ×1.37) measures **0** bars of look-ahead for the real module and >= 1 for the shift(-1) mutant on the test's 600-bar walk (seed 0, `tests/test_smt.py`), and 0 on the proxy's 1,200-bar walk (seed 11, `docs/measure_smt_proxy.py`) |
 | C Reachability | pass | Real data (Gate E's 89 frozen BIST frames, `overlap_max.csv`): all four columns 390,038 non-NaN and 390,038 non-zero (0 exact zeros) of 398,849 pooled bars, i.e. `0 < fires < n` holds for every shipped column (`SMT_POLY1`'s `n` of 390,023 two rows below is the paired sample size against `EFFICIENCY_RATIO`, not its own fire count — its own fire count is 390,038 like the other three). Synthetic sanity check, 1,200-bar GBM walk (seed 11): all four columns finite 1,101 times (first valid bar 99, the 100th close), 1,101 distinct values each, 0 constant. Ranges: `POLY1` [0.4536, 3.5726], `POLY2` [0.4563, 3.8968], `EXP` [0.4765, 6.0591], `POW` [0.5165, 3.2385] — all non-negative, as the issue states. |
-| D Scale-free | pass | ×8 / ×64: bit-identical, max \|diff\| `0.000e+00` on all four columns (Poly1 scales its coefficient and SE together; the log specs ratio against an anchor that scales the same way, per `trend_scan`'s device, so the shift lands only on the intercept both ignore). ×10 / ×3.7: max relative diff 6.1e-12 to 7.2e-12, three orders inside the `rtol=1e-9` the test asserts. 0 < 1,101 fires < 1,200 bars |
+| D Scale-free | pass | ×8 / ×64: bit-identical, max \|diff\| `0.000e+00` on all four columns (Poly1 scales its coefficient and SE together; the log specs ratio against an anchor that scales the same way, per `trend_scan`'s device, so the shift lands only on the intercept both ignore). ×10 / ×3.7: max relative diff 6.1e-12 to 7.2e-12, two orders inside the `rtol=1e-9` the test asserts (a factor of 139 at worst). 0 < 1,101 fires < 1,200 bars |
 | E Attribution | **pass — all four SHIP** | see below |
 | F Suites | this repo only (parent repo is issue-solver's / launcher's) | see below |
 
@@ -103,8 +103,12 @@ python -m pytest -q tests/test_smt.py tests/test_readme_counts.py tests/test_alt
 Result at the time (before the ledger row existed): 1 failed, 1790 passed, 7
 skipped, the one failure being
 `tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one` —
-expected. Re-run now, at HEAD, after the ledger row was recorded (commit
-31f3d3f): 1816 passed, 7 skipped, 0 failed — `test_gate_e_ledger.py` passes.
+expected. Re-run after the ledger row was recorded (commit 31f3d3f): 1816
+passed, 7 skipped, 0 failed. Re-run again after review round 2 added the
+Gate A multi-window fixture (`test_against_a_hand_fixture_multi_window`):
+1817 passed, 7 skipped, 0 failed — `test_gate_e_ledger.py` still passes
+(the new test does not touch `pandas_ta/statistics/smt.py`'s bytes, so the
+recorded module sha1 is untouched).
 
 ```
 python docs/measure_smt_cpu.py
@@ -112,7 +116,7 @@ python docs/measure_smt_cpu.py
 Runs `tests/test_smt.py` with `NPY_DISABLE_CPU_FEATURES="AVX512F AVX512_SKX AVX2 FMA3"`
 (this machine's set; numpy's dispatchable features still enabled after that:
 `SSSE3, SSE41, POPCNT, SSE42, AVX, F16C, AVX512CD, AVX512_CLX, AVX512_CNL, AVX512_ICL`).
-Result: 13 passed (rerun after the review-round `n <= k` fix above).
+Result: 14 passed (rerun after review round 2 added the Gate A multi-window fixture).
 
 Whole suites: run by issue-solver in clean worktrees (see the PR body).
 
@@ -150,6 +154,12 @@ already-shipped scale-free statistics columns:
 This was a sanity check against three comparators already in this package, run before
 Gate E was available; the real Gate E run above is the authoritative measurement.
 
-## To close
+## Whole-suite gate (launcher, round 1)
 
-1. Run both repos' whole suites (parent repo: issue-solver/launcher).
+Clean worktrees, base `b89f26aaf20f` vs HEAD `00c2f43e73e9` (the commit this review
+round followed): PandasTa `python -m pytest -q` 17331 passed / 1 failed / 0 errors /
+93 skipped at base, 17370 passed / 1 failed / 0 errors / 93 skipped at HEAD (same
+pre-existing failure both sides, 39 new tests passing, 0 regressions). Backtesting
+`python -m pytest -q tests/` (PYTHONPATH = PandasTa) bit-identical at base and HEAD:
+2211 passed / 32 failed / 4 errors / 17 skipped, 0 regressions. Gate F closed for
+that round; this round's own whole-suite numbers are the launcher's to measure next.

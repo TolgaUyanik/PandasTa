@@ -4,7 +4,12 @@
 1. Gate A: at `min_length == length` there is exactly ONE start point, so the
    module's max-over-t0 degenerates to one window -- independently recomputed
    with `numpy.linalg.lstsq` (not this module's rolling-moments device) from
-   the book's own formula and asserted bit-close (`test_against_a_hand_fixture`).
+   the book's own formula and asserted bit-close
+   (`test_against_a_hand_fixture_single_window`). A second fixture,
+   `test_against_a_hand_fixture_multi_window`, restores the two things that
+   fixture collapses -- the sup over 11 start points and the per-window
+   `(t - t0)^phi` normaliser -- by looping the same `lstsq` oracle over every
+   window length at several end bars and taking the max itself.
 2. Gate B: the module reads only bars <= t. `_reach` (perturb only the tail)
    measures 0 bars of look-ahead for the real module and >= 1 for a mutant
    whose output is shifted one bar into the future.
@@ -170,6 +175,54 @@ def test_against_a_hand_fixture_single_window():
     for col, exp in expected.items():
         np.testing.assert_allclose(out[col].iloc[-1], exp, rtol=1e-9, atol=0)
         assert out[col].iloc[:-1].isna().all(), f"{col}: more than one start point fired"
+
+
+def test_against_a_hand_fixture_multi_window():
+    """Gate A, multi-window: the single-window fixture above pins the
+    formula at exactly one n, where both the sup over t0 and the per-window
+    `(t - t0)^phi` normaliser are constant and so untested. Here
+    `length=30, min_length=20` (11 start points) on a 60-bar walk, the oracle
+    loops `numpy.linalg.lstsq` over every n in [20, 30] -- each with its own
+    `(n - 1)**phi` -- and takes the max itself, independently of this
+    module's rolling-moments device, at three different end bars."""
+    length, min_length, phi = 30, 20, 0.5
+    close = _close(n=60, seed=7)
+    y_raw, y_log = close.to_numpy(), np.log(close.to_numpy())
+
+    def design(n, kind):
+        s = np.arange(1, n + 1, dtype=float)
+        if kind == "pow":
+            return np.column_stack([np.ones(n), np.log(s)])
+        sc = s - (n + 1) / 2.0   # same centring as pandas_ta.statistics.smt._design
+        if kind in ("poly1", "poly2"):
+            return np.column_stack([np.ones(n), sc, sc * sc])
+        return np.column_stack([np.ones(n), sc])
+
+    def stat(X, y_window):
+        beta, *_ = np.linalg.lstsq(X, y_window, rcond=None)
+        resid = y_window - X @ beta
+        sse = float(resid @ resid)
+        k = X.shape[1]
+        n = len(y_window)
+        se = (sse / (n - k) * np.linalg.inv(X.T @ X)[-1, -1]) ** 0.5
+        return abs(beta[-1]) / (se * (n - 1) ** phi)
+
+    specs = (
+        ("SMT_POLY1", y_raw, "poly1"),
+        ("SMT_POLY2", y_log, "poly2"),
+        ("SMT_EXP", y_log, "exp"),
+        ("SMT_POW", y_log, "pow"),
+    )
+    out = smt(close, length=length, min_length=min_length, phi=phi)
+
+    for end in (35, 45, 59):   # bar positions >= length - 1 = 29
+        for tag, y_full, kind in specs:
+            col = f"{tag}_{length}_{min_length}"
+            best = max(
+                stat(design(n, kind), y_full[end - n + 1:end + 1])
+                for n in range(min_length, length + 1)
+            )
+            np.testing.assert_allclose(out[col].iloc[end], best, rtol=1e-9, atol=0)
 
 
 def test_centering_s_does_not_move_the_top_degree_coefficient():
