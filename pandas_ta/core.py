@@ -2276,6 +2276,11 @@ class AnalysisIndicators(BasePandasObject):
         result = skew(close=close, length=length, offset=offset, **kwargs)
         return self._post_process(result, **kwargs)
 
+    def smt(self, length=None, min_length=None, phi=None, offset=None, **kwargs):
+        close = self._get_column(kwargs.pop("close", "close"))
+        result = smt(close=close, length=length, min_length=min_length, phi=phi, offset=offset, **kwargs)
+        return self._post_process(result, **kwargs)
+
     def stability(self, length=None, offset=None, **kwargs):
         close = self._get_column(kwargs.pop("close", "close"))
         result = stability(close=close, length=length, offset=offset, **kwargs)

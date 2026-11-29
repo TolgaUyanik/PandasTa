@@ -49,6 +49,7 @@ from .rd_knot_dslope_40 import rd_knot_dslope_40
 from .rd_knot_pos_40 import rd_knot_pos_40
 from .rd_quadfit_resid_20 import rd_quadfit_resid_20
 from .skew import skew
+from .smt import smt
 from .stability import stability
 from .stdev import stdev
 from .stl_seasonal_strength import stl_seasonal_strength

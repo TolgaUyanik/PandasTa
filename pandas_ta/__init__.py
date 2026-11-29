@@ -278,6 +278,7 @@ Category = {
         "rd_quadfit_resid_20",
         "rolling_sum",
         "skew",
+        "smt",
         "stability",
         "stdev",
         "stl_seasonal_strength",
