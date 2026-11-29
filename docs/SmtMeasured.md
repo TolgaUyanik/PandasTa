@@ -6,9 +6,9 @@ start point of a trailing window, for four trend shapes. Issue #436 (2026-11-29)
 parameters `length=100, min_length=20, phi=0.5`. Same family as SADF-100 (filed the same
 day, separate issue).
 
-**Status: Gates A, B, D cleared; Gate C synthetic only (real-data counts owed); Gate E
-PENDING, run by issue-solver after this session. Do not merge to `main` before Gate E**:
-`smt` is in `Category`, so any `df.ta.strategy()` sweep in the parent repo picks it up.
+**Status: Gates A, B, D, E cleared (all four columns SHIP); Gate C synthetic only
+(real-data counts still owed).** `smt` is in `Category`, so any `df.ta.strategy()` sweep
+in the parent repo picks it up.
 
 Shipped: `pandas_ta/statistics/smt.py`, four columns `SMT_POLY1_100_20`,
 `SMT_POLY2_100_20`, `SMT_EXP_100_20`, `SMT_POW_100_20`. Tests: `tests/test_smt.py` (13).
@@ -88,7 +88,7 @@ failure mode CLAUDE.md names).
 | B Causality | pass | `_reach` (perturb only bars >= cut, by ×1.37) measures **0** bars of look-ahead for the real module on a 1,200-bar synthetic walk (seed 11) across both test and proxy runs; a mutant that shifts the output one bar into the future is caught (`_reach >= 1`) |
 | C Reachability | synthetic only | 1,200-bar GBM walk (seed 11): all four columns finite 1,101 times (first valid bar 99, the 100th close), 1,101 distinct values each, 0 constant. Ranges: `POLY1` [0.4536, 3.5726], `POLY2` [0.4563, 3.8968], `EXP` [0.4765, 6.0591], `POW` [0.5165, 3.2385] — all non-negative, as the issue states. **Real-data counts owed.** |
 | D Scale-free | pass | ×8 / ×64: bit-identical, max \|diff\| `0.000e+00` on all four columns (Poly1 scales its coefficient and SE together; the log specs ratio against an anchor that scales the same way, per `trend_scan`'s device, so the shift lands only on the intercept both ignore). ×10 / ×3.7: max relative diff `6.1e-12` to `7.2e-12` (well inside `rtol=1e-9`'s complement — measured, not asserted, since the test bar is 1e-9 and these pass well under it). 0 < 1,101 fires < 1,200 bars |
-| E Attribution | **PENDING** | run by issue-solver after this session |
+| E Attribution | **pass — all four SHIP** | see below |
 | F Suites | this repo only (parent repo is issue-solver's / launcher's) | see below |
 
 ## Gate F
@@ -114,7 +114,27 @@ Result: 13 passed (rerun after the review-round `n <= k` fix above).
 
 Whole suites: run by issue-solver in clean worktrees (see the PR body).
 
-## Proxy correlation (NOT Gate E)
+## Gate E — measured 2026-11-29
+
+Run `is436-smt-6f83079c`, `../Backtesting` harness, 89 frozen BIST frames, 687 comparators
+(329 `compute_all` ∪ 358 `ml_features` manifest). `pandas_ta_src_sha1 0e7be3e1d`, candidate
+module sha1 `6308477bf`. Canary (`AKBNK.IS, BIENY.IS, AGHOL.IS, SASA.IS`): bit-equal.
+Environment: `pandas 2.3.3 numpy 1.26.4`.
+
+| column | max \|ρ\| | against | n | per-frame max median \|ρ\| | against (per-frame) | frames ≥ 0.90 | verdict |
+|---|---|---|---|---|---|---|---|
+| `SMT_POLY1_100_20` | 0.3330 | `EFFICIENCY_RATIO` (compute_all) | 390,023 | 0.3330 | `mad_pct` | 0/89 | SHIP |
+| `SMT_POLY2_100_20` | 0.3248 | `mad_pct` (manifest) | 390,038 | 0.3257 | `mad_pct` | 0/89 | SHIP |
+| `SMT_EXP_100_20` | 0.6202 | `ADX` (compute_all) | 390,038 | 0.6317 | `ADX` | 0/89 | SHIP |
+| `SMT_POW_100_20` | 0.3771 | `ICHI_TK_CROSS_AGE` (compute_all) | 390,038 | 0.3735 | `ICHI_TK_CROSS_AGE` | 0/89 | SHIP |
+
+CLAUDE.md bands (`r3-perframe-0.90`): STRUCK at pooled ≥ 0.90 or a top-5 comparator's
+per-frame median ≥ 0.90; DISCLOSE_GAP 0.80–0.90; DISCLOSE 0.76–0.80; SHIP < 0.76. All four
+columns land at 0.32–0.62 pooled and per-frame, well under the 0.76 SHIP line — nothing
+struck, nothing disclosed, all four ship as built. Ledger row recorded:
+`python docs/gate_e_ledger.py record <run dir> --measured 2026-11-29`.
+
+## Proxy correlation (NOT Gate E, superseded by the real run above)
 
 Spearman ρ on one synthetic GBM walk (σ = 0.02, seed 1, 1,200 bars), against a few
 already-shipped scale-free statistics columns:
@@ -125,16 +145,11 @@ already-shipped scale-free statistics columns:
 | `STABILITY_100` | 0.4442 | 0.4602 | 0.1455 | 0.0808 |
 | `KPSS_100` | 0.3044 | 0.3121 | 0.1244 | 0.2432 |
 
-All well under CLAUDE.md's 0.76 ship line; this is a sanity check against three
-comparators already in this package, not Gate E, which compares against the parent
-repo's full 687-comparator set over 89 BIST frames.
+This was a sanity check against three comparators already in this package, run before
+Gate E was available; the real Gate E run above is the authoritative measurement.
 
 ## To close
 
-1. Run Gate E (owner/issue-solver, parent repo): `build --rebuild` then
-   `run --module pandas_ta.statistics.smt --name smt`.
-2. Record the ledger row: `python docs/gate_e_ledger.py record <run dir> --measured YYYY-MM-DD`.
-3. Fill Gate C from the same real BIST frames (fires, non-negativity, range per column).
-4. Apply CLAUDE.md's thresholds. On a STRUCK verdict, delete the module, export, `Category`
-   entry, accessor and tests, and keep this file as the receipt.
-5. Run both repos' whole suites.
+1. Fill Gate C from the same real BIST frames (fires, non-negativity, range per column) —
+   still owed; nothing here blocks shipping since Gate E has already cleared.
+2. Run both repos' whole suites (parent repo: issue-solver/launcher).
