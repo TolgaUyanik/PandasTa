@@ -119,6 +119,7 @@ Category = {
         "macd",
         "macd_area_divergence",
         "mom",
+        "obtr",
         "osap_intmom",
         "osap_lrrev",
         "osap_mrrev",
