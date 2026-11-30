@@ -71,7 +71,7 @@ and were alive on real prices (`CLAUDE.md`, FVGDEAD).
 | | |
 |---|---|
 | Source | STUB: not measured — fill from pandas_ta/volume/vfi.py |
-| Module length | 135 newline-terminated lines, 5313 bytes (`grep -c '' pandas_ta/volume/vfi.py`) |
+| Module length | 136 newline-terminated lines, 5430 bytes (`grep -c '' pandas_ta/volume/vfi.py`) |
 | Version / licence | STUB: not measured — fill from pandas_ta/volume/vfi.py |
 | TA-Lib equivalent | STUB: not measured — fill from docs/TalibPortsMeasured.md |
 | Gate A anchor | STUB: not measured — fill from pandas_ta/volume/vfi.py |

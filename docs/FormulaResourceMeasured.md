@@ -20,8 +20,10 @@ changed; one was then removed on its Gate E measurement.
 - A NaN bar inside the series (e.g. a missing volume) now gives NaN in `VFI_*` and in
   `VWMACDs_*`/`VWMACDh_*` wherever the raw value is NaN, instead of a capped volume or the
   EMA's last value (`test_a_nan_volume_bar_is_not_counted_and_not_carried`,
-  `test_vwmacd_signal_is_nan_wherever_the_line_is`). After the gap the EMA resumes from its
-  pre-gap state; it is not re-seeded (values after a gap are not pinned by a test).
+  `test_vwmacd_signal_is_nan_wherever_the_line_is`). After the gap the EMA is not
+  re-seeded: pandas `ewm(adjust=False)` keeps the pre-gap value with its weight decayed over the
+  gap, so the first value after it is not `(1 - a) * prev + a * x` (values after a gap are not
+  pinned by a test).
 
 ## Gates A–D (tests, measured 2026-11-30)
 

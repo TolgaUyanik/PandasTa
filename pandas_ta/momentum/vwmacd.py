@@ -114,8 +114,9 @@ Calculation:
     Signal = EMA(VWMACD, signal)
     Histogram = VWMACD - Signal
 
-    Signal is NaN wherever the line is NaN; after such a gap the EMA resumes from its
-    pre-gap state, it is not re-seeded.
+    Signal is NaN wherever the line is NaN. After such a gap the EMA is not re-seeded:
+    pandas `ewm(adjust=False)` keeps the pre-gap value with its weight decayed over the
+    gap, so the first value after it is not (1 - a) * prev + a * x.
 
 Args:
     close (pd.Series): Series of 'close's
