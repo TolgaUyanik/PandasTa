@@ -13,7 +13,9 @@ differences (0-100 scale, L seeded with the first close, CU + CD = 0 gives 0).
 
 What is pinned: correctness against independent recompositions (vwmacd: pandas sums and
 a hand-written EMA recursion; lrsi: a scalar transcription of backtrader's `next()`),
-causality by future-perturbation, and the column names.
+causality by future-perturbation, NaN gaps, and the column names. Not pinned: scale-free
+(the vwmacd line and signal are price-scaled, PX) and a mutant test -- both modules are
+grandfathered in Gate E, and the vwmacd line's STRUCK verdict predates #429.
 """
 import numpy as np
 import pytest
@@ -84,6 +86,17 @@ def test_lrsi_follows_the_laguerre_recursion(gamma):
     out = lrsi(c, gamma=gamma)
     np.testing.assert_allclose(out.values, _lrsi_reference(c, gamma), rtol=1e-12, atol=1e-12)
     assert out.name == "LRSI_14"
+
+
+def test_vwmacd_signal_is_nan_wherever_the_line_is():
+    c, v = _cv()
+    v.iloc[300] = np.nan
+    out = vwmacd(c, v)
+    line, sig = out["VWMACD_12_26_9"], out["VWMACDs_12_26_9"]
+    assert line.iloc[300:326].isna().all()
+    assert sig[line.isna()].isna().all()
+    assert out["VWMACDh_12_26_9"][line.isna()].isna().all()
+    assert sig.iloc[-1] == sig.iloc[-1]
 
 
 def _leaks(fn, n=500):

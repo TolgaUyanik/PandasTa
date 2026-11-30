@@ -115,6 +115,16 @@ def test_zero_average_volume_gives_nan_not_inf():
     assert out.isna().all()
 
 
+def test_a_nan_volume_bar_is_not_counted_and_not_carried():
+    # One missing volume bar: VC must not become VMAX (NaN < VMAX is False), and the
+    # EMA must not print its last value through the bars whose raw VFI is NaN.
+    h, l, c, v = _hlcv()
+    v.iloc[300] = np.nan
+    out = vfi(h, l, c, v, length=40)
+    assert out.iloc[300:341].isna().all()  # bar 300 in SUM(.,40) to 339, in VAVE to 340
+    assert out.iloc[299] == out.iloc[299] and out.iloc[-1] == out.iloc[-1]
+
+
 # -------------------------------------------------------------- causality
 
 _REAL = importlib.import_module("pandas_ta.volume.vfi")
@@ -159,8 +169,7 @@ def test_lead_mutant_is_caught():
 def test_bit_identical_under_power_of_two_scaling(k):
     h, l, c, v = _hlcv()
     base = vfi(h, l, c, v)
-    assert base.equals(vfi(h * k, l * k, c * k, v)) or np.allclose(
-        base.dropna(), vfi(h * k, l * k, c * k, v).dropna(), rtol=0, atol=1e-12)
+    assert base.equals(vfi(h * k, l * k, c * k, v))
     assert base.equals(vfi(h, l, c, v * k))
 
 

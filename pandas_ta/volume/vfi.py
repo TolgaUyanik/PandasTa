@@ -47,7 +47,7 @@ def vfi(
     cutoff = coef * vinter * close
     # VAVE:=Ref(Mov(V,PERIOD,S),-1); VMAX:=VAVE*VCOEF; VC:=If(V<VMAX,V,VMAX)
     vave = volume.rolling(length, min_periods=length).mean().shift(1)
-    vc = volume.where(volume < vave * vcoef, vave * vcoef)
+    vc = volume.where(volume < vave * vcoef, vave * vcoef).where(volume.notna())  # NaN volume stays NaN
     # MF:=Typical()-Ref(Typical(),-1)
     mf = typical - typical.shift(1)
     # If(MF>CUTOFF,+VC,If(MF<-CUTOFF,-VC,0)); NaN until every input exists
@@ -62,7 +62,8 @@ def vfi(
     if first is not None:
         smooth = ma(mamode, raw.loc[first:], length=_SMOOTH_LENGTH)
         if smooth is not None:
-            vfi = smooth.reindex(close.index)
+            # NaN wherever the raw VFI is NaN: the EMA would carry its last value across a gap
+            vfi = smooth.reindex(close.index).where(raw.notna())
 
     # Offset
     if offset != 0:

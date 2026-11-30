@@ -46,7 +46,8 @@ def vwmacd(
     if first is not None:
         _signal = ema(vwmacd.loc[first:], length=signal)
         if _signal is not None:
-            signal_line = _signal.reindex(vwmacd.index)
+            # NaN wherever the line is NaN: the EMA would carry its last value across a gap
+            signal_line = _signal.reindex(vwmacd.index).where(vwmacd.notna())
 
     # Histogram
     histogram = vwmacd - signal_line

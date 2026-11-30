@@ -14,13 +14,17 @@ changed; one was then removed on its Gate E measurement.
 ## Breaking changes
 
 - `vfi` now needs `high` and `low` (Katsanos uses the typical price). The old
-  `vfi(close, volume, ...)` call raises.
+  `vfi(close, volume, ...)` call raises `TypeError` (measured for the 2- and 3-argument forms).
 - `po` (`PO_14`) is gone: module, export, `Category` entry and accessor.
 - `VWMACDs_*` and `VWMACDh_*` values changed; column names did not.
+- A NaN bar inside the series (e.g. a missing volume) now gives NaN in `VFI_*` and in
+  `VWMACDs_*`/`VWMACDh_*` wherever the raw value is NaN, instead of a capped volume or the
+  EMA's last value (`test_a_nan_volume_bar_is_not_counted_and_not_carried`,
+  `test_vwmacd_signal_is_nan_wherever_the_line_is`).
 
 ## Gates A–D (tests, measured 2026-11-30)
 
-`tests/test_vfi.py`, 11 tests:
+`tests/test_vfi.py`, 12 tests:
 - A: bar-by-bar against a scalar transcription of the MetaStock lines, at (130, 0.2, 2.5) and
   (40, 0.1, 1.5); the column takes >100 distinct values and both signs; zero volume gives NaN.
 - B: future perturbation at 12 offsets moves nothing; the mutant (VAVE's one-bar lag turned into
@@ -28,16 +32,18 @@ changed; one was then removed on its Gate E measurement.
   change a sign or cap decision). The test asserts more than half.
 - D: bit-identical under ×8/×64, within 1e-9 under ×10/×3.7, `0 < fires < n`.
 
-`tests/test_vwmacd_lrsi.py`, 7 tests:
+`tests/test_vwmacd_lrsi.py`, 8 tests:
 - vwmacd against an independent VWMA difference and a hand-written EMA recursion, at (12, 26, 9)
   and (5, 20, 4).
 - lrsi against a scalar transcription of backtrader's `next()` at gamma 0.2, 0.5, 0.8.
-- Neither reads the future; accessors.
+- Neither reads the future; a NaN gap in the line leaves the signal NaN; accessors.
 
 ## Gate C and Gate E (89 frozen BIST frames, 687 comparators, measured 2026-11-30)
 
 Run with the private harness (`gate_e_overlap.py run`), default parameters, canary bit-equal.
-Pooled bars: 398,849. Module sha1: `vfi.py` `ec7c6178`, `vwmacd.py` `22b128fe` (unchanged since).
+Pooled bars: 398,849. Module sha1 at the run: `vfi.py` `ec7c6178`, `vwmacd.py` `22b128fe`.
+Both modules changed after the run, only to keep NaN gaps NaN (see Breaking changes); whether
+that moves any value on the 89 frames is not re-measured.
 
 | Column | non-NaN | non-zero | max \|ρ\| | against | n | per-frame median (top) | verdict |
 |---|---|---|---|---|---|---|---|
