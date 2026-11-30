@@ -6,3 +6,5 @@
 
 One NIT (non-alphabetical insertion in two already-unsorted wiring files) —
 reviewer marked it not actionable. No REVISE rounds triggered.
+
+Superseded 2026-11-30 — Gate E STRUCK, port reverted in `5fb3020`; see `docs/Macp21030Measured.md`.
