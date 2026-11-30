@@ -127,6 +127,7 @@ No counts are printed here (#331: a retyped or generated total is a line every p
 | `macd` | C | `fast=None`, `slow=None`, `signal=None` | `MACD_12_26_9` PX<br>`MACDh_12_26_9` PX<br>`MACDs_12_26_9` PX | 33 | The MACD is a popular indicator to that is used to identify a security's trend. While APO and MACD are the same calculation, MACD also returns two… |
 | `macd_area_divergence` | H/L/C | `fast_len=None`, `mid_len=None`, `slow_len=None`, `macd_fast=None`, `macd_slow=None`, `macd_signal=None`, `shrink=None` | `MADIV_TOP_20_60_120` CONST<br>`MADIV_BOT_20_60_120` CONST<br>`MADIV_BULL_AREA_R_20_60_120` ??<br>`MADIV_BEAR_AREA_R_20_60_120` ??<br>`MADIV_BULL_PX_R_20_60_120` ??<br>`MADIV_BEAR_PX_R_20_60_120` ?? | 0 | A SEGMENT-ACCUMULATION divergence detector, structurally different from the classic pivot-pair kind. |
 | `mom` | C | `length=None` | `MOM_10` PX | 10 | Momentum is an indicator used to measure a security's speed (or strength) of movement. Or simply the change in price. |
+| `obtr` | H/L/C | `signal=None`, `atr_length=None` | `OBTR_9_14` SF | 14 | Whether recent bars' true ranges came mostly on up-closes or on down-closes: the gap between Bierovic's on-balance true range line and its 9-bar EMA… |
 | `osap_intmom` | C | `near_length=None`, `far_length=None` | `INTMOM_126_252` SF | 252 | Intermediate momentum, as asked for by issue #40: the issue names it `IntMom` in the Open Source Asset Pricing (OSAP) SignalDoc (Chen & Zimmermann)… |
 | `osap_lrrev` | — | — | ⚠ no frame/series returned | — | De Bondt & Thaler's (1985) long-run overreaction/reversal effect, as asked for by issue… |
 | `osap_mrrev` | C | `near_length=None`, `far_length=None` | `MRREV_252_378` SF | 378 | A medium-run reversal effect, as asked for by issue #37: the issue names it `MRreversal` in the Open Source Asset Pricing (OSAP) SignalDoc (Chen &… |
@@ -575,6 +576,7 @@ Indicators whose every column is `SF`, `BIN`, or `ORD` — no transformation nee
 - `kst`
 - `lean_momersion_20`
 - `lrsi`
+- `obtr`
 - `osap_intmom`
 - `osap_mrrev`
 - `ovn_split`

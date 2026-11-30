@@ -1337,6 +1337,13 @@ class AnalysisIndicators(BasePandasObject):
         result = mom(close=close, length=length, offset=offset, **kwargs)
         return self._post_process(result, **kwargs)
 
+    def obtr(self, signal=None, atr_length=None, offset=None, **kwargs):
+        high = self._get_column(kwargs.pop("high", "high"))
+        low = self._get_column(kwargs.pop("low", "low"))
+        close = self._get_column(kwargs.pop("close", "close"))
+        result = obtr(high=high, low=low, close=close, signal=signal, atr_length=atr_length, offset=offset, **kwargs)
+        return self._post_process(result, **kwargs)
+
     def osap_intmom(self, near_length=None, far_length=None, offset=None, **kwargs):
         close = self._get_column(kwargs.pop("close", "close"))
         result = osap_intmom(close=close, near_length=near_length, far_length=far_length, offset=offset, **kwargs)
