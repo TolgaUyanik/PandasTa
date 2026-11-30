@@ -121,7 +121,7 @@ AKBNK.IS/BIENY.IS/AGHOL.IS/SASA.IS, pandas 2.3.3 / numpy 1.26.4.
 CLAUDE.md's `r3-perframe-0.90` band: STRUCK needs pooled \|rho\| >= 0.90 OR a top-5
 comparator's per-frame median >= 0.90. Neither holds here (0.8601 and 0.8591 both under
 0.90), so the next band down applies: DISCLOSE_GAP, 0.80 <= rho < 0.90. Ledger recorded
-(`python docs/gate_e_ledger.py record /home/tolga/.issue-solver/runs/20261130-141632-440/gatee/is440-obtr-bfc135dc --measured 2026-11-30`).
+(`python docs/gate_e_ledger.py record {runs}/gatee/is440-obtr-bfc135dc --measured 2026-11-30`).
 
 **Decision: ship, disclosed, not reverted.** `OBTR_9_14` tracks `pgo` (Pretty Good
 Oscillator) at up to 0.86 on real BIST data -- both are range/true-range-based momentum
