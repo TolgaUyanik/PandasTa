@@ -14,7 +14,7 @@ into `Category["momentum"]`, so `df.ta.strategy()` and a momentum-category run p
 it up once the ledger row exists.
 
 Shipped: `pandas_ta/momentum/astoch_er.py`, one column `ASTOCH_10_2_30_3`. Tests:
-`tests/test_astoch_er.py` (13). Numbers: `python docs/measure_astoch_er_proxy.py`.
+`tests/test_astoch_er.py` (14). Numbers: `python docs/measure_astoch_er_proxy.py`.
 Environment: Python 3.11.2, pandas 2.3.3, numpy 1.26.4. Measured 2026-11-30.
 
 ## The formula, as implemented
@@ -35,9 +35,11 @@ The module computes HH/LL for every window size in `[fast, slow]` once (29 rolli
 `max`/`min` passes) and selects, per bar, the column matching that bar's `per_t` --
 vectorized, no per-bar Python loop. `per_t` is additionally clipped to `[fast, slow]`
 after truncation: a guard against float noise in the ER ratio pushing it a hair
-outside the exact-arithmetic bound, not a change to the formula (measured: the clip
-never fires on any fixture in `tests/test_astoch_er.py` or the proxy run below --
-every truncated `per_t` already landed in range).
+outside the exact-arithmetic bound, not a change to the formula -- pinned by
+`test_per_truncation_never_needs_the_clip_guard`, which recomputes `per_t` BEFORE the
+clip on every fixture this test module exercises (a 600-bar walk, a pure uptrend, a
+flat-then-break series, and the hand-fixture's flat plateau) and asserts it already
+sits in `[2, 30]`: the clip is a measured no-op, not a narrated one.
 
 ## Gates
 
@@ -59,7 +61,7 @@ python -m pytest -q tests/test_astoch_er.py tests/test_readme_counts.py tests/te
     tests/test_wiring_accessors.py tests/test_ml_companions.py tests/test_gate_e_ledger.py \
     tests/test_pine_coverage_csv.py tests/test_prose_counts_match_the_csvs.py
 ```
-Result: 1 failed, 1824 passed, 7 skipped -- the one failure being
+Result: 1 failed, 1825 passed, 7 skipped -- the one failure being
 `tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one`, expected
 until the ledger row exists (Gate E owed, per the rules this session ran under).
 
@@ -69,7 +71,7 @@ python docs/measure_astoch_er_cpu.py
 Runs `tests/test_astoch_er.py` with `NPY_DISABLE_CPU_FEATURES="AVX512F AVX512_SKX AVX2 FMA3"`
 (this machine's set; numpy's dispatchable features still enabled after that:
 `SSSE3, SSE41, POPCNT, SSE42, AVX, F16C, AVX512CD, AVX512_CLX, AVX512_CNL, AVX512_ICL`).
-Result: 13 passed.
+Result: 14 passed.
 
 Whole suites: run by issue-solver in clean worktrees (see the PR body).
 
@@ -100,6 +102,15 @@ stochastic it generalizes is expected rather than a sign of a coding error. This
 single-seed proxy, not a prediction: Gate E runs on 89 real BIST frames against 687
 comparators and decides the verdict. Flagging it here so the owner's run is not a
 surprise, not asserting an outcome this session cannot measure.
+
+## Review
+
+A Fletcher review (`docs/reviews/auto-2026-11-30-astoch-er/`) returned PASS with two
+NITs: (1) the "clip never fires" claim was prose, not pinned by a test -- fixed by
+adding `test_per_truncation_never_needs_the_clip_guard`, which recomputes `per_t`
+before the clip on every fixture and asserts it already lands in `[2, 30]`; (2) a
+confirmation-only note (every number in this receipt reproduced bit-for-bit on an
+independent rerun), no fix needed.
 
 ## Not measured
 

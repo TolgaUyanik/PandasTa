@@ -34,6 +34,9 @@ What is pinned here, in order of how much it would hurt to lose:
 6. `test_accessor_forwards_non_default_parameters_under_the_right_name` pins that
    `df.ta.astoch_er()` forwards `er_length`/`fast`/`slow`/`smooth`/`offset` under their
    own names, not swapped -- the `supertrend` failure mode CLAUDE.md names.
+7. `test_per_truncation_never_needs_the_clip_guard` pins that the module's float-noise
+   `np.clip` on `per_t` is a measured no-op, not a narrated one, across every fixture
+   this file exercises.
 
 Measured on synthetic frames only (this module); real-data Gate C/E numbers, once run,
 live in `docs/AstochErMeasured.md`.
@@ -235,6 +238,42 @@ def test_against_a_hand_fixture():
     out = astoch_er(high, low, close, er_length=er_length, fast=fast, slow=slow, smooth=smooth)
     assert out.isna().equals(expected.isna())
     np.testing.assert_allclose(out.dropna(), expected.dropna(), rtol=1e-9, atol=0)
+
+
+def _pre_clip_per(close, er_length=10, fast=2, slow=30):
+    """The module's `per` BEFORE the float-noise clip, so the receipt's "the
+    clip never fires on any fixture" claim is pinned rather than narrated."""
+    net_change = close.diff(er_length).abs()
+    vol_sum = close.diff(1).abs().rolling(er_length).sum()
+    er = net_change / vol_sum
+    er = er.where(vol_sum != 0, 0.0)
+    per = slow - (slow - fast) * er
+    return np.trunc(per.to_numpy())
+
+
+def test_per_truncation_never_needs_the_clip_guard():
+    """The exact-arithmetic bound `fast <= per_t <= slow` (triangle inequality
+    on ER) is supposed to make the module's `np.clip` a no-op on real float
+    data. Checked here on every fixture this file uses that exercises the
+    adaptive look-back: the module-level walk and the flat/trend fixtures
+    from the hand-fixture and bar-level tests above."""
+    fixtures = [CL]
+    fixtures.append(pd.Series(np.concatenate(
+        [np.full(40, 100.0), 100.0 + 0.5 * np.arange(1, 21)])))  # trending
+    flat = np.full(80, 100.0)
+    flat[60:] = 100.0 + np.arange(1, 21) * 2.0
+    fixtures.append(pd.Series(flat))  # flat-then-break
+    rng = np.random.default_rng(7)
+    plateau = 100.0 + np.cumsum(rng.normal(0, 0.6, 70))
+    plateau[25:41] = plateau[25]
+    fixtures.append(pd.Series(plateau))  # the hand-fixture's flat plateau
+
+    for close in fixtures:
+        per = _pre_clip_per(close)
+        valid = per[~np.isnan(per)]
+        assert valid.size > 0
+        assert (valid >= 2).all() and (valid <= 30).all(), \
+            "pre-clip per_t left [fast, slow] -- the clip is live, not a no-op"
 
 
 def test_accessor_matches_the_direct_call():
