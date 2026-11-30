@@ -134,7 +134,6 @@ No counts are printed here (#331: a retyped or generated total is a line every p
 | `ovn_split` | O/C | `length=None` | `OVNSUM_21` SF<br>`INTSUM_21` SF<br>`OVNINTDIFF_21` SF | 21 | Splits each bar's move into two legs and sums each over a trailing window: the OVERNIGHT leg (yesterday's close to today's open) and the INTRADAY leg… |
 | `pfe` | C | `length=None`, `smooth=None` | `PFE_10_5` SF | 10 | Hans Hannula's PFE (Technical Analysis of Stocks & Commodities, Jan 1994): the straight-line distance between the first and last bar of a window over… |
 | `pgo` | H/L/C | `length=None` | `PGO_14` SF | 14 | The Pretty Good Oscillator indicator was created by Mark Johnson to measure the distance of the current close from its N-day Simple Moving Average,… |
-| `po` | H/L/C | `length=None` | `PO_14` SF | 13 | Mel Widner's Projection Oscillator: where the close sits between his Projection Bands, as a percentage (0 at the lower band, 100 at the upper). The… |
 | `ppo` | C | `fast=None`, `slow=None`, `signal=None`, `scalar=None` | `PPO_12_26_9` SF<br>`PPOh_12_26_9` SF<br>`PPOs_12_26_9` SF | 25 | The Percentage Price Oscillator is similar to MACD in measuring momentum. |
 | `psl` | O/C | `length=None`, `scalar=None`, `drift=None` | `PSL_12` SF | 11 | The Psychological Line is an oscillator-type indicator that compares the number of the rising periods to the total number of periods. In other words,… |
 | `pvo` | V | `fast=None`, `slow=None`, `signal=None`, `scalar=None` | `PVO_12_26_9` SF<br>`PVOh_12_26_9` SF<br>`PVOs_12_26_9` SF | 25 | Percentage Volume Oscillator is a Momentum Oscillator for Volume. |
@@ -582,7 +581,6 @@ Indicators whose every column is `SF`, `BIN`, or `ORD` — no transformation nee
 - `ovn_split`
 - `pfe`
 - `pgo`
-- `po`
 - `ppo`
 - `psl`
 - `pvo`

@@ -126,7 +126,6 @@ Category = {
         "ovn_split",
         "pfe",
         "pgo",
-        "po",
         "ppo",
         "psl",
         "pvo",
