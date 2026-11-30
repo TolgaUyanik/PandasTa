@@ -78,7 +78,6 @@ Category = {
         "a101_053",
         "ao",
         "apo",
-        "astoch_er",
         "bias",
         "bop",
         "brar",

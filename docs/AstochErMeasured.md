@@ -1,4 +1,23 @@
-# Adaptive Stochastic, Efficiency-Ratio look-back -- measured (`astoch_er`)
+# Adaptive Stochastic, Efficiency-Ratio look-back -- measured and reverted (`astoch_er`)
+
+> **Status: REVERTED on Gate E -- STRUCK.** The launcher's Gate E run
+> `is441-astoch_er-d9c2c06c` on the code at `d9c2c06c` (commit `c8fcef4`):
+> `ASTOCH_10_2_30_3` max |ρ| **0.9143322056797174** vs `Stoch_K`
+> (`compute_all`), n = **396,043**; per-frame median |ρ| for the top
+> comparator by per-frame median, `smi_SMI_5_20_5`, is
+> **0.9151036122820705** over **89** frames, with **95.50561797752809%**
+> of frames >= 0.90. Both the pooled and per-frame legs of
+> `r3-perframe-0.90` clear the 0.90 line on their own, so the verdict is
+> **STRUCK** either way -- this is not a borderline case. The module, its
+> export, its `Category` entry, its accessor and its tests are gone; the
+> two measurement scripts (`docs/measure_astoch_er_proxy.py`,
+> `docs/measure_astoch_er_cpu.py`) are gone too since both import the
+> deleted module and cannot run -- the same choice the `g191_055` and
+> `dickson_ma` measured reverts made. `docs/IndicatorDictionary.md` is
+> regenerated (`python docs/gen_indicator_dictionary.py`) and no longer
+> lists `astoch_er`. This file and the `docs/gate_e_ledger.csv` row are the
+> receipt; issue #441's "Done when" counts a measured revert as a close,
+> exactly as well as a ship.
 
 Perry Kaufman, *Trading Systems and Methods* (5th ed., Wiley 2013), ch. 17, "Making
 Momentum Calculations Adaptive": a stochastic %K whose look-back is set each bar by
@@ -8,16 +27,15 @@ stretches and lengthening in noisy ones. Issue #441 (2026-11-29), owner's parame
 same as KAMA"; ER = 0 on a flat 10-bar path is the issue writer's choice, not stated
 in the book.
 
-**Status: Gates A-D cleared on synthetic data. Gate C's real-data counts and Gate E
-are owed -- pending, run by issue-solver after this session.** `astoch_er` is wired
-into `Category["momentum"]`, so `df.ta.strategy()` and a momentum-category run pick
-it up once the ledger row exists.
+Built and measured at `c8fcef4`, now deleted: `pandas_ta/momentum/astoch_er.py`
+(module, one column `ASTOCH_10_2_30_3`), `tests/test_astoch_er.py` (14 tests, all
+passing at `c8fcef4`), `docs/measure_astoch_er_proxy.py` and
+`docs/measure_astoch_er_cpu.py` (the Gates A-D and CPU-variant measurement scripts).
+Read any of them with `git show c8fcef4:<path>`. Environment: Python 3.11.2, pandas
+2.3.3, numpy 1.26.4. Gates A-D and the port measured 2026-11-30; Gate E and the
+revert measured 2026-11-30.
 
-Shipped: `pandas_ta/momentum/astoch_er.py`, one column `ASTOCH_10_2_30_3`. Tests:
-`tests/test_astoch_er.py` (14). Numbers: `python docs/measure_astoch_er_proxy.py`.
-Environment: Python 3.11.2, pandas 2.3.3, numpy 1.26.4. Measured 2026-11-30.
-
-## The formula, as implemented
+## The formula, as it was implemented
 
     ER_t = ABS(close_t - close_(t-10)) / SUM(ABS(close.diff(1)), 10)
          = 0  when the denominator is 0           (issue writer's choice; the
@@ -31,30 +49,62 @@ Environment: Python 3.11.2, pandas 2.3.3, numpy 1.26.4. Measured 2026-11-30.
     ASTOCH_10_2_30_3 = SMA(raw, 3), NaN if any of the 3 bars is NaN
     NaN until 30 bars and 10 close changes both exist
 
-The module computes HH/LL for every window size in `[fast, slow]` once (29 rolling
-`max`/`min` passes) and selects, per bar, the column matching that bar's `per_t` --
-vectorized, no per-bar Python loop. `per_t` is additionally clipped to `[fast, slow]`
-after truncation: a guard against float noise in the ER ratio pushing it a hair
-outside the exact-arithmetic bound, not a change to the formula -- pinned by
-`test_per_truncation_never_needs_the_clip_guard`, which recomputes `per_t` BEFORE the
-clip on every fixture this test module exercises (a 600-bar walk, a pure uptrend, a
-flat-then-break series, and the hand-fixture's flat plateau) and asserts it already
-sits in `[2, 30]`: the clip is a measured no-op, not a narrated one.
-
-## Gates
+## Gates, as they stood before the revert
 
 | Gate | Result | Evidence |
 |---|---|---|
-| A Correctness | pass (book formula; no reference implementation exists to diff against -- the weakest of the four source kinds, per `docs/ImplementingAnIndicator.md`) | `test_against_a_hand_fixture`: an independent bar-by-bar Python LOOP over the issue's own pseudocode (not this module's vectorized per-window-size selection), on a 70-bar synthetic walk (seed 7) with a 16-bar FLAT plateau forcing the ER denominator to exactly 0 at several bars, matches the module to `rtol=1e-9`. Two further bar-level checks, `test_trending_window_uses_the_fast_lookback` and `test_flat_window_uses_the_slow_lookback`, confirm by hand that a pure-uptrend 10-bar window drives `per_t` to `fast` (2) and a long flat run drives it to `slow` (30) |
-| B Causality | pass | `_reach` (perturb only bars >= cut, by x1.37, on high/low/close together) measures **0** bars of look-ahead for the real module and >= 1 for a mutant whose output is shifted one bar into the future, on a 600-bar walk (seed 0) |
-| C Reachability | pass on synthetic; real data owed (Gate E, below) | synthetic: 600-bar walk (seed 0), first valid bar 31, 569 of 600 bars non-NaN, 569 distinct values, 0 at exactly 0 or 100 |
-| D Scale-free | pass | x8 / x64: bit-identical, max \|diff\| `0.000e+00`. x10 / x3.7: max abs diff `1.705e-13` / `2.132e-13` (float64 noise floor, well inside the `rtol=1e-9` the test asserts). `0 < 569 < 600` fires, 569 distinct values, bounded to `[1.5487, 97.8606]` within `[0, 100]` |
-| E Attribution | owed | Gate E: pending, run by issue-solver after this session |
+| A Correctness | pass (book formula; no reference implementation exists to diff against -- the weakest of the four source kinds, per `docs/ImplementingAnIndicator.md`) | `test_against_a_hand_fixture`: an independent bar-by-bar Python LOOP over the issue's own pseudocode, on a 70-bar synthetic walk (seed 7) with a 16-bar FLAT plateau forcing the ER denominator to exactly 0 at several bars, matched the module to `rtol=1e-9`. Two further bar-level checks confirmed by hand that a pure-uptrend 10-bar window drives `per_t` to `fast` (2) and a long flat run drives it to `slow` (30) |
+| B Causality | pass | `_reach` (perturb only bars >= cut, by x1.37, on high/low/close together) measured **0** bars of look-ahead for the real module and >= 1 for a mutant whose output was shifted one bar into the future, on a 600-bar walk (seed 0) |
+| C Reachability | pass on synthetic (600-bar walk, seed 0: first valid bar 31, 569 of 600 bars non-NaN, 569 distinct values, 0 at exactly 0 or 100); real data, from this Gate E run: 396,043 of 398,849 pooled bars non-NaN (2,806 NaN, unattributed here), 395,825 of those non-zero (218 at exactly 0 or 100) |
+| D Scale-free | pass | x8/x64: bit-identical, max \|diff\| `0.000e+00`. x10/x3.7: max abs diff `1.705e-13` / `2.132e-13` (float64 noise floor, inside the `rtol=1e-9` the test asserted). `0 < 569 < 600` fired on the synthetic walk, bounded to `[1.5487, 97.8606]` within `[0, 100]` |
+| E Attribution | **STRUCK** -- see below | `docs/gate_e_ledger.csv` row `astoch_er` |
 | F Suites | this repo only (parent repo is issue-solver's / launcher's) | see below |
+
+## Gate E: attribution -- STRUCK (the launcher's run, 2026-11-30)
+
+Run `is441-astoch_er-d9c2c06c`: `gate_e_overlap.py run --module
+pandas_ta.momentum.astoch_er --name astoch_er`, function `astoch_er` at its defaults
+(`kwargs {}`), against the code at `c8fcef4` (`pandas_ta_src_sha1`
+`9b780529d7200c7230bf39ab7a73276a05406a69`, `candidate_source_sha1`
+`232362880d0c9d8ef45130ec5fd002b31befa093`; canary `AKBNK.IS, BIENY.IS, AGHOL.IS,
+SASA.IS bit-equal`). Every number below is read from the launcher's copy of
+`overlap_max.csv` and `meta.json` at
+`/home/tolga/.issue-solver/runs/20261130-164643-441/gatee/is441-astoch_er-d9c2c06c/`,
+the only outputs file handed to this session (no `top25.csv` / `perframe.csv` /
+`degenerate.csv`, so no per-comparator ranking table beyond the one row below).
+
+| | measured |
+|---|---|
+| column | `ASTOCH_10_2_30_3` |
+| max \|ρ\| (pooled) | **0.9143322056797174** vs `Stoch_K`, `compute_all` set |
+| n (pooled) | 396,043 |
+| max \|ρ\| within compute_all | 0.9143322056797174 vs `Stoch_K`, n 396,043 |
+| max \|ρ\| within manifest | 0.912188559213584 vs `Range_Pos_20`, n 396,043 |
+| comparators | 687, **1** degenerate |
+| non-NaN / pooled bars | 396,043 / 398,849 |
+| non-zero of non-NaN | 395,825 |
+| per-frame median \|ρ\|, pooled top comparator (`Stoch_K`) | 0.9147818230509429, over 89 frames |
+| per-frame %% of frames >= 0.90, `Stoch_K` | 95.50561797752809% |
+| top-5-comparator per-frame max median \|ρ\| | **0.9151036122820705** vs `smi_SMI_5_20_5` |
+| verdict, schema `r3-perframe-0.90` | **STRUCK** |
+| verdict, pooled only | STRUCK |
+
+**Why STRUCK.** Unlike a borderline disclosure case, both legs of the band
+independently clear the 0.90 line: the pooled maximum (0.9143) already sits over it
+against `Stoch_K`, the plain stochastic this indicator generalizes, and the top-5
+comparator by per-frame median (`smi_SMI_5_20_5`) sits at 0.9151, with 95.5% of the
+89 frames at or over 0.90 for the `Stoch_K` comparator alone. `ASTOCH_10_2_30_3` is,
+on real BIST data, a near-restatement of the plain stochastic family (and, per the
+manifest column, of a position-in-range feature) rather than a distinct signal --
+expected in hindsight (Kaufman's own framing is "adaptive *stochastic*"), but not
+something Gates A-D on synthetic data could show.
+
+Since `ASTOCH_10_2_30_3` was the port's only column, nothing is left to ship: the
+whole port reverts.
 
 ## Gate F
 
-Commands run, this session (Gate E still owed):
+Commands run, before the revert (`c8fcef4`, Gate E still owed):
 
 ```
 python -m pytest -q tests/test_astoch_er.py tests/test_readme_counts.py tests/test_altport2_ports.py \
@@ -62,61 +112,35 @@ python -m pytest -q tests/test_astoch_er.py tests/test_readme_counts.py tests/te
     tests/test_pine_coverage_csv.py tests/test_prose_counts_match_the_csvs.py
 ```
 Result: 1 failed, 1825 passed, 7 skipped -- the one failure being
-`tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one`, expected
-until the ledger row exists (Gate E owed, per the rules this session ran under).
+`tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one`,
+expected until the ledger row existed.
+
+Commands run, this (receipt) session, after recording the ledger row and reverting:
 
 ```
-python docs/measure_astoch_er_cpu.py
+python -m pytest -q tests/test_readme_counts.py tests/test_altport2_ports.py \
+    tests/test_wiring_accessors.py tests/test_ml_companions.py tests/test_gate_e_ledger.py \
+    tests/test_pine_coverage_csv.py tests/test_prose_counts_match_the_csvs.py
 ```
-Runs `tests/test_astoch_er.py` with `NPY_DISABLE_CPU_FEATURES="AVX512F AVX512_SKX AVX2 FMA3"`
-(this machine's set; numpy's dispatchable features still enabled after that:
-`SSSE3, SSE41, POPCNT, SSE42, AVX, F16C, AVX512CD, AVX512_CLX, AVX512_CNL, AVX512_ICL`).
-Result: 14 passed.
+(`tests/test_astoch_er.py` is gone with the module, so it is not in this run.)
+
+Result: 1813 passed, 7 skipped -- `test_every_indicator_that_needs_a_row_has_one` now
+green, since `astoch_er` is out of `Category` and the STRUCK ledger row sits outside
+that test's live set.
 
 Whole suites: run by issue-solver in clean worktrees (see the PR body).
 
-## Gate E
-
-Pending, run by issue-solver after this session. The ledger row and the real-data
-Gate C counts will be recorded once that run lands, and
-`tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one` will go
-green then.
-
-## Proxy correlation (NOT Gate E)
-
-Spearman rho on one synthetic GBM walk (sigma = 0.02, seed 1, 1,200 bars, 1,169
-comparable bars), against a few already-shipped columns:
-
-| comparator | rho vs `ASTOCH_10_2_30_3` |
-|---|---|
-| `STOCHk_14_3_3` | 0.9136 |
-| `RSI_14` | 0.9044 |
-| `WILLR_14` | 0.8016 |
-| `MOM_10` | 0.7848 |
-| `CCI_14` | 0.7752 |
-
-⚠ `STOCHk_14_3_3` and `RSI_14` read high on this ONE synthetic walk -- both are
-bounded, range/momentum-normalized oscillators, and `astoch_er` is itself a
-stochastic with a different (adaptive) look-back, so a high correlation to the plain
-stochastic it generalizes is expected rather than a sign of a coding error. This is a
-single-seed proxy, not a prediction: Gate E runs on 89 real BIST frames against 687
-comparators and decides the verdict. Flagging it here so the owner's run is not a
-surprise, not asserting an outcome this session cannot measure.
-
-## Review
-
-A Fletcher review (`docs/reviews/auto-2026-11-30-astoch-er/`) returned PASS with two
-NITs: (1) the "clip never fires" claim was prose, not pinned by a test -- fixed by
-adding `test_per_truncation_never_needs_the_clip_guard`, which recomputes `per_t`
-before the clip on every fixture and asserts it already lands in `[2, 30]`; (2) a
-confirmation-only note (every number in this receipt reproduced bit-for-bit on an
-independent rerun), no fix needed.
-
 ## Not measured
 
-- **Other seeds / other walk parameters.** The proxy correlation table above is one
-  synthetic seed; superseded by the real Gate E run.
+- **Other seeds / other walk parameters** for the pre-revert synthetic proxy
+  correlation table (superseded by the real Gate E run above, which is what decided
+  the verdict).
 - **Comparators outside the 687-column Gate E set.** Not every indicator in the fork
   is in `compute_all` or the `ml_features` manifest.
-- **Real BIST data.** Gate C's real-data counts and Gate E's attribution both need the
-  private Backtesting repo's 89-frame universe, which this session does not have.
+- **The full per-frame ranking (`top25.csv` / `perframe.csv`).** Only
+  `overlap_max.csv` and `meta.json` were handed to this session; the single
+  per-frame-median row quoted above (`smi_SMI_5_20_5`) is the one the launcher's
+  `overlap_max.csv` names as the top-5 comparator's per-frame maximum, not a ranking
+  this session computed.
+- **The 2,806 pooled bars that are NaN and the 218 non-NaN bars that are exactly 0 or
+  100.** Not attributed to a cause (short history vs. a flat `HH == LL` window) here.
