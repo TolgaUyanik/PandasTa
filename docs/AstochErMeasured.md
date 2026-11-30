@@ -1,14 +1,16 @@
 # Adaptive Stochastic, Efficiency-Ratio look-back -- measured and reverted (`astoch_er`)
 
-> **Status: REVERTED on Gate E -- STRUCK.** The launcher's Gate E run
-> `is441-astoch_er-d9c2c06c` on the code at `d9c2c06c` (commit `c8fcef4`):
+> **Status: REVERTED on Gate E -- STRUCK.** The launcher's Gate E run,
+> slug `is441-astoch_er-d9c2c06c`, measured commit `c8fcef4`:
 > `ASTOCH_10_2_30_3` max |ρ| **0.9143322056797174** vs `Stoch_K`
-> (`compute_all`), n = **396,043**; per-frame median |ρ| for the top
-> comparator by per-frame median, `smi_SMI_5_20_5`, is
-> **0.9151036122820705** over **89** frames, with **95.50561797752809%**
-> of frames >= 0.90. Both the pooled and per-frame legs of
-> `r3-perframe-0.90` clear the 0.90 line on their own, so the verdict is
-> **STRUCK** either way -- this is not a borderline case. The module, its
+> (`compute_all`), n = **396,043**; per-frame max median |ρ|
+> **0.9151036122820705** vs `smi_SMI_5_20_5` over **89** frames
+> (**76.40449438202246%** of its frames >= 0.90); `Stoch_K`'s own
+> per-frame median is **0.9147818230509429** with
+> **95.50561797752809%** of frames >= 0.90. Both the pooled and
+> per-frame legs of `r3-perframe-0.90` clear the 0.90 line on their own,
+> so the verdict is **STRUCK** either way -- this is not a borderline
+> case. The module, its
 > export, its `Category` entry, its accessor and its tests are gone; the
 > two measurement scripts (`docs/measure_astoch_er_proxy.py`,
 > `docs/measure_astoch_er_cpu.py`) are gone too since both import the
@@ -55,23 +57,22 @@ revert measured 2026-11-30.
 |---|---|---|
 | A Correctness | pass (book formula; no reference implementation exists to diff against -- the weakest of the four source kinds, per `docs/ImplementingAnIndicator.md`) | `test_against_a_hand_fixture`: an independent bar-by-bar Python LOOP over the issue's own pseudocode, on a 70-bar synthetic walk (seed 7) with a 16-bar FLAT plateau forcing the ER denominator to exactly 0 at several bars, matched the module to `rtol=1e-9`. Two further bar-level checks confirmed by hand that a pure-uptrend 10-bar window drives `per_t` to `fast` (2) and a long flat run drives it to `slow` (30) |
 | B Causality | pass | `_reach` (perturb only bars >= cut, by x1.37, on high/low/close together) measured **0** bars of look-ahead for the real module and >= 1 for a mutant whose output was shifted one bar into the future, on a 600-bar walk (seed 0) |
-| C Reachability | pass on synthetic (600-bar walk, seed 0: first valid bar 31, 569 of 600 bars non-NaN, 569 distinct values, 0 at exactly 0 or 100); real data, from this Gate E run: 396,043 of 398,849 pooled bars non-NaN (2,806 NaN, unattributed here), 395,825 of those non-zero (218 at exactly 0 or 100) |
+| C Reachability | pass on synthetic (600-bar walk, seed 0: first valid bar 31, 569 of 600 bars non-NaN, 569 distinct values, 0 at exactly 0 or 100); real data, from this Gate E run: 396,043 of 398,849 pooled bars non-NaN (2,806 NaN, unattributed here), 395,825 of those non-zero, i.e. 218 bars read exactly 0.0 (`non_nan - non_zero`); the harness does not report bars at exactly 100, so the 100 rail is unmeasured on real data |
 | D Scale-free | pass | x8/x64: bit-identical, max \|diff\| `0.000e+00`. x10/x3.7: max abs diff `1.705e-13` / `2.132e-13` (float64 noise floor, inside the `rtol=1e-9` the test asserted). `0 < 569 < 600` fired on the synthetic walk, bounded to `[1.5487, 97.8606]` within `[0, 100]` |
 | E Attribution | **STRUCK** -- see below | `docs/gate_e_ledger.csv` row `astoch_er` |
 | F Suites | this repo only (parent repo is issue-solver's / launcher's) | see below |
 
 ## Gate E: attribution -- STRUCK (the launcher's run, 2026-11-30)
 
-Run `is441-astoch_er-d9c2c06c`: `gate_e_overlap.py run --module
+Run slug `is441-astoch_er-d9c2c06c`: `gate_e_overlap.py run --module
 pandas_ta.momentum.astoch_er --name astoch_er`, function `astoch_er` at its defaults
-(`kwargs {}`), against the code at `c8fcef4` (`pandas_ta_src_sha1`
-`9b780529d7200c7230bf39ab7a73276a05406a69`, `candidate_source_sha1`
-`232362880d0c9d8ef45130ec5fd002b31befa093`; canary `AKBNK.IS, BIENY.IS, AGHOL.IS,
-SASA.IS bit-equal`). Every number below is read from the launcher's copy of
-`overlap_max.csv` and `meta.json` under its run folder's
-`gatee/is441-astoch_er-d9c2c06c/`, the only outputs file handed to this session (no
-`top25.csv` / `perframe.csv` / `degenerate.csv`, so no per-comparator ranking table
-beyond the one row below).
+(`kwargs {}`). The code measured is commit `c8fcef4`, pinned by
+`pandas_ta_src_sha1` `9b780529d7200c7230bf39ab7a73276a05406a69` and
+`candidate_source_sha1` `232362880d0c9d8ef45130ec5fd002b31befa093` (canary
+`AKBNK.IS, BIENY.IS, AGHOL.IS, SASA.IS bit-equal`). Every number below is read
+from the launcher's copy of `overlap_max.csv`, `top25.csv`, `perframe.csv`,
+`degenerate.csv` and `meta.json` under its run folder's
+`gatee/is441-astoch_er-d9c2c06c/`.
 
 | | measured |
 |---|---|
@@ -80,20 +81,32 @@ beyond the one row below).
 | n (pooled) | 396,043 |
 | max \|ρ\| within compute_all | 0.9143322056797174 vs `Stoch_K`, n 396,043 |
 | max \|ρ\| within manifest | 0.912188559213584 vs `Range_Pos_20`, n 396,043 |
-| comparators | 687, **1** degenerate |
+| comparators | 687, **1** degenerate (`squeeze_SQZ_NO`, constant) |
 | non-NaN / pooled bars | 396,043 / 398,849 |
 | non-zero of non-NaN | 395,825 |
 | per-frame median \|ρ\|, pooled top comparator (`Stoch_K`) | 0.9147818230509429, over 89 frames |
-| per-frame %% of frames >= 0.90, `Stoch_K` | 95.50561797752809% |
+| per-frame % of frames >= 0.90, `Stoch_K` | 95.50561797752809% |
 | top-5-comparator per-frame max median \|ρ\| | **0.9151036122820705** vs `smi_SMI_5_20_5` |
 | verdict, schema `r3-perframe-0.90` | **STRUCK** |
 | verdict, pooled only | STRUCK |
 
+`top25.csv`'s top 5 by pooled \|ρ\| (`compute_all`/`manifest`, n 396,043 each):
+`Stoch_K` 0.9143322056797174, `Range_Pos_20` 0.912188559213584, `Stoch_D`
+0.9117806289071633, `smi_SMI_5_20_5` 0.9094749266011364, `ICHI_PRICE_VS_KIJUN`
+0.9030409614013957. `perframe.csv`'s per-frame medians for the same five, over
+89 frames: `Stoch_K` 0.9147818230509429 (95.50561797752809% of frames >= 0.90),
+`Range_Pos_20` 0.9114806551271212 (95.50561797752809%), `Stoch_D`
+0.9108562077622849 (93.25842696629213%), `smi_SMI_5_20_5` 0.9151036122820705
+(76.40449438202246%), `ICHI_PRICE_VS_KIJUN` 0.9041389020848514
+(76.40449438202246%). `degenerate.csv` lists one comparator, `squeeze_SQZ_NO`
+(manifest, n 396,043, reason `constant`).
+
 **Why STRUCK.** Unlike a borderline disclosure case, both legs of the band
 independently clear the 0.90 line: the pooled maximum (0.9143) already sits over it
 against `Stoch_K`, the plain stochastic this indicator generalizes, and the top-5
-comparator by per-frame median (`smi_SMI_5_20_5`) sits at 0.9151, with 95.5% of the
-89 frames at or over 0.90 for the `Stoch_K` comparator alone. `ASTOCH_10_2_30_3` is,
+comparator by per-frame median, `smi_SMI_5_20_5`, sits at 0.9151 (76.4% of its 89
+frames >= 0.90). `Stoch_K` alone clears the per-frame bar even harder, at 95.5% of
+the 89 frames >= 0.90. `ASTOCH_10_2_30_3` is,
 on real BIST data, a near-restatement of the plain stochastic family (and, per the
 manifest column, of a position-in-range feature) rather than a distinct signal --
 expected in hindsight (Kaufman's own framing is "adaptive *stochastic*"), but not
@@ -137,10 +150,6 @@ Whole suites: run by issue-solver in clean worktrees (see the PR body).
   the verdict).
 - **Comparators outside the 687-column Gate E set.** Not every indicator in the fork
   is in `compute_all` or the `ml_features` manifest.
-- **The full per-frame ranking (`top25.csv` / `perframe.csv`).** Only
-  `overlap_max.csv` and `meta.json` were handed to this session; the single
-  per-frame-median row quoted above (`smi_SMI_5_20_5`) is the one the launcher's
-  `overlap_max.csv` names as the top-5 comparator's per-frame maximum, not a ranking
-  this session computed.
-- **The 2,806 pooled bars that are NaN and the 218 non-NaN bars that are exactly 0 or
-  100.** Not attributed to a cause (short history vs. a flat `HH == LL` window) here.
+- **The 2,806 NaN bars, the 218 bars at exactly 0.0, and the (unmeasured) count at
+  exactly 100.** Not attributed to a cause (short history vs. a flat `HH == LL`
+  window) here.
