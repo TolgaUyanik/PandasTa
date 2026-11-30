@@ -1066,6 +1066,14 @@ class AnalysisIndicators(BasePandasObject):
         result = apo(close=close, fast=fast, slow=slow, offset=offset, **kwargs)
         return self._post_process(result, **kwargs)
 
+    def astoch_er(self, er_length=None, fast=None, slow=None, smooth=None, offset=None, **kwargs):
+        high = self._get_column(kwargs.pop("high", "high"))
+        low = self._get_column(kwargs.pop("low", "low"))
+        close = self._get_column(kwargs.pop("close", "close"))
+        result = astoch_er(high=high, low=low, close=close, er_length=er_length,
+                            fast=fast, slow=slow, smooth=smooth, offset=offset, **kwargs)
+        return self._post_process(result, **kwargs)
+
     def bias(self, length=None, mamode=None, offset=None, **kwargs):
         close = self._get_column(kwargs.pop("close", "close"))
         result = bias(close=close, length=length, mamode=mamode, offset=offset, **kwargs)

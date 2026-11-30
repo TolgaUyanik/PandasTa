@@ -86,6 +86,7 @@ No counts are printed here (#331: a retyped or generated total is a line every p
 | `a101_053` | H/L/C | `length=None` | `A101_053_9` SF | 9 | Kakushadze's (2016, Wilmott, "101 Formulaic Alphas") Alpha101 `#53`, per issue #48. The close-location ratio `((close-low)-(high-close))/(close-low)`… |
 | `ao` | H/L | `fast=None`, `slow=None` | `AO_5_34` PX | 33 | The Awesome Oscillator is an indicator used to measure a security's momentum. AO is generally used to affirm trends or to anticipate possible… |
 | `apo` | C | `fast=None`, `slow=None` | `APO_12_26` PX | 25 | The Absolute Price Oscillator is an indicator used to measure a security's momentum. It is simply the difference of two Exponential Moving Averages… |
+| `astoch_er` | H/L/C | `er_length=None`, `fast=None`, `slow=None`, `smooth=None` | `ASTOCH_10_2_30_3` SF | 31 | A stochastic %K whose look-back shortens in efficient (trending) stretches and lengthens in noisy ones, set each bar by Kaufman's efficiency ratio --… |
 | `bias` | C | `length=None`, `mamode=None` | `BIAS_SMA_26` SF | 25 | Rate of change between the source and a moving average. |
 | `bop` | O/H/L/C | `scalar=None` | `BOP` SF | 0 | Balance of Power measure the market strength of buyers against sellers. |
 | `brar` | O/H/L/C | `length=None`, `scalar=None`, `drift=None` | `AR_26` SF<br>`BR_26` SF | 26 | BR and AR |
@@ -540,6 +541,7 @@ Indicators whose every column is `SF`, `BIN`, or `ORD` — no transformation nee
 - `a101_046`
 - `a101_048`
 - `a101_053`
+- `astoch_er`
 - `bias`
 - `bop`
 - `brar`
