@@ -366,6 +366,7 @@ No counts are printed here (#331: a retyped or generated total is a line every p
 | `liquidity_compression_box` | O/H/L/C | `window=None`, `atr_length=None`, `max_atr_mult=None`, `min_wick_touches=None`, `max_body_pct=None`, `touch_tol_pct=None` | `LCB_FORMED_5` BIN<br>`LCB_HIGH_DIST_5` SF<br>`LCB_LOW_DIST_5` SF<br>`LCB_BREAKOUT_UP_5` BIN<br>`LCB_BREAKOUT_DN_5` BIN | 16 | A rolling `window`-bar range-compression detector: a box forms when (1) the window's high-low range is small relative to ATR, (2) candles in the… |
 | `liquidity_sweep` | H/L/C | `swing_len=None`, `atr_len=None`, `atr_mult=None`, `max_levels=None`, `max_age=None`, `mode=None` | `LSH_SWEEP_BULL_10` BIN<br>`LSH_SWEEP_BEAR_10` BIN<br>`LSH_RECLAIM_BULL_10` BIN<br>`LSH_RECLAIM_BEAR_10` BIN<br>`LSH_DIST_RES_10` SF<br>`LSH_DIST_SUP_10` SF | 53 | Confirmed swing pivots become resting liquidity levels -- buy-side liquidity (BSL) above swing highs, sell-side liquidity (SSL) below swing lows --… |
 | `long_run` | — | `fast`, `slow`, `length=None` | `LR_2` BIN | 0 | Indicator: Long Run |
+| `macp2_10_30` | C | `fast=None`, `slow=None` | `MACP2_10_30` SF | 28 | A. Solodukhin's projected-crossover price, as given in Perry Kaufman, *Trading Systems and Methods* (5th ed., Wiley 2013), ch. 8, "Moving Average… |
 | `nwog` | O/C | — | `NWOG_TOP` SF<br>`NWOG_BOTTOM` SF | 5 | Scale-free % distance from close to the top/bottom of the New Week Opening Gap -- the zone bracketed by the prior week's final close and the current… |
 | `ob` | O/H/L/C | `max_zones=None` | `OB_BULL` BIN<br>`OB_BEAR` BIN | 0 | Identifies institutional order block zones and flags when the current bar's close is inside an active (unmitigated) order block zone. |
 | `pivot` | H/L/C | `anchor=None`, `kind='Traditional'` | `PIVOT_PP_DIST_PCT` SF<br>`PIVOT_R1_DIST_PCT` SF<br>`PIVOT_S1_DIST_PCT` SF<br>`PIVOT_R2_DIST_PCT` SF<br>`PIVOT_S2_DIST_PCT` SF<br>`PIVOT_R3_DIST_PCT` SF<br>`PIVOT_S3_DIST_PCT` SF<br>`PIVOT_R4_DIST_PCT` SF<br>`PIVOT_S4_DIST_PCT` SF<br>`PIVOT_R5_DIST_PCT` SF<br>`PIVOT_S5_DIST_PCT` SF | 21 | Where price sits relative to each of the eleven Traditional pivot levels, as a signed fraction of price: `(close - level) / close`. Positive means… |
@@ -723,6 +724,7 @@ Indicators whose every column is `SF`, `BIN`, or `ORD` — no transformation nee
 - `liquidity_compression_box`
 - `liquidity_sweep`
 - `long_run`
+- `macp2_10_30`
 - `nwog`
 - `ob`
 - `pivot`
