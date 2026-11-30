@@ -345,7 +345,6 @@ Category = {
         "liquidity_compression_box",
         "liquidity_sweep",
         "long_run",
-        "macp2_10_30",
         "nwog",
         "ob",
         "pivot",

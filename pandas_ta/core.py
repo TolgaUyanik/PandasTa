@@ -2694,11 +2694,6 @@ class AnalysisIndicators(BasePandasObject):
                                 offset=offset, **kwargs)
         return self._post_process(result, **kwargs)
 
-    def macp2_10_30(self, fast=None, slow=None, offset=None, **kwargs):
-        close = self._get_column(kwargs.pop("close", "close"))
-        result = macp2_10_30(close=close, fast=fast, slow=slow, offset=offset, **kwargs)
-        return self._post_process(result, **kwargs)
-
     def rounding_cup(self, length=None, handle=None, curv_min=None,
                      sym_tol=None, min_depth=None, offset=None, **kwargs):
         close = self._get_column(kwargs.pop("close", "close"))

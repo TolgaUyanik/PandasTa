@@ -30,7 +30,6 @@ from .j_kaufmanstop_dist import j_kaufmanstop_dist
 from .j_safezone_dist import j_safezone_dist
 from .liquidity_compression_box import liquidity_compression_box
 from .liquidity_sweep import liquidity_sweep
-from .macp2_10_30 import macp2_10_30
 from .smc_sweep import smc_sweep
 from .long_run import long_run
 from .nwog import nwog
