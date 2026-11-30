@@ -167,6 +167,15 @@ def test_scale_free_bit_identical_under_any_positive_rescaling(k):
     assert (base[m] == scaled[m]).all()
 
 
+def test_bounded_and_not_constant():
+    out = vcnt_20(_volume()).dropna()
+    assert len(out) > 0 and out.nunique() > 1
+    assert ((out >= -1.0) & (out <= 1.0)).all()
+
+
+# ------------------------------------------------------- plumbing (offset / fillna)
+
+
 def test_offset_shifts_the_series():
     vol = _volume()
     pd.testing.assert_series_equal(vcnt_20(vol, offset=1), vcnt_20(vol).shift(1))
@@ -175,12 +184,6 @@ def test_offset_shifts_the_series():
 def test_fillna_fills_the_warmup_nans():
     vol = _volume()
     assert vcnt_20(vol, fillna=0).isna().sum() == 0
-
-
-def test_bounded_and_not_constant():
-    out = vcnt_20(_volume()).dropna()
-    assert len(out) > 0 and out.nunique() > 1
-    assert ((out >= -1.0) & (out <= 1.0)).all()
 
 
 def test_gate_c_synthetic_counts():

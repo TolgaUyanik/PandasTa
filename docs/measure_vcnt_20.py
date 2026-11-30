@@ -11,7 +11,6 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-import pandas_ta as ta  # noqa: E402
 from pandas_ta.volume.vcnt_20 import vcnt_20  # noqa: E402
 
 
@@ -47,8 +46,8 @@ def main():
     vol2 = vol.copy()
     vol2.iloc[500] = np.nan
     out2 = vcnt_20(vol2)
-    s = vol2.diff()
-    print("s NaN at 500, 501:", s.iloc[500:502].isna().tolist())
+    diff = vol2.diff()
+    print("diff (hence s) NaN at 500, 501:", diff.iloc[500:502].isna().tolist())
     print("VCNT NaN count overall (no-blank)", int(out.isna().sum()),
           "(blanked)", int(out2.isna().sum()),
           "extra NaNs from one blanked volume bar", int(out2.isna().sum() - out.isna().sum()))
