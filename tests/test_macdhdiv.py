@@ -14,7 +14,8 @@ What is pinned, in order of how much it would hurt to lose:
    `test_no_signal_without_a_previous_run`, `test_equal_low_is_not_a_
    divergence`, `test_a_tied_run_minimum_is_not_a_new_strict_minimum`).
 2. Gate B: the module reads only bars <= t. `test_no_look_ahead_on_a_
-   real_price_walk` measures 0 bars of look-ahead on real price data;
+   synthetic_price_walk` measures 0 bars of look-ahead on a synthetic
+   600-bar GBM walk (seed 0);
    `test_the_shift_mutant_is_caught_on_a_dense_fixture` proves the catch
    itself on a dense hand-built fixture (a random walk's divergence
    events are too sparse for that, the same escape `test_altport2_
@@ -149,21 +150,28 @@ def _core_reach(fn, n=400):
     function never reads bar `t` to decide bar `t-1` or earlier). Sweeps
     every confirmation bar the fixture produces, not just one, for the
     same reason `test_altport2_ports.py`'s `smc_sweep` test sweeps many
-    J values rather than trusting a single pick."""
+    J values rather than trusting a single pick. Returns `(worst, caught)`:
+    `worst` is the largest look-ahead reach found, `caught` is how many of
+    the fixture's confirmation bars showed a pre-cut head diff at all."""
     h, low, high = _dense_fixture(n)[:3]
     confirm_bars = _dense_fixture(n)[3]
     base = fn(h, low, high, min_gap=1, max_gap=1000, max_depth=1.0)
     worst = 0
+    caught = 0
     for cut in confirm_bars:
         ph = h.copy()
         ph[cut] = ph[cut - 1] - 1.0
         moved = fn(ph, low, high, min_gap=1, max_gap=1000, max_depth=1.0)
+        bar_caught = False
         for b_arr, m_arr in zip(base, moved):
             b_head, m_head = b_arr[:cut], m_arr[:cut]
             diff = ~((b_head == m_head) | (np.isnan(b_head) & np.isnan(m_head)))
             if diff.any():
                 worst = max(worst, cut - int(np.argmax(diff)))
-    return worst
+                bar_caught = True
+        if bar_caught:
+            caught += 1
+    return worst, caught
 
 
 def test_it_returns_a_dataframe_with_three_named_columns():
@@ -189,9 +197,9 @@ def test_depth_is_nan_off_a_signal_bar():
     assert off_signal[DEPTH_COL].isna().all()
 
 
-def test_no_look_ahead_on_a_real_price_walk():
-    """Sanity floor on the real module and real price data: 0 bars of
-    look-ahead. This does NOT also demand the mutant is caught here --
+def test_no_look_ahead_on_a_synthetic_price_walk():
+    """Sanity floor on the real module, a synthetic 600-bar GBM walk
+    (seed 0): 0 bars of look-ahead. This does NOT also demand the mutant is caught here --
     Elder's conjunction of conditions is narrow enough that a 600-bar
     random walk's events are too sparse for a future-perturbation sweep
     to reliably trip a one-bar shift (see `test_the_shift_mutant_is_
@@ -205,9 +213,17 @@ def test_the_shift_mutant_is_caught_on_a_dense_fixture():
     """`_macdhdiv_core` (the actual recursion `macdhdiv()` calls) is
     causal, and a mutant that shifts its three outputs one bar into the
     future is caught -- on the dense, hand-built fixture above that
-    fires on nearly every cycle, not on a sparse random walk."""
-    assert _core_reach(_macdhdiv_core) == 0
-    assert _core_reach(_mutant_core()) >= 1
+    fires on nearly every cycle, not on a sparse random walk. Pinned as a
+    count, not merely `>= 1`: the mutant is caught at every one of the
+    fixture's 23 confirmation bars, measured, not assumed."""
+    real_worst, real_caught = _core_reach(_macdhdiv_core)
+    assert real_worst == 0
+    assert real_caught == 0
+    confirm_bars = _dense_fixture(400)[3]
+    assert len(confirm_bars) == 23
+    mutant_worst, mutant_caught = _core_reach(_mutant_core())
+    assert mutant_worst >= 1
+    assert mutant_caught == len(confirm_bars) == 23
 
 
 def _flag_equal(a, b):
@@ -469,7 +485,16 @@ def test_a_tied_run_minimum_is_not_a_new_strict_minimum():
     minimum of its run (an earlier bar already reached -5), so no signal
     may fire there even though H_(t-1) < H_(t-2) (-5 < -3) and the
     uptick condition both hold. A previous run exists so every OTHER
-    gate is open; only the tie gate must block it."""
+    gate is open; only the tie gate must block it.
+
+    This fixture's H == 0 bar at idx 2 closes the FIRST negative run
+    (idx 1) alone, with no positive bar in between -- the module's own
+    reading that a bar with H == 0 closes a run by itself (see the
+    module docstring's run paragraph). That makes idx 2's `prev_neg`
+    already populated when the SECOND run's own running minimum (idx 4,
+    H = -5) upticks at t = 5, so the module fires there too: pinned
+    below, not merely incidental, so the tie-gate assertion at t = 7
+    cannot be mistaken for the fixture firing nowhere at all."""
     n = 12
     h = np.zeros(n)
     low = np.full(n, 1000.0)
@@ -485,5 +510,11 @@ def test_a_tied_run_minimum_is_not_a_new_strict_minimum():
     h[7] = -2.0   # uptick right after the tie, t = 7
 
     sig, depth, strict = _macdhdiv_core(h, low, high, min_gap=1, max_gap=40, max_depth=1.0)
+
+    # The second run's own FIRST uptick (t=5, off its running min -5 at idx 4)
+    # fires: idx 2's lone H==0 bar already closed run 1 and latched prev_neg.
+    assert sig[5] == 1.0
+    assert strict[5] == 1.0
+    assert depth[5] == 0.25
 
     assert sig[7] == 0.0, "a tied (non-strict) run minimum must not confirm a signal"

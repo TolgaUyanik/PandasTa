@@ -64,9 +64,9 @@ to numpy, call `_macdhdiv_core`, wrap the three arrays back into named Series.
 
 | Gate | Result | Evidence |
 |---|---|---|
-| A Correctness | pass (book formula, no reference oracle) | 9 hand-built `H`/Low/High fixtures fed directly into `_macdhdiv_core`, each pinning one condition in isolation: exact boundary values (gap=20, depth=0.5 exactly) firing both the main and strict flags; gap-too-small firing main only; depth-too-high firing main only; no-previous-run never firing; equal-low (P2==P1) never firing; a tied run-minimum never firing; the bearish mirror |
-| B Causality | pass | `_macdhdiv_core` perturbed at the exact decidable bar (turning a confirmed uptick back into a decline) on a dense hand-built fixture built specifically because Elder's conjunction is too narrow for a plain random walk's events to reliably sit near a perturbation boundary (the same escape `tests/test_altport2_ports.py`'s `smc_sweep` test documents for a different sparse flag): real function 0 bars of look-ahead, mutant (outputs shifted one bar into the future) caught at every one of 23 confirmation bars. Separately, the real module measures 0 bars of look-ahead on a 600-bar real price walk |
-| C Reachability | pass, synthetic + real | synthetic: 600-bar walk (seed 0), first valid bar 33, 567 of 600 non-NaN. Pooled over 8 x 3,000-bar walks (24,000 bars): MAIN bullish 252, bearish 213; STRICT (subset) bullish 72, bearish 46. `0 < fires < n` holds. **Real BIST (Gate E run, 89 frames, 395,912 pooled bars): `MACDHDIV_12_26_9` fires 6,417 times (non-zero of 395,912 non-NaN); `MACDHDIV_DEPTH` is non-NaN on exactly those 6,417 signal bars, all non-zero; `MACDHDIV_STRICT` fires 1,604 times (subset of the 6,417, as the formula requires).** |
+| A Correctness | pass (book formula, no reference oracle) | 7 hand-built `H`/Low/High fixtures fed directly into `_macdhdiv_core`, each pinning one condition in isolation: exact boundary values (gap=20, depth=0.5 exactly) firing both the main and strict flags; gap-too-small firing main only; depth-too-high firing main only; no-previous-run never firing; equal-low (P2==P1) never firing; a tied run-minimum never firing; the bearish mirror |
+| B Causality | pass | `_macdhdiv_core` perturbed at the exact decidable bar (turning a confirmed uptick back into a decline) on a dense hand-built fixture built specifically because Elder's conjunction is too narrow for a plain random walk's events to reliably sit near a perturbation boundary (the same escape `tests/test_altport2_ports.py`'s `smc_sweep` test documents for a different sparse flag): real function 0 bars of look-ahead, mutant (outputs shifted one bar into the future) caught at every one of 23 confirmation bars. Separately, the real module measures 0 bars of look-ahead on a synthetic 600-bar walk |
+| C Reachability | pass, synthetic + real | synthetic: 600-bar walk (seed 0), first valid bar 33, 567 of 600 non-NaN. Pooled over 8 x 3,000-bar walks (24,000 bars): MAIN bullish 252, bearish 213; STRICT (subset) bullish 72, bearish 46. `0 < fires < n` holds. **Real BIST (Gate E run, 89 frames, 398,849 pooled bars, 395,912 non-NaN): `MACDHDIV_12_26_9` fires 6,417 times (non-zero); `MACDHDIV_DEPTH` is non-NaN on exactly those 6,417 signal bars, all non-zero; `MACDHDIV_STRICT` fires 1,604 times (subset of the 6,417, as the formula requires).** |
 | D Scale-free | pass | x8/x64: `MACDHDIV_12_26_9` and `MACDHDIV_STRICT` exactly equal (NaN-aware), `MACDHDIV_DEPTH` max\|diff\| `0.000e+00`. x10/x3.7: both flag columns measured EXACTLY equal (not merely close) on these fixtures — not a general proof, see the caveat below — `MACDHDIV_DEPTH` max\|diff\| `1.454e-14` / `7.516e-14` (float64 noise floor). `0 < fires < n` holds (252+213 of 24,000 pooled bars) |
 | E Attribution | **pass — SHIP on all three columns** (below) | max pooled \|rho\| 0.1608 / 0.5663 / 0.0805, all under the 0.76 SHIP line |
 | F Suites | this repo only (parent repo is issue-solver's/launcher's) | see below |
@@ -143,3 +143,19 @@ shape — but stays far short of redundant. All three columns ship as committed;
   `measure_macdhdiv_proxy.py` (DEPTH against a handful of this package's own momentum
   columns, all near zero) are a single synthetic seed, informal, superseded by Gate E above
   for any question Gate E answers.
+
+## Review round 1 (pre-push gate) — findings deferred, not fixed
+
+Two of round 1's findings touch `pandas_ta/momentum/macdhdiv.py` itself: the NIT asking the
+column name to apply `macd()`'s own fast/slow swap, and the MINOR asking the module docstring
+to say "NaN before `h_v`'s first valid bar" instead of "NaN while `h_v` is NaN". Both were left
+unfixed on purpose: the three `docs/gate_e_ledger.csv` rows this port recorded on 2026-11-30
+pin `pandas_ta/momentum/macdhdiv.py`'s exact byte content (`module_sha1`,
+`05012357d644f889c5f1cd3b0279c9459f2eba12`); editing the module — even a docstring-only
+change — moves that hash and fails `tests/test_gate_e_ledger.py::test_row_still_describes_its_
+module` outside `GATE_E_PENDING_OK` (measured: both edits applied and reverted in this session,
+confirming the failure). Fixing either needs a fresh Gate E run and a re-recorded ledger row,
+which this session cannot do (Gate E runs only in the launcher's environment). Every other
+round 1 finding is fixed above, including the test-only half of the tied-run-minimum MINOR
+(`assert sig[5] == 1.0` etc. added to `test_a_tied_run_minimum_is_not_a_new_strict_minimum`,
+which does not touch the module and so was not Gate-E-blocked).
