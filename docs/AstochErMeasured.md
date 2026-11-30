@@ -68,10 +68,10 @@ pandas_ta.momentum.astoch_er --name astoch_er`, function `astoch_er` at its defa
 `9b780529d7200c7230bf39ab7a73276a05406a69`, `candidate_source_sha1`
 `232362880d0c9d8ef45130ec5fd002b31befa093`; canary `AKBNK.IS, BIENY.IS, AGHOL.IS,
 SASA.IS bit-equal`). Every number below is read from the launcher's copy of
-`overlap_max.csv` and `meta.json` at
-`/home/tolga/.issue-solver/runs/20261130-164643-441/gatee/is441-astoch_er-d9c2c06c/`,
-the only outputs file handed to this session (no `top25.csv` / `perframe.csv` /
-`degenerate.csv`, so no per-comparator ranking table beyond the one row below).
+`overlap_max.csv` and `meta.json` under its run folder's
+`gatee/is441-astoch_er-d9c2c06c/`, the only outputs file handed to this session (no
+`top25.csv` / `perframe.csv` / `degenerate.csv`, so no per-comparator ranking table
+beyond the one row below).
 
 | | measured |
 |---|---|
