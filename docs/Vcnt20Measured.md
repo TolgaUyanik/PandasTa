@@ -10,8 +10,7 @@ running total with the mean of the last 20 signs, rescaled to [-1, 1] — the sh
 up-volume days in the window. The 20-bar window, the rescaling, and keeping "otherwise"
 literal (equal volume counts as -1) are the issue-writer's choices, not Kaufman's.
 
-**Status: Gates A, B, D cleared; Gate C synthetic only (real-data counts owed); Gate E
-pending, run by issue-solver after this session. Do not merge to `main` before Gate E**:
+**Status: Gates A, B, D, E cleared (SHIP); Gate C synthetic only (real-data counts owed).**
 `vcnt_20` is in `Category`, so any `df.ta.strategy()` sweep in the parent repo picks it up.
 
 Shipped: `pandas_ta/volume/vcnt_20.py`, one column `VCNT_<length>` (default `VCNT_20`),
@@ -61,7 +60,7 @@ reproduces this exactly; `test_hand_fixture_with_a_tie_and_a_nan` pins it in cod
 | B Causality | pass | 31-offset future-perturbation sweep with a DETERMINISTIC sign flip from the cut onward (not a random resample — `s` is binary, so a random replacement matches the original sign by chance about half the time and would under-catch): real module 0 leaks; a look-ahead mutant (`sign.shift(-1)` before the rolling mean, read via `importlib` source + `exec`, never a hand copy) proven live, then caught 31 of 31 |
 | C Reachability | synthetic only | 1,200-bar synthetic volume walk (seed 11): 1,180 of 1,200 finite (warm-up 20 = `length`), 14 distinct values, range [-0.5, 0.8], 0 bars at exactly -1.0 or +1.0 on this walk. **Real-data counts owed.** |
 | D Scale-free | pass, more strongly than the usual x8/x64 check | `s_t` is the SIGN of a volume difference, so it is invariant under any positive rescaling of volume representable without float64 overflow/underflow, not only a power of two: bit-identical measured at x8, x64, x10, x3.7 **and x1,000,000** (all exact, no tolerance needed; real volume series never approach the ~1e300 boundary where overflow/underflow could flip a sign or a tie); `0 < 1,180 fires < 1,200` and `nunique == 14 > 1`, so a constant column cannot pass |
-| E Attribution | **PENDING** — run by issue-solver after this session | `gate_e_overlap.py` (private repo); ledger row recorded by the receipt session |
+| E Attribution | SHIP, max \|ρ\| 0.2657 | `VCNT_20` vs `Volume_Ratio_20_Pctl` (manifest), pooled n=392,787, 89 BIST frames; per-frame max median \|ρ\| 0.2701 (same comparator), 0.0% of frames ≥ 0.90 |
 | F Suites | this repo, listed modules only (below) | — |
 
 ## NaN propagation, measured
@@ -81,11 +80,18 @@ spans `VCNT` indices 500 through 520 inclusive — 21 bars.
 
 ## Gate E
 
-Pending: run by issue-solver after this session. The receipt session records the ledger
-row (`python docs/gate_e_ledger.py record <run dir> --measured YYYY-MM-DD`) once the run
-exists, per `docs/gate_e_ledger.csv`'s format and CLAUDE.md's bands (`r3-perframe-0.90`):
-STRUCK if pooled |ρ| ≥ 0.90 or a top-5 comparator's per-frame median ≥ 0.90 · DISCLOSE_GAP
-0.80 ≤ ρ < 0.90 · DISCLOSE 0.76 ≤ ρ < 0.80 · SHIP < 0.76.
+Run by issue-solver 2026-12-01: `pandas_ta.volume.vcnt_20`, 89 BIST frames, 687 comparators
+(329 `compute_all` + 358 `ml_features` manifest), pooled n=392,787, canary
+`AKBNK.IS, BIENY.IS, AGHOL.IS, SASA.IS bit-equal`. Outputs:
+`gatee/is444-vcnt_20-cceb2c9f/overlap_max.csv`.
+
+`VCNT_20`: pooled max |ρ| **0.2657** against `Volume_Ratio_20_Pctl` (manifest comparator set,
+n=392,787); per-frame max median |ρ| **0.2701** against the same comparator, over 89 frames,
+0.0% of frames at |ρ| ≥ 0.90. Under CLAUDE.md's bands (`r3-perframe-0.90`): pooled |ρ| 0.2657
+< 0.76 and per-frame median 0.2701 < 0.90 → **SHIP**.
+
+Ledger row recorded: `python docs/gate_e_ledger.py record <run dir> --measured 2026-12-01`
+(`docs/gate_e_ledger.csv`).
 
 ## Gate F
 
@@ -105,14 +111,8 @@ run), via `python docs/measure_vcnt_20_cpu.py`: 16 of 16 `tests/test_vcnt_20.py`
 
 Whole suites: run by issue-solver in clean worktrees (see the PR body).
 
-## To close
+## Closed
 
-1. In the parent repo, run `gate_e_overlap.py build` (if stale) then
-   `run --module pandas_ta.volume.vcnt_20 --name vcnt_20`.
-2. Record the ledger row (`python docs/gate_e_ledger.py record <run dir> --measured
-   YYYY-MM-DD`) and fill in the Gate E table above with the measured max |ρ|, comparator,
-   sample size, and verdict.
-3. Fill Gate C from the same real frames (non-NaN / non-zero counts, distinct values).
-4. Apply CLAUDE.md's bands. On STRUCK, delete the module, wiring, and tests, and keep this
-   file as the receipt (a measured revert is DONE, not BLOCKED).
-5. Regenerate `docs/IndicatorDictionary.md` and run both suites.
+Gate E measured SHIP (0.2657 < 0.76); `vcnt_20` ships as-is, nothing reverted. Still open,
+left for a future pass: fill Gate C from real BIST frames (non-NaN / non-zero counts,
+distinct values) — the column already ships on the strength of Gates A/B/D/E.
