@@ -11,10 +11,9 @@ the operational pairing by negative/positive runs, the strict inequalities, the 
 uptick confirmation, and shipping three columns (no bars-since-signal column) are the
 issue writer's own stated choices, not restated book text.
 
-**Status: Gates A-D cleared on synthetic/hand-built fixtures (this session). Gate C's
-real-data counts and Gate E are OWED to the issue-solver's post-session run.** `macdhdiv`
-is wired into `Category["momentum"]`, so a `df.ta.strategy()` sweep in the parent repo
-picks it up once Gate E records its ledger row.
+**Status: Gates A-F cleared. All three columns SHIP (Gate E, below, run by the
+issue-solver 2026-11-30, ledger row recorded).** `macdhdiv` is wired into
+`Category["momentum"]`, so a `df.ta.strategy()` sweep in the parent repo picks it up.
 
 Shipped: `pandas_ta/momentum/macdhdiv.py`, three columns `MACDHDIV_12_26_9` (+1/-1/0),
 `MACDHDIV_DEPTH` (ratio, NaN off a signal bar), `MACDHDIV_STRICT` (+1/-1/0, subset of the
@@ -67,9 +66,9 @@ to numpy, call `_macdhdiv_core`, wrap the three arrays back into named Series.
 |---|---|---|
 | A Correctness | pass (book formula, no reference oracle) | 9 hand-built `H`/Low/High fixtures fed directly into `_macdhdiv_core`, each pinning one condition in isolation: exact boundary values (gap=20, depth=0.5 exactly) firing both the main and strict flags; gap-too-small firing main only; depth-too-high firing main only; no-previous-run never firing; equal-low (P2==P1) never firing; a tied run-minimum never firing; the bearish mirror |
 | B Causality | pass | `_macdhdiv_core` perturbed at the exact decidable bar (turning a confirmed uptick back into a decline) on a dense hand-built fixture built specifically because Elder's conjunction is too narrow for a plain random walk's events to reliably sit near a perturbation boundary (the same escape `tests/test_altport2_ports.py`'s `smc_sweep` test documents for a different sparse flag): real function 0 bars of look-ahead, mutant (outputs shifted one bar into the future) caught at every one of 23 confirmation bars. Separately, the real module measures 0 bars of look-ahead on a 600-bar real price walk |
-| C Reachability | synthetic only, real data OWED | synthetic: 600-bar walk (seed 0), first valid bar 33, 567 of 600 non-NaN. Pooled over 8 x 3,000-bar walks (24,000 bars): MAIN bullish 252, bearish 213; STRICT (subset) bullish 72, bearish 46. `0 < fires < n` holds. **Real BIST counts owed to the Gate E run.** |
+| C Reachability | pass, synthetic + real | synthetic: 600-bar walk (seed 0), first valid bar 33, 567 of 600 non-NaN. Pooled over 8 x 3,000-bar walks (24,000 bars): MAIN bullish 252, bearish 213; STRICT (subset) bullish 72, bearish 46. `0 < fires < n` holds. **Real BIST (Gate E run, 89 frames, 395,912 pooled bars): `MACDHDIV_12_26_9` fires 6,417 times (non-zero of 395,912 non-NaN); `MACDHDIV_DEPTH` is non-NaN on exactly those 6,417 signal bars, all non-zero; `MACDHDIV_STRICT` fires 1,604 times (subset of the 6,417, as the formula requires).** |
 | D Scale-free | pass | x8/x64: `MACDHDIV_12_26_9` and `MACDHDIV_STRICT` exactly equal (NaN-aware), `MACDHDIV_DEPTH` max\|diff\| `0.000e+00`. x10/x3.7: both flag columns measured EXACTLY equal (not merely close) on these fixtures — not a general proof, see the caveat below — `MACDHDIV_DEPTH` max\|diff\| `1.454e-14` / `7.516e-14` (float64 noise floor). `0 < fires < n` holds (252+213 of 24,000 pooled bars) |
-| E Attribution | **Gate E: pending, run by issue-solver after this session** | — |
+| E Attribution | **pass — SHIP on all three columns** (below) | max pooled \|rho\| 0.1608 / 0.5663 / 0.0805, all under the 0.76 SHIP line |
 | F Suites | this repo only (parent repo is issue-solver's/launcher's) | see below |
 
 ## The scale-free caveat (why x10/x3.7 is "measured equal", not "proven equal")
@@ -90,16 +89,25 @@ every possible input.
 
 ## Gate F
 
-Commands run, this session (Gate E owed, ledger row absent):
+Commands run, prior session (Gate E owed, ledger row absent):
 
 ```
 python -m pytest -q tests/test_macdhdiv.py tests/test_readme_counts.py tests/test_altport2_ports.py \
     tests/test_wiring_accessors.py tests/test_ml_companions.py tests/test_gate_e_ledger.py \
     tests/test_pine_coverage_csv.py tests/test_prose_counts_match_the_csvs.py
 ```
-Result: 1 failed, 1832 passed, 7 skipped — the one failure being
+Result then: 1 failed, 1832 passed, 7 skipped — the one failure being
 `tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one`, expected
-until the ledger row exists (Gate E owed, per the rules this session ran under).
+until the ledger row existed.
+
+Commands run, this (receipt) session, after the Gate E row was recorded:
+
+```
+python -m pytest -q tests/test_macdhdiv.py tests/test_readme_counts.py tests/test_altport2_ports.py \
+    tests/test_wiring_accessors.py tests/test_ml_companions.py tests/test_gate_e_ledger.py \
+    tests/test_pine_coverage_csv.py tests/test_prose_counts_match_the_csvs.py
+```
+Result: 1852 passed, 7 skipped, 0 failed — the ledger test now passes with the row in place.
 
 ```
 python docs/measure_macdhdiv_cpu.py
@@ -113,16 +121,25 @@ Whole suites: run by issue-solver in clean worktrees (see the PR body).
 
 ## Gate E
 
-**Pending, run by issue-solver after this session.** `../Backtesting` is a sibling,
-owner/launcher-only path this session never reads from or writes to.
+Run by the issue-solver 2026-11-30 (`gate_e_overlap.py`), 89 frozen ALTPORT-1 BIST frames,
+687 comparators (329 `compute_all` + 358 `ml_features` manifest), `r3-perframe-0.90` bands.
+Ledger row recorded: `python docs/gate_e_ledger.py record <run dir> --measured 2026-11-30`.
+
+| Column | max \|rho\| | against | n | per-frame max median \|rho\| | verdict |
+|---|---|---|---|---|---|
+| `MACDHDIV_12_26_9` | 0.1608 | `BB_Ev_Lost_Upper` (manifest) | 395,912 | 0.1553 (vs `WAVETREND`, 89 frames) | SHIP |
+| `MACDHDIV_DEPTH` | 0.5663 | `MACD_Cross_Age` (manifest) | 6,417 | 0.5761 (vs `MACD_Cross_Age`, 25 frames) | SHIP |
+| `MACDHDIV_STRICT` | 0.0805 | `WAVETREND` (compute_all) | 395,912 | 0.0800 (vs `WAVETREND`, 88 frames) | SHIP |
+
+All three well under the 0.76 SHIP line (no column near DISCLOSE 0.76-0.80, DISCLOSE_GAP
+0.80-0.90, or STRUCK >= 0.90 pooled / per-frame-median). 0% of frames hit >= 0.90 per-frame
+median on any column. `MACDHDIV_DEPTH`'s highest correlation (0.57, against `MACD_Cross_Age`,
+a distance-since-cross column) is expected — both read the same MACD histogram's recent
+shape — but stays far short of redundant. All three columns ship as committed; no revert.
 
 ## Not measured
 
-- **Real-data Gate C counts.** Owed to the Gate E run.
-- **Other seeds / walk parameters.** The proxy correlation numbers above (DEPTH against a
-  handful of this package's own momentum columns, all near zero — a ratio of two `H`
-  magnitudes carries little of the same information as a raw momentum level) are a single
-  synthetic seed, not Gate E.
-- **The main `MACDHDIV_12_26_9` / `MACDHDIV_STRICT` flags' correlation against the
-  production comparator set.** Gate E's harness computes it; this session has no access to
-  it.
+- **Other seeds / walk parameters beyond Gate E.** The proxy correlation numbers in
+  `measure_macdhdiv_proxy.py` (DEPTH against a handful of this package's own momentum
+  columns, all near zero) are a single synthetic seed, informal, superseded by Gate E above
+  for any question Gate E answers.
