@@ -73,7 +73,7 @@ and were alive on real prices (`CLAUDE.md`, FVGDEAD).
 | | |
 |---|---|
 | Source | STUB: not measured — fill from pandas_ta/momentum/vwmacd.py |
-| Module length | 130 newline-terminated lines, 4265 bytes (`grep -c '' pandas_ta/momentum/vwmacd.py`) |
+| Module length | 134 newline-terminated lines, 4506 bytes (`grep -c '' pandas_ta/momentum/vwmacd.py`) |
 | Version / licence | STUB: not measured — fill from pandas_ta/momentum/vwmacd.py |
 | TA-Lib equivalent | STUB: not measured — fill from docs/TalibPortsMeasured.md |
 | Gate A anchor | STUB: not measured — fill from pandas_ta/momentum/vwmacd.py |

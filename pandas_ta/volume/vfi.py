@@ -102,7 +102,7 @@ Calculation:
 
     TYP = (high + low + close) / 3
     INTER = log(TYP) - log(TYP[1])
-    VINTER = STDEV(INTER, 30)            # population (ddof=0), MetaStock's Stdev
+    VINTER = STDEV(INTER, 30)            # population (ddof=0); MetaStock's form not verified here
     CUTOFF = coef * VINTER * close
     VAVE = SMA(volume, length)[1]        # lagged one bar
     VC = min(volume, vcoef * VAVE)
@@ -112,6 +112,8 @@ Calculation:
 
     The 30-bar volatility window and the 3-bar EMA are fixed by the article. The EMA
     starts at the first defined bar, as `macd` seeds its signal line. VAVE = 0 gives NaN.
+    The output is NaN wherever the raw VFI is NaN; after such a gap the EMA resumes from
+    its pre-gap state, it is not re-seeded.
 
 Args:
     high (pd.Series): Series of 'high's

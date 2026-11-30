@@ -114,6 +114,9 @@ Calculation:
     Signal = EMA(VWMACD, signal)
     Histogram = VWMACD - Signal
 
+    Signal is NaN wherever the line is NaN; after such a gap the EMA resumes from its
+    pre-gap state, it is not re-seeded.
+
 Args:
     close (pd.Series): Series of 'close's
     volume (pd.Series): Series of 'volume's

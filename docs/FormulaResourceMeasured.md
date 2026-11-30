@@ -20,7 +20,8 @@ changed; one was then removed on its Gate E measurement.
 - A NaN bar inside the series (e.g. a missing volume) now gives NaN in `VFI_*` and in
   `VWMACDs_*`/`VWMACDh_*` wherever the raw value is NaN, instead of a capped volume or the
   EMA's last value (`test_a_nan_volume_bar_is_not_counted_and_not_carried`,
-  `test_vwmacd_signal_is_nan_wherever_the_line_is`).
+  `test_vwmacd_signal_is_nan_wherever_the_line_is`). After the gap the EMA resumes from its
+  pre-gap state; it is not re-seeded (values after a gap are not pinned by a test).
 
 ## Gates A–D (tests, measured 2026-11-30)
 
@@ -63,4 +64,9 @@ that moves any value on the 89 frames is not re-measured.
   against regression bands, as `cfo` reads it against a regression forecast.
 
 No ledger row is recorded: all three modules are grandfathered with unchanged columns, and the
-runs measured a tree that still contained `po`.
+runs measured a tree that still contained `po`. `po` stays listed in
+`docs/gate_e_grandfathered.json`, which is frozen and sha1-pinned, as `halftrend` did after its
+removal.
+
+**Owner-owed:** re-run `gate_e_overlap.py` for `vfi` and `vwmacd` on the merged tree, to
+confirm the NaN masking moved nothing on the 89 frames, and record their rows if wanted.
