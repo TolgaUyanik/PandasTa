@@ -499,6 +499,7 @@ No counts are printed here (#331: a retyped or generated total is a line every p
 | `rd_obv_dev5` | C/V | `length=None`, `vol_length=None` | `RD_OBV_DEV5_5_20` SF | 19 | On Balance Volume minus its own 5-bar SMA, divided by a 20-bar average volume -- a scale-free read of how far OBV's current level sits from its own… |
 | `rd_vwio_10` | O/C/V | `length=None` | `RD_VWIO_10` SF | 9 | The EMA of volume signed by the direction of the SAME bar's own body (`close` vs. `open`), divided by the EMA of volume itself -- a smoothed read of… |
 | `tod_profile` | C/V | `length=None`, `bb_length=None`, `bb_std=None`, `min_samples=None`, `scope=None`, `tz=None` | `TOD_SLOT_RVOL_20_20` ??<br>`TOD_SLOT_VVOL_20_20` ?? | — | Ports the PROFILE ACCUMULATOR (Pine L101-175) of the TradingView community indicator "Volume & Volatility Time-of-Day - Seasonality Forecast" (source… |
+| `vcnt_20` | V | `length=None` | `VCNT_20` SF | 20 | Issue #444. Perry Kaufman, *Trading Systems and Methods* (5th ed., Wiley 2013), ch. 12 "Volume, Open Interest, and Breadth", section "Volume Count… |
 | `vfi` | C/V | `length=None`, `coef=None`, `vcoef=None`, `mamode=None` | `VFI_130` CONST | 259 | The Volume Flow Indicator (VFI) is a volume-based indicator that helps identify the strength of bulls vs bears in the market. It combines price… |
 | `vol_delta` | O/H/L/C/V | — | `VOL_DELTA_APPROX` SF | 0 | Approximates buy/sell volume pressure using OHLCV data without tick data. Positive values indicate net buying pressure; negative values indicate net… |
 | `vol_sign_rev` | C/V | — | `VSR` SF | 1 | Alpha#12 of Kakushadze's "101 Formulaic Alphas" (2016, Wilmott; read from the vnpy `alpha101` copy's restatement, cited by the issue and… |
@@ -822,6 +823,7 @@ Indicators whose every column is `SF`, `BIN`, or `ORD` — no transformation nee
 - `rd_corr_c_obv_20`
 - `rd_obv_dev5`
 - `rd_vwio_10`
+- `vcnt_20`
 - `vol_delta`
 - `vol_sign_rev`
 - `volcv`
