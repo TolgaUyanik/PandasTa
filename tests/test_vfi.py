@@ -15,7 +15,7 @@ MetaStock code, as reprinted on the MetaStock forum:
 
 Before #429 the module cut on `|dP| > 0.2 * close` (almost never true) and divided by
 `non_zero_range(x, x)` (epsilon), so `VFI_130` was constant 0. Measurements are in
-`docs/VfiMeasured.md`.
+`docs/FormulaResourceMeasured.md`.
 
 What these tests pin, in order of how much it would hurt to lose them:
 
