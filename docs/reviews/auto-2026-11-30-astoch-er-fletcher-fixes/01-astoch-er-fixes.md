@@ -36,7 +36,7 @@ Edited `docs/AstochErMeasured.md` only:
    two sentences, each number against its correct comparator.
 
 All new numbers were copied from, and cross-checked against, the raw files under
-`/home/tolga/.issue-solver/runs/20261130-164643-441/gatee/is441-astoch_er-d9c2c06c/`
+the launcher run's `gatee/is441-astoch_er-d9c2c06c/` subpath
 (`overlap_max.csv`, `top25.csv`, `perframe.csv`, `degenerate.csv`, `meta.json`) and
 the committed `docs/gate_e_ledger.csv` row — not retyped from the old prose.
 
