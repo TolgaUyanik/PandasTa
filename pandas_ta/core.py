@@ -1332,6 +1332,15 @@ class AnalysisIndicators(BasePandasObject):
         result = macd_area_divergence(high=high, low=low, close=close, fast_len=fast_len, mid_len=mid_len, slow_len=slow_len, macd_fast=macd_fast, macd_slow=macd_slow, macd_signal=macd_signal, shrink=shrink, offset=offset, **kwargs)
         return self._post_process(result, **kwargs)
 
+    def macdhdiv(self, fast=None, slow=None, signal=None, min_gap=None, max_gap=None,
+                 max_depth=None, offset=None, **kwargs):
+        high = self._get_column(kwargs.pop("high", "high"))
+        low = self._get_column(kwargs.pop("low", "low"))
+        close = self._get_column(kwargs.pop("close", "close"))
+        result = macdhdiv(high=high, low=low, close=close, fast=fast, slow=slow, signal=signal,
+                           min_gap=min_gap, max_gap=max_gap, max_depth=max_depth, offset=offset, **kwargs)
+        return self._post_process(result, **kwargs)
+
     def mom(self, length=None, offset=None, **kwargs):
         close = self._get_column(kwargs.pop("close", "close"))
         result = mom(close=close, length=length, offset=offset, **kwargs)

@@ -118,6 +118,7 @@ Category = {
         "lrsi",
         "macd",
         "macd_area_divergence",
+        "macdhdiv",
         "mom",
         "obtr",
         "osap_intmom",
