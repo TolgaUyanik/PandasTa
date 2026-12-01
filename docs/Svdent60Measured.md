@@ -9,7 +9,7 @@ departs from antropy on three points, each the issue-writer's choice: the input 
 rather than a price level; `order=3`/`delay=1` are antropy's own defaults, not swept; the entropy is
 normalised by `log2(order)` (antropy gates this behind `normalize=True`, default off).
 
-**Status: Gates A-D, F cleared; Gate E measured once, now owed again. Measured and shipped.**
+**Status: Gates A-F cleared. Measured and shipped.**
 `svdent_60` is in `Category`, so any `df.ta.strategy()` sweep picks it up. A first pre-push review
 round (2026-12-01) found the Gate D docstring (module, this file, test module) stated a false
 premise -- "the log returns themselves ARE bit-identical under a power-of-two rescale" -- for code
@@ -34,8 +34,9 @@ instead (this session, the same action taken the first time this happened), so t
 back to the sanctioned "no row yet" shape of Gate E owed: `tests/test_gate_e_ledger.py::test_every_
 indicator_that_needs_a_row_has_one` is the one named in this repo's porting rules as expected to
 fail locally -- confirmed by running it this session -- until a receipt session runs Gate E fresh
-against the current file and records it. **Gate E: pending, run by issue-solver after this
-session.**
+against the current file and records it. A later receipt session did exactly that (run
+`is447-svdent_60-93305abe`, same 0.0994 \|rho\| vs `CKSP_Width_pct`, SHIP; see the Gate E section
+below) and recorded the row, closing this out.
 
 Shipped: `pandas_ta/statistics/svdent_60.py`, one column `SVDENT_{length}` (default `SVDENT_60`),
 range [0, 1]. Tests: `tests/test_svdent_60.py` (11). Numbers: `python docs/measure_svdent_60.py`
@@ -155,29 +156,29 @@ Both near zero: on this walk `SVDENT_60` is not a restatement of either sibling 
 column. This is a single-frame measurement on synthetic data, not Gate E (687 comparators, 89
 frozen BIST frames, pooled and per-frame) and does not substitute for it.
 
-## Gate E — attribution: pending, run by issue-solver after this session
+## Gate E — attribution: measured, SHIP
 
-Two launcher runs have now measured `svdent_60`, each invalidated by a later code or docstring
-edit that moved the module's `sha1` before the row could stay current:
+Three launcher runs have now measured `svdent_60`; the first two were invalidated by a later code
+or docstring edit that moved the module's `sha1` before each row could stay current, deleted from
+`docs/gate_e_ledger.csv` in turn. The third (`is447-svdent_60-93305abe`, this receipt session) is
+recorded and current:
 
-| run | date | max \|rho\| | against | n | perframe max median \|rho\| | against (perframe) | verdict | why invalidated |
+| run | date | max \|rho\| | against | n | perframe max median \|rho\| | against (perframe) | verdict | status |
 |---|---|---|---|---|---|---|---|---|
-| `is447-svdent_60-05b5e803` | 2026-12-01 | 0.0994 | `CKSP_Width_pct` (manifest) | 393,509 | 0.1110 | `natr` | SHIP | superseded by the Gate D docstring edit moving the sha1 |
-| `is447-svdent_60-2e39c25a` | 2026-12-01 | 0.0994 | `CKSP_Width_pct` (manifest) | 393,509 | 0.1110 | `natr` | SHIP | superseded by this session's return-spelling fix (difference-of-logs -> ratio) moving the sha1 again |
+| `is447-svdent_60-05b5e803` | 2026-12-01 | 0.0994 | `CKSP_Width_pct` (manifest) | 393,509 | 0.1110 | `natr` | SHIP | superseded (Gate D docstring edit moved the sha1) |
+| `is447-svdent_60-2e39c25a` | 2026-12-01 | 0.0994 | `CKSP_Width_pct` (manifest) | 393,509 | 0.1110 | `natr` | SHIP | superseded (return-spelling fix moved the sha1 again) |
+| `is447-svdent_60-93305abe` | 2026-12-01 | 0.0994 | `CKSP_Width_pct` (manifest) | 393,509 | 0.1110 | `natr` | SHIP | **recorded, current row** |
 
-Both runs: 89 frozen BIST frames, 687 comparators (329 `compute_all` + 358 `ml_features`
-manifest), `pooled_bars` 398,849. Both landed on the same 0.0994 pooled \|rho\| against
+All three runs: 89 frozen BIST frames, 687 comparators (329 `compute_all` + 358 `ml_features`
+manifest), `pooled_bars` 398,849. All three landed on the same 0.0994 pooled \|rho\| against
 `CKSP_Width_pct` and 0.1110 per-frame median \|rho\| against `natr`, far under the 0.76 SHIP line
-(`r3-perframe-0.90` bands, CLAUDE.md); nothing STRUCK or waived either time. The return-spelling
-fix changes the output's floating-point stability under a price rescale (Gate D), not its fired
-VALUES on real data (the ratio and difference forms of a log return agree to float64 precision on
-ordinary, non-rescaled closes), so a third run is expected to reproduce the same figures again --
-but it has not been run against the current file, so it is not recorded. Neither row is in
-`docs/gate_e_ledger.csv` right now (`is447-svdent_60-2e39c25a`'s row was deleted this session, the
-same action taken when `is447-svdent_60-05b5e803`'s row went stale): `tests/test_gate_e_ledger.py::
-test_every_indicator_that_needs_a_row_has_one` fails locally on `svdent_60` (confirmed by running
-it this session), the sanctioned shape for an owed measurement. **Gate E: pending, run by
-issue-solver after this session.**
+(`r3-perframe-0.90` bands, CLAUDE.md); nothing STRUCK or waived in any of them. The return-spelling
+fix between the second and third run changed the output's floating-point stability under a price
+rescale (Gate D), not its fired VALUES on real, non-rescaled closes, which is exactly why all three
+runs reproduce the same figures. Recorded (this receipt session):
+`python docs/gate_e_ledger.py record <run dir> --measured 2026-12-01` wrote the `svdent_60:
+SVDENT_60` row (module sha1 `efd5ebef7ed98ba1f290d4f1382e8bc65e9cdb81`, run `is447-
+svdent_60-93305abe`) into `docs/gate_e_ledger.csv`. **Gate E: measured, SHIP — column ships.**
 
 ## Gate F — this repo's test subset (both repos' whole suites run by the launcher)
 
