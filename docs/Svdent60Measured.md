@@ -17,13 +17,17 @@ computes a DIFFERENCE of two `np.log` calls, not the ratio form that claim actua
 Gate D below for the corrected story and `pandas_ta/statistics/svdent_60.py` for the corrected
 docstring. The formula and code are UNCHANGED (verified: Gate C/rho numbers below are bit-for-bit
 the same before and after the docstring edit), but the module's file bytes moved, so the Gate E
-ledger row recorded in `docs/gate_e_ledger.csv` (run `is447-svdent_60-05b5e803`, 2026-12-01, max
-|rho| 0.0994 vs `CKSP_Width_pct`, SHIP) now describes a stale `module_sha1` --
-`tests/test_gate_e_ledger.py::test_row_still_describes_its_module[svdent_60:SVDENT_60]` fails
-locally on that mismatch (the same "Gate E owed" situation `test_every_indicator_that_needs_a_row_has_one`
-covers, funnelled through the same `_owed()` helper; a `GATE_E_PENDING_OK=1` run, as CI uses
-toward `dev`, would skip it instead). The row is left in place as the measurement history rather
-than deleted; a later session re-runs Gate E against the current file and re-records it.
+ledger row that had been recorded in `docs/gate_e_ledger.csv` (run `is447-svdent_60-05b5e803`,
+2026-12-01, max |rho| 0.0994 vs `CKSP_Width_pct`, SHIP) described a stale `module_sha1`, which the
+launcher caught as `tests/test_gate_e_ledger.py::test_row_still_describes_its_module[svdent_60:SVDENT_60]`
+failing (not a skip: this ledger check fails locally and only skips under `GATE_E_PENDING_OK=1`,
+as CI uses toward `dev`). `record` needs a real run directory from the private harness to write a
+row (it refuses an invented one), and this worktree cannot reach `../Backtesting`, so the stale row
+cannot be re-recorded here. Deleted instead (this session) so the module falls back to the
+sanctioned "no row yet" shape of Gate E owed --
+`tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one` is the one named in
+this repo's porting rules as expected to fail locally until a receipt session runs Gate E fresh
+against the current file and records it.
 
 Shipped: `pandas_ta/statistics/svdent_60.py`, one column `SVDENT_{length}` (default `SVDENT_60`),
 range [0, 1]. Tests: `tests/test_svdent_60.py` (11). Numbers: `python docs/measure_svdent_60.py`
@@ -148,13 +152,15 @@ Prior run (launcher, 2026-12-01): private harness (`gate_e_overlap.py`), run dir
 | `SVDENT_60` | 0.0994 | `CKSP_Width_pct` (manifest) | 393,509 | 0.1110 | `natr` | SHIP |
 
 Max pooled \|rho\| 0.0994 and max per-frame median \|rho\| 0.1110, both far under the 0.76 SHIP
-line (`r3-perframe-0.90` bands, CLAUDE.md). Recorded: `docs/gate_e_ledger.csv` (`svdent_60:SVDENT_60`).
-Nothing STRUCK or waived in that run. **Stale as of this session:** the Gate D docstring fix above
-edited `pandas_ta/statistics/svdent_60.py` (comments only; the formula and code are byte-for-byte
-unchanged in their executable lines), which moves the file's sha1 and invalidates the recorded
-`module_sha1`. The formula is unchanged, so a re-run is expected to reproduce 0.0994 exactly, but
-that is not measured here -- it is owed, not assumed. The row is kept as history; a later session
-re-runs Gate E and re-records it.
+line (`r3-perframe-0.90` bands, CLAUDE.md). Nothing STRUCK or waived in that run. **Invalidated as
+of the Gate D docstring fix** above: it edited `pandas_ta/statistics/svdent_60.py` (comments only;
+the formula and code are byte-for-byte unchanged in their executable lines), which moves the
+file's sha1 and invalidates the recorded `module_sha1`. The formula is unchanged, so a re-run is
+expected to reproduce 0.0994 exactly, but that is not measured here -- it is owed, not assumed.
+`docs/gate_e_ledger.py record` needs a run directory from the private harness to write a row, and
+this worktree cannot reach `../Backtesting`, so the stale row has been deleted from
+`docs/gate_e_ledger.csv` rather than left to describe code it no longer matches; a later session
+re-runs Gate E against the current file and records a fresh row.
 
 ## Gate F — this repo's test subset (both repos' whole suites run by the launcher)
 
@@ -166,7 +172,7 @@ python -m pytest -q tests/test_svdent_60.py tests/test_readme_counts.py \
     tests/test_gate_e_ledger.py tests/test_pine_coverage_csv.py tests/test_prose_counts_match_the_csvs.py
 ```
 Result (receipt session, after the Gate E ledger row was recorded): 1,834 passed, 7 skipped, 0
-failed — `test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one` now passes with the
+failed — `test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one` passed with the
 `svdent_60:SVDENT_60` row in place.
 
 Prior session (before the ledger row existed): same command, 1 failed (the same test, expected —
@@ -176,11 +182,18 @@ intersected with the GitHub-runner-lacks set named in the porting rules, before 
 — same result: 1 failed (the same, expected, ledger row), 1,826 passed, 7 skipped. No CPU-variant
 difference observed for `svdent_60`'s own tests.
 
-Review-fix session (this one, after the Gate D docstring correction): same command, 1 failed —
-`test_gate_e_ledger.py::test_row_still_describes_its_module[svdent_60:SVDENT_60]`, expected per the
-Gate E section above (the ledger row's `module_sha1` no longer matches the edited file) — 1,833
-passed, 7 skipped. Re-run through `python docs/measure_svdent_60_cpu.py` (same CPU-feature set):
-same result, 1 failed (the same, expected, row), 1,833 passed, 7 skipped. No CPU-variant
-difference observed.
+Review-fix session (after the Gate D docstring correction, before this one): same command, 1
+failed — `test_gate_e_ledger.py::test_row_still_describes_its_module[svdent_60:SVDENT_60]`, from
+the stale `module_sha1` — 1,833 passed, 7 skipped.
+
+Finding-fix session (this one): the launcher flagged that `test_row_still_describes_its_module`
+failure as a code-check finding. Per the Gate E section above, the stale row cannot be re-recorded
+in this worktree, so it was deleted from `docs/gate_e_ledger.csv`, restoring the sanctioned
+"Gate E owed, no row" shape. Same command: 1 failed —
+`test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one` (expected, same as the
+pre-row-existing session) — 1,826 passed, 7 skipped, 0 `test_row_still_describes_its_module`
+failure. Re-run through `python docs/measure_svdent_60_cpu.py` (same CPU-feature set): same
+result, 1 failed (the same, expected, test), 1,826 passed, 7 skipped. No CPU-variant difference
+observed.
 
 `Whole suites: run by issue-solver in clean worktrees (see the PR body)`.
