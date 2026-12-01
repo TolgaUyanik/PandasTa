@@ -176,7 +176,7 @@ check.
 
 ⚠ **The LEVEL is biased positive on a 100-bar window, and 0 is not its
 median.** Measured on 200 independent 250-bar iid-normal-return paths
-(docs/MfhurstDh100Measured.md carries every number): 1,100 fired values
+(docs/MfhurstDh100Measured.md carries every number): 30,000 fired values
 (150 per path), median 0.0193, mean 0.0170, sd 0.0335, positive on 71.28%
 of bars -- not the 50% a statistic that is truly centred at 0 would give on
 a process with no multifractality at all. Do not read 0 as the monofractal
@@ -192,7 +192,8 @@ in this worktree and web access is unavailable, so Gate A is the weakest of
 the four source kinds per docs/ImplementingAnIndicator.md: a fixture
 computed BY HAND from the formula the issue states, not a diff against the
 library's own code. `tests/test_mfhurst_dh_100.py` carries a hand-worked
-8-close, one-lag example (every intermediate number spelled out) and an
+18-close, one-lag example (every lag-1 diff recomputed from the formula
+with `math.log`) and an
 independent plain-Python/`math` re-derivation of the full 7-lag, two-q
 pipeline on a longer synthetic window, checked to float tolerance against
 the vectorised module.

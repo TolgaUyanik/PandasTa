@@ -90,7 +90,9 @@ AHEAD (`result.shift(-1)` spliced in before the final `result.name =` write, via
   finite of 1,100 possible bars (first valid bar 100, i.e. the 101st close), 1,100 distinct
   values, range [-0.0687, 0.0692].
 - **Real data**: owner-only (Gate E's 89 frozen BIST frames), not available in this
-  worktree. The launcher's Gate E run supplies the real-data fire count.
+  worktree. Fires on 389,949 of 398,849 pooled bars over the 89 frozen BIST frames (0
+  degenerate/constant output; launcher's Gate E run `is448-mfhurst_dh_100-fe76d21f`,
+  `docs/gate_e_ledger.csv`).
 
 ## Gate D — scale-free
 
@@ -118,7 +120,7 @@ have every diff exactly zero (`log(close[t+2]/close[t]) = log(A/A) = 0` for ever
 every OTHER lag (all odd) still alternates between two distinct nonzero diffs. The column is
 NaN on 100% of the 100 possible bars of a 200-bar frame under this construction — confirming
 one degenerate lag, not a globally flat window, is enough. A period-4 oscillation (no lag in
-the grid divides 4) leaves every lag with at least one surviving nonzero diff and produces
+the grid is a multiple of 4) leaves every lag with at least one surviving nonzero diff and produces
 real, finite values on the same frame, as a sanity check that the construction above isn't
 accidentally blanking everything for an unrelated reason.
 
@@ -203,6 +205,15 @@ AGHOL.IS, SASA.IS.
 Well under the 0.76 SHIP line in every sense (pooled and per-frame). Recorded in
 `docs/gate_e_ledger.csv` (`python docs/gate_e_ledger.py record ... --measured 2026-12-01`).
 
+⚠ **Stale again as of review round 1.** Round 1's docstring fixes (the 1,100→30,000 count,
+the 8-close→18-close slip) touched `mfhurst_dh_100.py` after this row was recorded, so its
+`module_sha1` no longer matches the file on disk — `test_row_still_describes_its_module`
+reports it `_owed` (a skip under `GATE_E_PENDING_OK=1`, a failure in a bare local run), the
+same "module ... moved since its run" category CLAUDE.md names as expected rather than a
+defect. The numbers in the table above are still what the launcher's Gate E run measured;
+nothing about the column's behaviour changed, only comment text. A later receipt session
+re-records the row once the launcher re-runs Gate E on this round's tree.
+
 ## Gate F — suites
 
 Commands run, this session:
@@ -219,6 +230,15 @@ passed, 7 skipped, 3312 warnings — same single expected failure, and
 `tests/test_gate_e_ledger.py` is otherwise untouched by the round's fixes (they do not change
 `mfhurst_dh_100.py`'s *columns*, only its internals and docstring, so no module/output sha1 was
 recorded yet to go stale).
+
+Re-run after HEAD recorded the ledger row (commit `e5aae09`) and after the pre-push review
+gate's round-1 docstring fixes landed on top of it: 1 failed, 1835 passed, 7 skipped, 3312
+warnings. The failure moved to a different test with the same expected shape:
+`tests/test_gate_e_ledger.py::test_row_still_describes_its_module[mfhurst_dh_100:MFHURST_DH_100]`
+-- the round's docstring edits changed `mfhurst_dh_100.py`'s bytes after the row was recorded,
+so its `module_sha1` no longer matches (see the Gate E section above). Still "Gate E owed",
+not a regression: a skip under `GATE_E_PENDING_OK=1` (set on PRs into `dev`), a failure only in
+this bare local run.
 
 ```
 python docs/measure_mfhurst_dh_100_cpu.py
