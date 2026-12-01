@@ -9,7 +9,7 @@ those papers: spread of H(q) over q as the multifractality measure, with q = (1,
 = H(1) - H(3), the library's default ~100-point lag grid fixed as a constant, OLS fit
 (`fit='poly'`, deterministic).
 
-**Status: Gates A-D cleared. Gate E: pending, run by issue-solver after this session.**
+**Status: Gates A-E cleared, SHIP.**
 
 Shipped: `pandas_ta/statistics/mfhurst_dh_100.py`, one column `MFHURST_DH_100`. Tests:
 `tests/test_mfhurst_dh_100.py` (13). Numbers: `python docs/measure_mfhurst_dh_100.py`, run
@@ -90,10 +90,9 @@ AHEAD (`result.shift(-1)` spliced in before the final `result.name =` write, via
   finite of 1,100 possible bars (first valid bar 100, i.e. the 101st close), 1,100 distinct
   values, range [-0.0687, 0.0692].
 - **Real data**: owner-only (Gate E's 89 frozen BIST frames), not available in this
-  worktree. An earlier launcher run (`is448-mfhurst_dh_100-fe76d21f`, superseded, see Gate E
-  below) fired on 389,949 of 398,849 pooled bars over the 89 frozen BIST frames (0
-  degenerate/constant output); that number is not currently backed by a ledger row and needs
-  re-measuring on the tree this file ships.
+  worktree. The Gate E run (`is448-mfhurst_dh_100-0d69d567`, see Gate E below) fired on
+  389,949 of 398,849 pooled bars over the 89 frozen BIST frames (0 degenerate/constant
+  output).
 
 ## Gate D — scale-free
 
@@ -193,25 +192,20 @@ Memory grows roughly linearly with `n` (one `sliding_window_view` of shape
 chunked loops) — adequate at the sizes measured here, flagged for a future port if `n` in
 the millions is ever a real input.
 
-## Gate E — pending, run by issue-solver after this session
+## Gate E — measured, SHIP
 
-An earlier launcher run (`is448-mfhurst_dh_100-fe76d21f`, 89 frozen BIST frames, 687
-comparators, canary bit-equal on AKBNK.IS, BIENY.IS, AGHOL.IS, SASA.IS) measured
-`MFHURST_DH_100` at max |rho| 0.1274 vs `mad_pct` (manifest, n = 389,949), per-frame max
-median |rho| 0.1378 (0 of 89 frames >= 0.90) — well under the 0.76 SHIP line in every sense —
-and was briefly recorded in `docs/gate_e_ledger.csv`.
+Launcher run `is448-mfhurst_dh_100-0d69d567` (89 frozen BIST frames, 687 comparators —
+329 `compute_all` + 358 `ml_features` manifest, 1 degenerate comparator excluded, canary
+bit-equal on AKBNK.IS, BIENY.IS, AGHOL.IS, SASA.IS, `pandas_ta_src_sha1`
+`618f333be87a95acd47ee99105c9eaf63781774b` matching this tree):
 
-Review round 1's docstring fixes (the 1,100->30,000 count, the 8-close->18-close slip)
-touched `mfhurst_dh_100.py` after that row was recorded, moving its `module_sha1` off the
-run's. `docs/gate_e_ledger.py record` needs the harness's own run directory to re-stamp a
-row, and re-running the private harness is outside this session's reach (no access to
-`../Backtesting`), so the stale row is removed rather than left to fail
-`test_row_still_describes_its_module` in a bare local run (it would only `skip` under
-`GATE_E_PENDING_OK=1`, not in the launcher's plain run). The numbers above are not currently
-backed by a ledger row; a later receipt session re-measures and records once the launcher
-runs Gate E on this round's tree. Until then,
-`tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one` is expected to
-report `mfhurst_dh_100` as owed, per CLAUDE.md's "Owed, not failed" section.
+| column | max \|rho\| | against | n | per-frame max median \|rho\| | frames >= 0.90 | verdict |
+|---|---|---|---|---|---|---|
+| `MFHURST_DH_100` | 0.1274 | `mad_pct` (manifest) | 389,949 | 0.1378 | 0 / 89 | SHIP |
+
+Pooled-only max against the `compute_all` set alone: 0.1222 vs `ADX` (n = 389,949). Both
+well under the 0.76 SHIP line and far from the 0.90 STRUCK bands. Recorded in
+`docs/gate_e_ledger.csv` (commit recording this section).
 
 ## Gate F — suites
 
@@ -241,13 +235,20 @@ code check caught it. Fixed by removing the stale row from `docs/gate_e_ledger.c
 E above): re-run, 1 failed, 1828 passed, 7 skipped, 3312 warnings -- the failure moved back to
 `test_every_indicator_that_needs_a_row_has_one`, the original expected "Gate E owed" shape.
 
+**Receipt session (after the launcher's Gate E run, `is448-mfhurst_dh_100-0d69d567`):** ran
+`docs/gate_e_ledger.py record` against that run's output directory, which re-stamped the row
+to the current `mfhurst_dh_100.py` bytes (sha1 `49a576732946cb6c29c4abb7b1d042a55d781c5e`
+over the whole tree's `pandas_ta_src_sha1` `618f333be87a95acd47ee99105c9eaf63781774b`), then
+re-ran the same command above: **0 failed, 1836 passed, 7 skipped, 3312 warnings** -- the
+Gate E row now matches its module and no test is owed.
+
 ```
 python docs/measure_mfhurst_dh_100_cpu.py
 ```
 Runs `tests/test_mfhurst_dh_100.py` with `NPY_DISABLE_CPU_FEATURES="AVX512F AVX512_SKX AVX2 FMA3"`
 (this machine's set; numpy's dispatchable features still enabled after that:
 `SSSE3, SSE41, POPCNT, SSE42, AVX, F16C, AVX512CD, AVX512_CLX, AVX512_CNL, AVX512_ICL`).
-Result: 13 passed (re-run after review round 1).
+Result: 13 passed (re-run in the receipt session).
 
 Whole suites: run by issue-solver in clean worktrees (see the PR body).
 
