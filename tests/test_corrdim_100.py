@@ -13,8 +13,8 @@ What these tests pin, in order of how much it would hurt to lose:
 * SCALE-FREE: bit-identical under x8 and x64 (radii are defined in units of
   the window's own standard deviation, so a power-of-two close rescale is
   exact), within 1e-12 under x10 and x3.7 with matching NaN masks.
-* REACHABILITY floor: produces more than one distinct value on a 1,500-bar
-  walk, and the measured non-NaN count matches `docs/measure_corrdim_100.py`.
+* REACHABILITY floor: produces more than one distinct value on the 600-bar
+  probe (`N`, below).
 * A hand-built degenerate window (flat returns, sd == 0) reads NaN, and the
   first 100 bars are NaN regardless of input.
 * A clean low-dimensional periodic series reads a materially lower value
@@ -155,10 +155,11 @@ def test_column_is_not_constant():
 
 def test_structured_series_reads_lower_than_noise():
     """Issue #450's qualitative claim: near m = 4 for noise that fills the
-    space, lower for a structured series. Measured medians on a 1,500-bar
-    frame (docs/measure_corrdim_100.py): noise 3.2327, clean periodic 0.0711."""
-    noise_med = corrdim_100(_close(1500)).dropna().median()
-    periodic_med = corrdim_100(_periodic(1500)).dropna().median()
+    space, lower for a structured series. Measured medians on this 1,500-bar,
+    seed-1 frame (docs/measure_corrdim_100.py uses the same seed): noise
+    3.2327, clean periodic 0.0711."""
+    noise_med = corrdim_100(_close(1500, seed=1)).dropna().median()
+    periodic_med = corrdim_100(_periodic(1500, seed=1)).dropna().median()
     assert periodic_med < noise_med
 
 

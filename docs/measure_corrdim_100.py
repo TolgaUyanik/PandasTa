@@ -59,7 +59,7 @@ def main():
     noise_out = report_gate_c("GBM walk (noise)", noise)
 
     struct = structured(1500, seed=1)
-    struct_out = report_gate_c("trending+periodic (structured)", struct)
+    report_gate_c("clean sine + small noise (structured)", struct)
 
     tick = walk(1500, sigma=0.02, seed=1, tick=0.05)
     report_gate_c("tick-rounded walk", tick)

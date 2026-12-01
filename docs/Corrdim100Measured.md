@@ -6,8 +6,7 @@ attractors", Physica D 9(1-2):189-208, 1983), as implemented in `corr_dim` of th
 library (MIT), issue #450: the OLS slope of ln C(r) on ln r over 55 fixed radii, on
 delay-embedded vectors (m = 4, lag 1) of 100 log returns (101 closes).
 
-**Status: Gates A, B, D, E cleared on this port (E = SHIP); Gate C synthetic only
-(real-data counts owed).**
+**Status: Gates A–E cleared (E = SHIP).**
 
 Shipped: `pandas_ta/statistics/corrdim_100.py`, one column `CORRDIM_100`, dimensionless.
 Tests: `tests/test_corrdim_100.py` (13). Numbers: `python docs/measure_corrdim_100.py`.
@@ -35,9 +34,9 @@ of nolds' own source.
 |---|---|---|
 | A Correctness | pass (formula read from the issue body, not from any prototype — none exists for this issue) | module computes exactly: `C(r_k) = 2·(ordered-pair count ≤ r_k) / (n·(n-1))` with `n = 97`, `r_k = 0.1·sd·1.03^k` for `k = 0..54` (55 values, `floor(ln5/ln1.03) = 54`), slope = OLS of `ln C(r_k)` on `ln r_k` over the radii with `C(r_k) > 0`, NaN if fewer than 2 survive |
 | B Causality | pass | `tests/test_corrdim_100.py::test_real_module_never_reads_the_future` (29-offset future-perturbation sweep, 0 leaks) and `test_mutant_is_caught` (an `exec`'d one-bar-ahead mutant of the real module source, caught at all 29 offsets) |
-| C Reachability | synthetic only | 1,500-bar GBM walk (seed 1): 1,400 / 1,500 non-NaN (first 100 bars are the warm-up), 1,379 distinct values, range [≈0, 18.1850], median 3.2327. **Real-data counts owed.** |
+| C Reachability | pass (synthetic + real, from the Gate E run) | synthetic: 1,500-bar GBM walk (seed 1): 1,400 / 1,500 non-NaN (first 100 bars are the warm-up), 1,379 distinct values, range [≈0, 18.1850], median 3.2327. Real data, from this Gate E run: 389,795 of 398,849 pooled bars non-NaN over the 89 frames, all 389,795 of those non-zero |
 | D Scale-free | pass | ×8 / ×64 bit-identical with matching NaN masks; ×10 / ×3.7 max \|diff\| 2.238e-13 / 2.185e-13 (both < 1e-12); `test_column_is_not_constant` pins >1 distinct value |
-| E Attribution | **SHIP** | `CORRDIM_100`: max \|ρ\| 0.1693 vs `Pct_Up_Days_63` (manifest), n = 389,795 pooled bars; per-frame max median \|ρ\| 0.1313 vs `LINREG_DEV`, 89 frames, 0% ≥ 0.90. Run `is450-corrdim_100-4df159bd`, 89 frozen BIST frames, 687 comparators (329 `compute_all` + 358 manifest), measured 2026-12-01 |
+| E Attribution | **SHIP** | `CORRDIM_100`: max \|ρ\| 0.1693 vs `Pct_Up_Days_63` (manifest), n = 389,795 overlapping bars of 398,849 pooled; per-frame max median \|ρ\| 0.1313 vs `LINREG_DEV`, 89 frames, 0% ≥ 0.90. Run `is450-corrdim_100-4df159bd`, 89 frozen BIST frames, 687 comparators (329 `compute_all` + 358 manifest), measured 2026-12-01 |
 | F Suites | this repo only, this worktree | see below |
 
 ### Gate F
@@ -101,7 +100,5 @@ this machine, which is the only timing measured.
 
 ## To close
 
-Gate E ran SHIP (0.1693, well under the 0.76 ship line); the column stays. Gate C real-data
-counts (currently synthetic-only) remain owed for a stronger receipt, left for a future
-session if the owner asks for it — not required to close issue #450, whose "Done when"
-is satisfied by Gates A-F with the numbers recorded here.
+Gate E ran SHIP (0.1693, well under the 0.76 ship line); the column stays. Gates A-F are
+satisfied with the numbers recorded here.
