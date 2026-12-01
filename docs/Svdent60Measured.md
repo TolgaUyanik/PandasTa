@@ -9,7 +9,7 @@ departs from antropy on three points, each the issue-writer's choice: the input 
 rather than a price level; `order=3`/`delay=1` are antropy's own defaults, not swept; the entropy is
 normalised by `log2(order)` (antropy gates this behind `normalize=True`, default off).
 
-**Status: Gates A-D, F cleared. Gate E: pending, run by issue-solver after this session.**
+**Status: Gates A-F cleared. SHIP.**
 `svdent_60` is in `Category`, so any `df.ta.strategy()` sweep picks it up. A pre-push review round
 (2026-12-01) found the Gate D docstring (module, this file, test module) stated a false premise
 -- "the log returns themselves ARE bit-identical under a power-of-two rescale" -- for code that
@@ -141,26 +141,21 @@ Both near zero: on this walk `SVDENT_60` is not a restatement of either sibling 
 column. This is a single-frame measurement on synthetic data, not Gate E (687 comparators, 89
 frozen BIST frames, pooled and per-frame) and does not substitute for it.
 
-## Gate E — attribution: pending, run by issue-solver after this session
+## Gate E — attribution: SHIP
 
-Prior run (launcher, 2026-12-01): private harness (`gate_e_overlap.py`), run dir
-`is447-svdent_60-05b5e803`, 89 frozen BIST frames, 687 comparators (329 `compute_all` + 358
-`ml_features` manifest), `pooled_bars` 398,849:
+Launcher run, 2026-12-01: private harness (`gate_e_overlap.py`), run dir
+`is447-svdent_60-2e39c25a`, 89 frozen BIST frames, 687 comparators (329 `compute_all` + 358
+`ml_features` manifest), `pooled_bars` 398,849, recorded in `docs/gate_e_ledger.csv`:
 
 | column | max \|rho\| | against | n | perframe max median \|rho\| | against (perframe) | verdict |
 |---|---|---|---|---|---|---|
 | `SVDENT_60` | 0.0994 | `CKSP_Width_pct` (manifest) | 393,509 | 0.1110 | `natr` | SHIP |
 
 Max pooled \|rho\| 0.0994 and max per-frame median \|rho\| 0.1110, both far under the 0.76 SHIP
-line (`r3-perframe-0.90` bands, CLAUDE.md). Nothing STRUCK or waived in that run. **Invalidated as
-of the Gate D docstring fix** above: it edited `pandas_ta/statistics/svdent_60.py` (comments only;
-the formula and code are byte-for-byte unchanged in their executable lines), which moves the
-file's sha1 and invalidates the recorded `module_sha1`. The formula is unchanged, so a re-run is
-expected to reproduce 0.0994 exactly, but that is not measured here -- it is owed, not assumed.
-`docs/gate_e_ledger.py record` needs a run directory from the private harness to write a row, and
-this worktree cannot reach `../Backtesting`, so the stale row has been deleted from
-`docs/gate_e_ledger.csv` rather than left to describe code it no longer matches; a later session
-re-runs Gate E against the current file and records a fresh row.
+line (`r3-perframe-0.90` bands, CLAUDE.md). Nothing STRUCK or waived. This run supersedes the
+earlier `is447-svdent_60-05b5e803` run, invalidated by the Gate D docstring edit that moved the
+module's sha1; the formula and executable lines were unchanged between the two runs and the
+measurement reproduced the same 0.0994 \|rho\| against `CKSP_Width_pct`.
 
 ## Gate F — this repo's test subset (both repos' whole suites run by the launcher)
 
@@ -186,7 +181,7 @@ Review-fix session (after the Gate D docstring correction, before this one): sam
 failed — `test_gate_e_ledger.py::test_row_still_describes_its_module[svdent_60:SVDENT_60]`, from
 the stale `module_sha1` — 1,833 passed, 7 skipped.
 
-Finding-fix session (this one): the launcher flagged that `test_row_still_describes_its_module`
+Finding-fix session (before this one): the launcher flagged that `test_row_still_describes_its_module`
 failure as a code-check finding. Per the Gate E section above, the stale row cannot be re-recorded
 in this worktree, so it was deleted from `docs/gate_e_ledger.csv`, restoring the sanctioned
 "Gate E owed, no row" shape. Same command: 1 failed —
@@ -195,5 +190,9 @@ pre-row-existing session) — 1,826 passed, 7 skipped, 0 `test_row_still_describ
 failure. Re-run through `python docs/measure_svdent_60_cpu.py` (same CPU-feature set): same
 result, 1 failed (the same, expected, test), 1,826 passed, 7 skipped. No CPU-variant difference
 observed.
+
+Receipt session (this one): after `docs/gate_e_ledger.py record` wrote the fresh SHIP row (run
+`is447-svdent_60-2e39c25a`) into `docs/gate_e_ledger.csv`, same command: 1,834 passed, 7 skipped,
+0 failed — `test_every_indicator_that_needs_a_row_has_one` passes with the row in place.
 
 `Whole suites: run by issue-solver in clean worktrees (see the PR body)`.
