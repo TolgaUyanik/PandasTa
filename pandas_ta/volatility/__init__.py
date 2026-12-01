@@ -33,6 +33,7 @@ from .rd_std_ratio_20_60 import rd_std_ratio_20_60
 from .rogers_satchell import rogers_satchell
 from .roll_spread import roll_spread
 from .rvi import rvi
+from .shockvr import shockvr
 from .sk_fcb_width import sk_fcb_width
 from .tf_median_absdiff_20 import tf_median_absdiff_20
 from .thermo import thermo

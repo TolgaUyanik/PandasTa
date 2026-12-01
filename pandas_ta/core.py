@@ -3221,6 +3221,13 @@ class AnalysisIndicators(BasePandasObject):
         result = pzo(close=close, length=length, offset=offset, **kwargs)
         return self._post_process(result, **kwargs)
 
+    def shockvr(self, length=None, lag=None, offset=None, **kwargs):
+        high = self._get_column(kwargs.pop("high", "high"))
+        low = self._get_column(kwargs.pop("low", "low"))
+        close = self._get_column(kwargs.pop("close", "close"))
+        result = shockvr(high=high, low=low, close=close, length=length, lag=lag, offset=offset, **kwargs)
+        return self._post_process(result, **kwargs)
+
     def vzo(self, length=None, offset=None, **kwargs):
         close = self._get_column(kwargs.pop("close", "close"))
         volume = self._get_column(kwargs.pop("volume", "volume"))
