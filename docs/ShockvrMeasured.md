@@ -159,7 +159,7 @@ Synthetic, from the port session (real-data reachability is Gate E, owed — see
 
 Run by the launcher 2026-12-01 against the engine's `compute_all` ∪ `ml_features` manifest
 (329 + 358 = 687 comparators) over the 89 frozen ALTPORT-1 BIST frames, pooled 390,839 bars
-(`/home/tolga/.issue-solver/runs/20261201-061636-446/gatee/is446-shockvr-525ed8cb/overlap_max.csv`):
+(launcher run `is446-shockvr-525ed8cb`, `overlap_max.csv`):
 
 | column | max \|rho\| | against | n | per-frame max median \|rho\| | verdict |
 |---|---|---|---|---|---|
