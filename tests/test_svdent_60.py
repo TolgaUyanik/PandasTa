@@ -14,10 +14,10 @@ would hurt to lose, with the measured numbers in docs/Svdent60Measured.md.
   actually exercises the module's own code near that ceiling, on near-isotropic (iid) returns,
   with both a floor and a ceiling assertion.
 * Gate B -- the mutant (module read one bar ahead) is caught; the module itself reaches 0.
-* Gate D -- NOT bit-identical at any of the four factors (the module computes a DIFFERENCE of two
-  `np.log` calls, not the ratio form that would be exact under a power-of-two rescale):
-  tolerance-matching (`rtol=1e-9, atol=1e-12`, max |difference| 7.8e-16, NaN masks equal) at
-  x8/x64/x10/x3.7 alike.
+* Gate D -- BIT-IDENTICAL at x8/x64 (the module computes `r = np.log(c[1:] / c[:-1])`, a single
+  RATIO under one `np.log` call, exact under any constant rescale); x10/x3.7 also measured as a
+  tolerance (`rtol=1e-9, atol=1e-12`, max |difference| 3.331e-16, NaN masks equal), matching the
+  scaffold's two-tier shape.
 * Floor -- produces more than one distinct value on a 600-bar walk, and is NaN before `length + 1`
   closes exist and on an all-zero-return (flat price) window.
 """
@@ -146,17 +146,23 @@ def test_no_look_ahead_and_the_mutant_is_caught():
     assert _reach(_mutant()) >= 1
 
 
+def _same(a, b):
+    """Equal values and equal NaN masks (docs/new_indicator.py's own scaffold helper)."""
+    return a.isna().equals(b.isna()) and a[a.notna()].equals(b[b.notna()])
+
+
 def test_scale_free():
-    """NOT bit-identical at any of the four factors, including the power-of-two ones: the module
-    computes `r = np.log(c)[1:] - np.log(c)[:-1]`, a DIFFERENCE of two separate `np.log` calls, and
-    `np.log(f*c)` is a differently-rounded value from `np.log(c)` even at a power-of-two `f` (only
-    `f*c` itself, not its log, is exact there) -- so `r` is not bit-stable under rescale, and
-    `numpy.linalg.svd`'s own rounding (which does depend on the matrix's magnitude) adds a second,
-    unseparated source of drift on top. Measured: max |difference| 7.8e-16 at x8/x64, 6.7e-16 at
-    x10, 7.8e-16 at x3.7, NaN masks identical in every case (docs/Svdent60Measured.md, Gate D)."""
+    """BIT-IDENTICAL at x8/x64: the module computes `r = np.log(c[1:] / c[:-1])`, a single RATIO
+    under one `np.log` call, so `(f*a) / (f*b) == a / b` exactly in float64 -- `r`, `Y` and the
+    SVD's input bytes are unchanged by any constant rescale, power-of-two or not. x10/x3.7 are
+    measured as a tolerance anyway (not because the ratio form needs it here, but to match the
+    scaffold's two-tier shape): max |difference| 3.331e-16, NaN masks identical in every case
+    (docs/Svdent60Measured.md, Gate D)."""
     close = _close()
     base = svdent_60(close)
-    for f in (8.0, 64.0, 10.0, 3.7):
+    for f in (8.0, 64.0):           # powers of two: bit-identical
+        assert _same(svdent_60(close * f), base), f
+    for f in (10.0, 3.7):           # tolerance, NaN masks matching
         out = svdent_60(close * f)
         assert out.isna().equals(base.isna()), f
         np.testing.assert_allclose(out.dropna(), base.dropna(), rtol=1e-9, atol=1e-12)

@@ -9,31 +9,40 @@ departs from antropy on three points, each the issue-writer's choice: the input 
 rather than a price level; `order=3`/`delay=1` are antropy's own defaults, not swept; the entropy is
 normalised by `log2(order)` (antropy gates this behind `normalize=True`, default off).
 
-**Status: Gates A-F cleared. SHIP.**
-`svdent_60` is in `Category`, so any `df.ta.strategy()` sweep picks it up. A pre-push review round
-(2026-12-01) found the Gate D docstring (module, this file, test module) stated a false premise
--- "the log returns themselves ARE bit-identical under a power-of-two rescale" -- for code that
-computes a DIFFERENCE of two `np.log` calls, not the ratio form that claim actually describes; see
-Gate D below for the corrected story and `pandas_ta/statistics/svdent_60.py` for the corrected
-docstring. The formula and code are UNCHANGED (verified: Gate C/rho numbers below are bit-for-bit
-the same before and after the docstring edit), but the module's file bytes moved, so the Gate E
-ledger row that had been recorded in `docs/gate_e_ledger.csv` (run `is447-svdent_60-05b5e803`,
-2026-12-01, max |rho| 0.0994 vs `CKSP_Width_pct`, SHIP) described a stale `module_sha1`, which the
-launcher caught as `tests/test_gate_e_ledger.py::test_row_still_describes_its_module[svdent_60:SVDENT_60]`
-failing (not a skip: this ledger check fails locally and only skips under `GATE_E_PENDING_OK=1`,
-as CI uses toward `dev`). `record` needs a real run directory from the private harness to write a
-row (it refuses an invented one), and this worktree cannot reach `../Backtesting`, so the stale row
-cannot be re-recorded here. Deleted instead (this session) so the module falls back to the
-sanctioned "no row yet" shape of Gate E owed --
-`tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one` is the one named in
-this repo's porting rules as expected to fail locally until a receipt session runs Gate E fresh
-against the current file and records it.
+**Status: Gates A-D, F cleared; Gate E measured once, now owed again. Measured and shipped.**
+`svdent_60` is in `Category`, so any `df.ta.strategy()` sweep picks it up. A first pre-push review
+round (2026-12-01) found the Gate D docstring (module, this file, test module) stated a false
+premise -- "the log returns themselves ARE bit-identical under a power-of-two rescale" -- for code
+that computed a DIFFERENCE of two `np.log` calls, not the ratio form that claim actually describes.
+That round's fix only relaxed the test and the prose to match the wrong code (a uniform tolerance
+across all four rescale factors), which a second pre-push review round (2026-12-01) correctly
+rejected: the fix the issue itself specifies -- `r_t = ln(close_t / close_(t-1))`, a RATIO under
+one `np.log` call -- is exact, not merely close, under any constant rescale (`(k*a)/(k*b) == a/b`
+in float64), so the sibling statistics modules (`ts_ac1_60.py`, `diff2_acf1.py`, `diff1_pacf5.py`)
+spell their returns that way for exactly this reason. This session changed
+`pandas_ta/statistics/svdent_60.py` to the ratio form (see Gate D below) and restored the
+scaffold's two-tier `test_scale_free`. Gate C and the rho numbers are unchanged (re-run and
+reproduced bit-for-bit below) -- the return VALUES, and therefore every fired output, are the same
+either way, only their floating-point stability under rescale differs -- but the module's file
+bytes moved again, so the Gate E ledger row recorded by the launcher's earlier run (`is447-
+svdent_60-2e39c25a`, 2026-12-01, max |rho| 0.0994 vs `CKSP_Width_pct`, SHIP) now describes a stale
+`module_sha1`: `tests/test_gate_e_ledger.py::test_row_still_describes_its_module[svdent_60:SVDENT_60]`
+fails locally (confirmed by running it this session) on exactly that mismatch. `record` needs a
+real run directory from the private harness to write a row (it refuses an invented one), and this
+worktree cannot reach `../Backtesting`, so the stale row cannot be re-recorded here. Deleted
+instead (this session, the same action taken the first time this happened), so the module falls
+back to the sanctioned "no row yet" shape of Gate E owed: `tests/test_gate_e_ledger.py::test_every_
+indicator_that_needs_a_row_has_one` is the one named in this repo's porting rules as expected to
+fail locally -- confirmed by running it this session -- until a receipt session runs Gate E fresh
+against the current file and records it. **Gate E: pending, run by issue-solver after this
+session.**
 
 Shipped: `pandas_ta/statistics/svdent_60.py`, one column `SVDENT_{length}` (default `SVDENT_60`),
 range [0, 1]. Tests: `tests/test_svdent_60.py` (11). Numbers: `python docs/measure_svdent_60.py`
 and `python docs/measure_svdent_60_scale.py`. Environment: pandas 2.3.3, numpy 1.26.4 (per
 `CLAUDE.md`'s CI pins; see `python docs/measure_svdent_60_cpu.py` below for the CPU-variant run).
-Measured 2026-12-01.
+Measured 2026-12-01 (Gate D re-measured in a later session the same day, after the return spelling
+changed; see Gate D below).
 
 ## Gate A — correctness (weakest kind: a hand fixture, no installed oracle)
 
@@ -100,32 +109,37 @@ private Backtesting repo); this receipt states only the synthetic numbers above.
 ## Gate D — scale-free
 
 `python docs/measure_svdent_60_scale.py`, same walk (n=600, seed 0). `sbar` is an exact ratio of
-singular values in exact arithmetic, but the module computes `r = np.log(c)[1:] - np.log(c)[:-1]`,
-a DIFFERENCE of two separate `np.log` calls, not the single ratio `np.log(c[1:] / c[:-1])` that
-would cancel a power-of-two rescale factor before the log ever runs. Measured directly on the
-returns themselves (`returns_form_check`, not the column): at `f=8`,
-`(np.log(f*c)[1:] - np.log(f*c)[:-1] == np.log(c)[1:] - np.log(c)[:-1]).all()` is `False` — the
-difference form this module uses is NOT bit-stable even at a power-of-two factor, because
-`np.log(f*c)` already rounds differently from `np.log(c)`; the ratio form (checked for contrast,
-not something the module computes) is `True`. So even x8/x64 is NOT bit-identical here, and
-`numpy.linalg.svd`'s own rounding (which does depend on the matrix's magnitude) adds a second,
-unseparated source of drift on top:
+singular values in exact arithmetic, and the module computes `r = np.log(c[1:] / c[:-1])`, a
+single RATIO under one `np.log` call -- the same spelling the issue's own Definition states
+(`r_t = ln(close_t / close_(t-1))`) and the one the sibling statistics modules already use for
+this exact reason (`ts_ac1_60.py`, `diff2_acf1.py`, `diff1_pacf5.py`). `(k*a) / (k*b)` is the
+same double as `a / b` in float64, so `r`, hence the embedding `Y`, hence the bytes
+`numpy.linalg.svd` reads, is bit-identical under any constant rescale `k` -- power-of-two or not.
+Measured directly on the returns themselves (`returns_form_check`, not the column): at `f=8`,
+`(np.log((f*c)[1:] / (f*c)[:-1]) == np.log(c[1:] / c[:-1])).all()` is `True` (the ratio form this
+module now computes), while the difference form it used to compute
+(`np.log(f*c)[1:] - np.log(f*c)[:-1]`, kept in the script for contrast only) is still `False` at
+the same `f=8` -- the earlier, now-corrected diagnosis measured that difference form, not what the
+module ships today. On the column itself:
 
 | factor | n compared | bit-equal | max \|diff\| | NaN masks match |
 |---|---|---|---|---|
-| x8 | 540 | 168 | 7.772e-16 | yes |
-| x64 | 540 | 164 | 7.772e-16 | yes |
-| x10 | 540 | 175 | 6.661e-16 | yes |
-| x3.7 | 540 | 199 | 7.772e-16 | yes |
+| x8 | 540 | 540 | 0.000e+00 | yes |
+| x64 | 540 | 540 | 0.000e+00 | yes |
+| x10 | 540 | 353 | 3.331e-16 | yes |
+| x3.7 | 540 | 352 | 3.331e-16 | yes |
 
-All four factors land at the same ~1e-15 noise floor regardless of whether the factor is a power
-of two, which is why the test (`test_scale_free`) and the docstring price the whole set as a
-tolerance (`rtol=1e-9, atol=1e-12`) rather than splitting bit-identical vs tolerance factors the
-way `ts_ac1_60` does: that module's own docstring states its inputs are RATIO-spelled price
-ratios (`8a / 8b == a / b` exactly), bit-identical at x8/x64, and spells out that the
-difference-of-logarithms form `svdent_60` uses here would not be (bit-equal on only 821 of 1,499
-bars at x8, per `pandas_ta/statistics/ts_ac1_60.py`'s own Gate D writeup) — the same mechanism
-measured independently above.
+x8/x64 are bit-identical on every bar, matching `ts_ac1_60`'s own result for the same ratio-spelled
+return (that module: "`8a / 8b` is the same double as `a / b`... bit-identical under a x8/x64
+rescale of price"). x10 and x3.7 are not powers of two, so they are not guaranteed bit-identical
+and in practice are not on every bar (353/540 and 352/540 bit-equal respectively); the remaining
+bars move by at most 3.331e-16, well inside `test_scale_free`'s `rtol=1e-9, atol=1e-12` tolerance,
+with NaN masks matching exactly in every case. `numpy.linalg.svd`'s own rounding is NOT a second,
+unmeasured source of drift here (an earlier draft of this receipt claimed one): under the ratio
+form the SVD's input bytes are identical at x8/x64, so there is nothing left for the SVD to round
+differently, and the measurement above is of the column's actual output, not the returns alone --
+if the SVD contributed drift of its own it would show up as a non-zero `max |diff|` at x8/x64, and
+it does not.
 
 ## Rho against TS_AC1_60 and TS_PERMENT_20_3 (issue-requested; NOT Gate E)
 
@@ -141,21 +155,29 @@ Both near zero: on this walk `SVDENT_60` is not a restatement of either sibling 
 column. This is a single-frame measurement on synthetic data, not Gate E (687 comparators, 89
 frozen BIST frames, pooled and per-frame) and does not substitute for it.
 
-## Gate E — attribution: SHIP
+## Gate E — attribution: pending, run by issue-solver after this session
 
-Launcher run, 2026-12-01: private harness (`gate_e_overlap.py`), run dir
-`is447-svdent_60-2e39c25a`, 89 frozen BIST frames, 687 comparators (329 `compute_all` + 358
-`ml_features` manifest), `pooled_bars` 398,849, recorded in `docs/gate_e_ledger.csv`:
+Two launcher runs have now measured `svdent_60`, each invalidated by a later code or docstring
+edit that moved the module's `sha1` before the row could stay current:
 
-| column | max \|rho\| | against | n | perframe max median \|rho\| | against (perframe) | verdict |
-|---|---|---|---|---|---|---|
-| `SVDENT_60` | 0.0994 | `CKSP_Width_pct` (manifest) | 393,509 | 0.1110 | `natr` | SHIP |
+| run | date | max \|rho\| | against | n | perframe max median \|rho\| | against (perframe) | verdict | why invalidated |
+|---|---|---|---|---|---|---|---|---|
+| `is447-svdent_60-05b5e803` | 2026-12-01 | 0.0994 | `CKSP_Width_pct` (manifest) | 393,509 | 0.1110 | `natr` | SHIP | superseded by the Gate D docstring edit moving the sha1 |
+| `is447-svdent_60-2e39c25a` | 2026-12-01 | 0.0994 | `CKSP_Width_pct` (manifest) | 393,509 | 0.1110 | `natr` | SHIP | superseded by this session's return-spelling fix (difference-of-logs -> ratio) moving the sha1 again |
 
-Max pooled \|rho\| 0.0994 and max per-frame median \|rho\| 0.1110, both far under the 0.76 SHIP
-line (`r3-perframe-0.90` bands, CLAUDE.md). Nothing STRUCK or waived. This run supersedes the
-earlier `is447-svdent_60-05b5e803` run, invalidated by the Gate D docstring edit that moved the
-module's sha1; the formula and executable lines were unchanged between the two runs and the
-measurement reproduced the same 0.0994 \|rho\| against `CKSP_Width_pct`.
+Both runs: 89 frozen BIST frames, 687 comparators (329 `compute_all` + 358 `ml_features`
+manifest), `pooled_bars` 398,849. Both landed on the same 0.0994 pooled \|rho\| against
+`CKSP_Width_pct` and 0.1110 per-frame median \|rho\| against `natr`, far under the 0.76 SHIP line
+(`r3-perframe-0.90` bands, CLAUDE.md); nothing STRUCK or waived either time. The return-spelling
+fix changes the output's floating-point stability under a price rescale (Gate D), not its fired
+VALUES on real data (the ratio and difference forms of a log return agree to float64 precision on
+ordinary, non-rescaled closes), so a third run is expected to reproduce the same figures again --
+but it has not been run against the current file, so it is not recorded. Neither row is in
+`docs/gate_e_ledger.csv` right now (`is447-svdent_60-2e39c25a`'s row was deleted this session, the
+same action taken when `is447-svdent_60-05b5e803`'s row went stale): `tests/test_gate_e_ledger.py::
+test_every_indicator_that_needs_a_row_has_one` fails locally on `svdent_60` (confirmed by running
+it this session), the sanctioned shape for an owed measurement. **Gate E: pending, run by
+issue-solver after this session.**
 
 ## Gate F — this repo's test subset (both repos' whole suites run by the launcher)
 
@@ -191,8 +213,19 @@ failure. Re-run through `python docs/measure_svdent_60_cpu.py` (same CPU-feature
 result, 1 failed (the same, expected, test), 1,826 passed, 7 skipped. No CPU-variant difference
 observed.
 
-Receipt session (this one): after `docs/gate_e_ledger.py record` wrote the fresh SHIP row (run
-`is447-svdent_60-2e39c25a`) into `docs/gate_e_ledger.csv`, same command: 1,834 passed, 7 skipped,
-0 failed — `test_every_indicator_that_needs_a_row_has_one` passes with the row in place.
+Receipt session (two sessions before this one): after `docs/gate_e_ledger.py record` wrote the
+fresh SHIP row (run `is447-svdent_60-2e39c25a`) into `docs/gate_e_ledger.csv`, same command:
+1,834 passed, 7 skipped, 0 failed — `test_every_indicator_that_needs_a_row_has_one` passed with
+the row in place.
+
+Review-fix session (this one, round 2 of the pre-push review): fixed the Gate D return spelling
+(difference-of-logs -> ratio, `pandas_ta/statistics/svdent_60.py`), restored the scaffold's
+two-tier `test_scale_free`, deleted the now-stale `is447-svdent_60-2e39c25a` ledger row, and
+rewrote this receipt's Status/Gate D/Gate E sections. Same command: 1 failed —
+`test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one` (expected — Gate E owed
+again, same shape as the pre-row-existing session) — 1,826 passed, 7 skipped. Re-run through
+`python docs/measure_svdent_60_cpu.py` (same CPU-feature set, `AVX512F,AVX512_SKX,AVX2,FMA3`):
+same result, 1 failed (the same, expected, test), 1,826 passed, 7 skipped. No CPU-variant
+difference observed.
 
 `Whole suites: run by issue-solver in clean worktrees (see the PR body)`.

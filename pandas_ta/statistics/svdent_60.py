@@ -48,14 +48,16 @@ def svdent_60(close, length=None, offset=None, **kwargs):
     # empties the (up to) `length + 1` windows it would otherwise sit in via the NaN it leaves
     # in the log-price difference below.
     c = np.where(np.isfinite(c) & (c >= np.finfo(float).tiny), c, np.nan)
-    logc = np.log(c)
 
     # r[t] = ln(close[t] / close[t-1]); r[0] has no earlier close, so it is NaN by construction
     # (not by a mask), which is what keeps the very first window -- the one that would otherwise
-    # read one bar before the series starts -- empty rather than silently short.
+    # read one bar before the series starts -- empty rather than silently short. Spelled as the
+    # RATIO under one `np.log` call, not a difference of two separate `np.log` calls: `(k*a) /
+    # (k*b)` is the same double as `a / b`, so this is exact (not merely close) under any
+    # constant rescale of the closes, including a non-power-of-two one.
     r = np.empty(n)
     r[0] = np.nan
-    r[1:] = logc[1:] - logc[:-1]
+    r[1:] = np.log(c[1:] / c[:-1])
     valid_r = np.isfinite(r)
 
     # Every window of `length` consecutive returns, oldest first; window j covers r[j : j +
@@ -138,15 +140,15 @@ against a read of antropy's own source (docs/Svdent60Measured.md, Gate A).
 Causal: bar T reads closes T - length .. T only, measured by a future-perturbation sweep.
 Scale-free: `sbar` is a ratio of singular values, and the singular values of `k * Y` are exactly
 `|k|` times those of `Y` for any real `k != 0`, so the ratio -- and therefore the whole column --
-is unchanged by any constant rescaling of the returns, IN EXACT ARITHMETIC. In floating point it
-is close but NOT bit-identical at any rescale, including a power-of-two `k`: `r` is computed here
-as `logc[1:] - logc[:-1]`, a DIFFERENCE of two separate `np.log` calls, and `np.log(k*close)` is a
-differently-rounded value from `np.log(close)` even at a power-of-two `k` (only `k*close` itself,
-not its log, is an exact exponent shift there) -- it is the RATIO form, `log(close[t] /
-close[t-1])`, that would cancel `k` before the log ever runs, and this module does not use it.
-`numpy.linalg.svd` adds a second, unseparated source of drift on top (its own rounding depends on
-the matrix's magnitude). Measured: max |difference| 7.8e-16 at x8 and x64, 6.7e-16 at x10 and
-7.8e-16 at x3.7, NaN masks identical in every case (docs/Svdent60Measured.md, Gate D).
+is unchanged by any constant rescaling of the returns, IN EXACT ARITHMETIC. `r` is computed here
+as `np.log(c[1:] / c[:-1])`, a single RATIO under one `np.log` call, so `(k*a) / (k*b)` is the
+same double as `a / b`: `r`, hence `Y`, hence the bytes `numpy.linalg.svd` sees, is BIT-IDENTICAL
+under any constant rescale `k`, power-of-two or not. Measured on the column itself: BIT-IDENTICAL
+on all 540/540 compared bars at x8 and x64. x10 and x3.7 are not powers of two, so `k * close` is
+not itself exact in float64 before the log even runs, and in practice 353/540 and 352/540 bars
+respectively are still bit-identical -- the rest move by at most 3.331e-16, well inside
+`test_scale_free`'s tolerance, with NaN masks identical in every case (docs/Svdent60Measured.md,
+Gate D).
 NaN on the first `length` bars (needs `length + 1` closes); on any window holding a close that is
 NaN, infinite, zero, negative or subnormal (a bad close empties every return it touches, and so every
 window those returns sit in); and on any window whose `length` returns are ALL exactly zero (a flat

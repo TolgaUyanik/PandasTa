@@ -32,6 +32,15 @@ No clarification gaps (see `00-manifest.md`).
   — `docs/measure_svdent_60_scale.py`). Fixed: `test_scale_free` and the module docstring's
   Scale-free paragraph now state a uniform tolerance for all four factors instead of claiming
   bit-identity at x8/x64.
+  **Correction (2026-12-01, pre-push review round 2):** this diagnosis was WRONG. The log returns
+  are NOT bit-identical under a power-of-two rescale in the code as it stood here — the module
+  computed `logc[1:] - logc[:-1]`, a DIFFERENCE of two separate `np.log` calls, and `np.log(f*c)`
+  rounds differently from `np.log(c)` even at a power-of-two `f`. `numpy.linalg.svd`'s rounding was
+  never the cause; `docs/measure_svdent_60_scale.py`'s `returns_form_check`, added later, measured
+  the difference-of-logs form directly and confirmed it (not the SVD) breaks bit-identity. The real
+  fix was changing the return spelling to the RATIO form the issue itself specifies
+  (`np.log(c[1:] / c[:-1])`), which IS bit-identical at x8/x64 because `(f*a)/(f*b) == a/b` exactly
+  in float64 — see the Gate D section of `docs/Svdent60Measured.md` for the corrected measurement.
 - Ran the required test subset (see Outcome) — all pass except
   `test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one`, expected per the rules
   (Gate E owed, no ledger row yet).
