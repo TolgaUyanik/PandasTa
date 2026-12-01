@@ -270,6 +270,7 @@ Category = {
         "mad",
         "median",
         "median_ad_hl2",
+        "mfhurst_dh_100",
         "nm_mmi_250",
         "normalize",
         "osap_retskew_21",
