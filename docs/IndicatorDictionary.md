@@ -283,6 +283,7 @@ No counts are printed here (#331: a retyped or generated total is a line every p
 | `level_shift_size` | C | `length=None` | `LEVELSHIFTSIZE_100` SF | 99 | The biggest jump between two consecutive 20-bar means inside a rolling window of log close -- `max /mean(w) - mean(w+1)/` over sliding 20-bar… |
 | `lot_zeroret_60` | C | `length=None` | `LOT_ZERORET_60` CONST | 60 | Share of zero-return days, as asked for by issue #39: Lesmond, Ogden & Trzcinka (1999, RFS) use the proportion of zero daily returns over a trailing… |
 | `lumpiness` | C | `length=None` | `LUMPINESS_100` SF | 100 | How unevenly variance is spread inside a rolling window of one-bar returns: z-score the window's returns, split them into tiles, take each tile's… |
+| `lyapr_100` | C | `length=None` | `LYAPR_100` SF | 100 | The average exponential rate at which nearby delay-embedded return patterns diverge over the next `trajectory_len - 1` bars, estimated over a… |
 | `mad` | C | `length=None` | `MAD_30` PX | 29 | Sources: |
 | `median` | C | `length=None` | `MEDIAN_30` PX | 29 | Rolling Median of over 'n' periods. Sibling of a Simple Moving Average. |
 | `median_ad_hl2` | H/L/C | `length=None` | `MEDIANAD_HL2_5` SF | 4 | Source: jesse (MIT), `median_ad.py`: `scipy.stats.median_abs_deviation(hl2, window)`. scipy's function with its default `scale=1.0` is the plain,… |
@@ -663,6 +664,7 @@ Indicators whose every column is `SF`, `BIN`, or `ORD` — no transformation nee
 - `level_shift_idx`
 - `level_shift_size`
 - `lumpiness`
+- `lyapr_100`
 - `median_ad_hl2`
 - `nm_mmi_250`
 - `normalize`
