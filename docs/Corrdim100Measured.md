@@ -6,8 +6,8 @@ attractors", Physica D 9(1-2):189-208, 1983), as implemented in `corr_dim` of th
 library (MIT), issue #450: the OLS slope of ln C(r) on ln r over 55 fixed radii, on
 delay-embedded vectors (m = 4, lag 1) of 100 log returns (101 closes).
 
-**Status: Gates A, B, D cleared on this port; Gate C synthetic only (real-data counts
-owed); Gate E PENDING, run by issue-solver after this session.**
+**Status: Gates A, B, D, E cleared on this port (E = SHIP); Gate C synthetic only
+(real-data counts owed).**
 
 Shipped: `pandas_ta/statistics/corrdim_100.py`, one column `CORRDIM_100`, dimensionless.
 Tests: `tests/test_corrdim_100.py` (13). Numbers: `python docs/measure_corrdim_100.py`.
@@ -37,7 +37,7 @@ of nolds' own source.
 | B Causality | pass | `tests/test_corrdim_100.py::test_real_module_never_reads_the_future` (29-offset future-perturbation sweep, 0 leaks) and `test_mutant_is_caught` (an `exec`'d one-bar-ahead mutant of the real module source, caught at all 29 offsets) |
 | C Reachability | synthetic only | 1,500-bar GBM walk (seed 1): 1,400 / 1,500 non-NaN (first 100 bars are the warm-up), 1,379 distinct values, range [≈0, 18.1850], median 3.2327. **Real-data counts owed.** |
 | D Scale-free | pass | ×8 / ×64 bit-identical with matching NaN masks; ×10 / ×3.7 max \|diff\| 2.238e-13 / 2.185e-13 (both < 1e-12); `test_column_is_not_constant` pins >1 distinct value |
-| E Attribution | **PENDING, run by issue-solver after this session** | `../Backtesting/scripts/analysis/gate_e_overlap.py` against the engine's `compute_all` ∪ `ml_features` manifest, the 89 frozen BIST frames |
+| E Attribution | **SHIP** | `CORRDIM_100`: max \|ρ\| 0.1693 vs `Pct_Up_Days_63` (manifest), n = 389,795 pooled bars; per-frame max median \|ρ\| 0.1313 vs `LINREG_DEV`, 89 frames, 0% ≥ 0.90. Run `is450-corrdim_100-4df159bd`, 89 frozen BIST frames, 687 comparators (329 `compute_all` + 358 manifest), measured 2026-12-01 |
 | F Suites | this repo only, this worktree | see below |
 
 ### Gate F
@@ -48,11 +48,7 @@ python -m pytest -q tests/test_corrdim_100.py tests/test_readme_counts.py \
   tests/test_ml_companions.py tests/test_gate_e_ledger.py \
   tests/test_pine_coverage_csv.py tests/test_prose_counts_match_the_csvs.py
 ```
-Result: 1 failed, 1828 passed, 7 skipped. The one failure is
-`tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one` — expected
-and documented: `corrdim_100` has no ledger row until the launcher's Gate E run and a
-receipt session records it (`GATE_E_PENDING_OK` is not set in this local run, so it fails
-rather than skips; CI toward `dev` sets it and this becomes a skip, "Gate E owed").
+Result (receipt session, after recording the Gate E ledger row): 1836 passed, 7 skipped.
 
 ```
 python docs/measure_corrdim_100_cpu.py
@@ -105,12 +101,7 @@ this machine, which is the only timing measured.
 
 ## To close
 
-1. Launcher runs Gate E (`gate_e_overlap.py`); a receipt session records the ledger row and
-   fills in the real max |ρ|, its comparator, and the sample size, replacing the PENDING
-   line above with SHIP / DISCLOSE / DISCLOSE_GAP / STRUCK per CLAUDE.md's bands.
-2. On SHIP/DISCLOSE: fill Gate C from real frames (a measured revert needs this only if the
-   owner later asks for a stronger receipt; the issue's "measured and reverted" path does
-   not require it).
-3. On STRUCK: remove the module, its wiring (`Category`, `pandas_ta/statistics/__init__.py`,
-   core.py accessor) and its tests; keep this file as the receipt. That closes issue #450
-   exactly as well as shipping.
+Gate E ran SHIP (0.1693, well under the 0.76 ship line); the column stays. Gate C real-data
+counts (currently synthetic-only) remain owed for a stronger receipt, left for a future
+session if the owner asks for it — not required to close issue #450, whose "Done when"
+is satisfied by Gates A-F with the numbers recorded here.
