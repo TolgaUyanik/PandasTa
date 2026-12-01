@@ -97,6 +97,21 @@ def reachability():
         print(f"  seed {seed + 100}: {counts}")
 
 
+def dictionary_probe():
+    """Reproduce docs/IndicatorDictionary.md's own canonical probe frame
+    (N=600, seed 7, docs/gen_indicator_dictionary.py's make_df) and report
+    shockstate's fire counts on it directly -- that generator tags a column
+    CONST when it never fires on this exact frame, and the dictionary row it
+    wrote for shockstate must be explained here, not left unreconciled."""
+    print("== Gate C: the dictionary generator's own 600-bar probe (N=600, seed 7) ==")
+    sys.path.insert(0, os.path.join(os.getcwd(), "docs"))
+    import gen_indicator_dictionary as gid  # noqa: E402
+    out = shockstate(gid.df1["high"], gid.df1["low"], gid.df1["close"])
+    for col in COLS:
+        fires = int(out[col].sum())
+        print(f"  {col}: {fires} of {len(gid.df1)} bars (CONST iff 0)")
+
+
 def scale_tolerance():
     print("== Gate D: price-scale invariance (x8/x64/x10/x3.7) ==")
     high, low, close = T._frame(n=900, seed=6)
@@ -140,6 +155,7 @@ if __name__ == "__main__":
     gate_a()
     warmup()
     reachability()
+    dictionary_probe()
     scale_tolerance()
     causality_sweep()
     module_sha1()

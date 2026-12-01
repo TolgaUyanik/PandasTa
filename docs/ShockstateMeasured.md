@@ -87,7 +87,14 @@ Four hand-derived fixtures (`python docs/measure_shockstate.py`,
   independent per-bar writes), so one mutation site exercises all four. Leaked at 3 of
   the same 21 swept J values (`tests/test_shockstate.py::test_mutant_backdating_is_caught_on_every_column`
   checks the mutant differs from the real module on a 700-bar frame; the sweep count is
-  from the measurement script).
+  from the measurement script). **3 of 21 (14%) is low, and that is the CANDLE-1
+  escape, already documented for `smc_sweep` in `tests/test_altport2_ports.py`
+  (real leaks 0/775 J, mutant caught 87/775 = 11.2%): these are sparse {0, 1} flags, so
+  a one-bar back-date at a splice point `J` only shows up in a prefix-equality check when
+  a bar adjacent to `J` happens to be an event.** The load-bearing proof is not the
+  splice sweep's hit rate but `test_mutant_backdating_is_caught_on_every_column`'s direct,
+  no-splice comparison on a full 700-bar frame, which needs no lucky alignment and is
+  confirmed to catch all four columns every run.
 
 ## Gate C — reachability
 
@@ -110,6 +117,26 @@ Synthetic (`python docs/measure_shockstate.py`):
   `tests/test_shockstate.py::test_warmup_is_exactly_ninety_bars`); after that, only a bar
   with neither shock direction, or a shock whose `loc` lands outside both zones (the
   open middle 60% of the range), stays 0 rather than NaN.
+- **⚠ `docs/IndicatorDictionary.md`'s own canonical probe (N=600, seed 7,
+  `docs/gen_indicator_dictionary.py`'s `make_df`) tags three of the four columns CONST.**
+  Measured directly on that exact frame (`python docs/measure_shockstate.py`,
+  `dictionary_probe()`): `SHOCKSTATE_UP_HI` fires 1 of 600 bars, `SHOCKSTATE_UP_LO`,
+  `SHOCKSTATE_DN_HI` and `SHOCKSTATE_DN_LO` fire **0** of 600 — reproducing the
+  dictionary row's `BIN`/`CONST`/`CONST`/`CONST` tags exactly. This is a real,
+  reproducible result on that one 600-bar draw, not a typo, and it sits in the same
+  commit as the `0 < fires < n` claims below: it is NOT reconciled away, it is
+  **sampling variance from `k=1.5` AND the 20% zone being a conjunction of two
+  restrictive conditions**, confirmed by the larger/independent frames above — the
+  3,000-bar (seed 7, vol 0.02) and 10×1,000-bar (seeds 100–109) frames each fire all
+  four columns in most of 11 total draws (`SHOCKSTATE_DN_LO` only in 6 of those 11:
+  the 3,000-bar frame plus 5 of 10 seeded frames), so a single 600-bar draw landing on
+  zero for three directions is unsurprising rather than evidence of a dead column —
+  but it is exactly the kind of per-column rarity CLAUDE.md's "confirm on real data,
+  then repair or delete" rule exists for, and it is **named here explicitly as a
+  per-column check the launcher's Gate E run must make** (not covered by the generic
+  "Gate E pending" line alone): if `SHOCKSTATE_UP_LO`/`DN_HI`/`DN_LO` turn out to be
+  nonzero on fewer than a handful of the 89 real BIST frames, that is a reason to
+  revisit the port, not to ship silently.
 
 ## Gate D — scale-free
 
@@ -121,7 +148,13 @@ comparison in the chain (`close_diff` vs `k * ATR`, and `loc` against `zone`/`1-
 is between like-for-like price-difference terms, so a positive rescale of
 `high`/`low`/`close` leaves every comparison's truth value exactly unchanged — a
 discrete `{0, 1}` output has no rounding to tolerate.
-`0 < fires < n` on all four columns (Gate C above), so none is a constant column.
+`0 < fires < n` on all four columns on the 3,000-bar and most of the 1,000-bar Gate C
+frames above — **but not on every synthetic frame tried**: the dictionary's 600-bar
+probe (Gate C above) is a counterexample where three columns are constant zero. That
+counterexample is rarity on one short draw, not a structural "cannot fire" (see Gate C),
+but it means the `0 < fires < n` guard in `tests/test_shockstate.py` only establishes
+"fires on at least one frame tried," not "fires on every frame" — a weaker claim than
+the one this section originally made, stated honestly here instead.
 
 ## Gate E — attribution
 
