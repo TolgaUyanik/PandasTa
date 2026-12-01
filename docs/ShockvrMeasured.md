@@ -16,9 +16,9 @@ trading rule and is not shipped"). "Average true range" is the book's own plain 
 range over `length` bars, not this fork's Wilder-smoothed `atr` (issue #9) — the issue body
 states the plain mean is the issue-writer's own choice, not the book's only possible reading.
 
-**Status:** Gates A-D measured below. Gate E: pending, run by issue-solver after this session.
-Whole-suite run is owed to the launcher, per the issue-solver's own rules (it must not run the
-whole suite).
+**Status:** Gates A-E measured below. Gate E verdict: DISCLOSE_GAP (max |rho| 0.8224 vs
+`Range_ATR`, below the 0.90 STRUCK line) — ships. Whole-suite run is owed to the launcher, per
+the issue-solver's own rules (it must not run the whole suite).
 
 | module | category | column | range |
 |---|---|---|---|
@@ -157,19 +157,36 @@ Synthetic, from the port session (real-data reachability is Gate E, owed — see
 
 ## Gate E — attribution
 
-**Pending, run by issue-solver after this session.** The harness lives in the private
-Backtesting repo and this session never ran it (per this session's own rules). The issue also
-asks to "report rho against `RD_RANGE_CONTRACTION_5_10_50`" — measured here on **synthetic**
-data only, as a sanity figure, not a substitute for the real Gate E run:
+Run by the launcher 2026-12-01 against the engine's `compute_all` ∪ `ml_features` manifest
+(329 + 358 = 687 comparators) over the 89 frozen ALTPORT-1 BIST frames, pooled 390,839 bars
+(`/home/tolga/.issue-solver/runs/20261201-061636-446/gatee/is446-shockvr-525ed8cb/overlap_max.csv`):
+
+| column | max \|rho\| | against | n | per-frame max median \|rho\| | verdict |
+|---|---|---|---|---|---|
+| `SHOCKVR_60_30` | 0.8223852683052633 | `Range_ATR` (manifest) | 390,839 | 0.8230146810213966 (0 of 89 frames >= 0.90) | **DISCLOSE_GAP** |
+
+Against `compute_all` alone the max is lower: 0.5097097802186806 vs `natr_percentile`. Neither
+the pooled figure (0.8224) nor the top comparator's per-frame median (0.8230) clears the 0.90
+STRUCK line in `CLAUDE.md`'s Gate E bands (`r3-perframe-0.90`), so this lands in the
+0.80 <= rho < 0.90 **DISCLOSE_GAP** band, not STRUCK — the column ships, with this gap disclosed:
+`SHOCKVR_60_30` substantially restates `Range_ATR` (a ratio of true range to average true range)
+on BIST daily bars, so a model using both is double-weighting one signal to the extent of this
+correlation. Recorded in `docs/gate_e_ledger.csv`
+(`python docs/gate_e_ledger.py record <run dir> --measured 2026-12-01`).
+
+The issue also asks to "report rho against `RD_RANGE_CONTRACTION_5_10_50`" — that comparator is
+not in the 687-column `compute_all` ∪ `ml_features` set the launcher's harness ran against, so it
+was measured here only on **synthetic** data, as a sanity figure, not a substitute for the real
+Gate E run above:
 
 - 1,200-bar synthetic frame (seed 4), 1,110 bars where both `SHOCKVR_60_30` and
   `RD_RANGE_CONTRACTION_5_10_50` are defined: **Spearman rho = 0.08152621028193527**
   (`python docs/measure_shockvr.py`). Low on this synthetic walk, but a GBM-style random walk is
-  not the real market structure the engine's comparator set captures — the real-data number from
-  the launcher's Gate E run is the one that decides SHIP/DISCLOSE/STRUCK, per
-  `CLAUDE.md`'s Gate E bands (`r3-perframe-0.90`).
+  not the real market structure the engine's comparator set captures; the real-data run above
+  (against `Range_ATR`, not this comparator) is the one that decides SHIP/DISCLOSE/STRUCK.
 - Module sha1 (LF-normalised, `python docs/measure_shockvr.py`, post-fix):
-  `7a3665af2e9779d8e1349419a1159cb4a9c2cb9d`.
+  `7a3665af2e9779d8e1349419a1159cb4a9c2cb9d` — matches the launcher run's
+  `candidate_source_sha1`.
 
 ## Gate F — suites
 
