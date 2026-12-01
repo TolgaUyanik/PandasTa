@@ -36,7 +36,7 @@ independent, unvectorized, nested-loop transcription of the issue's own formula
 | B Causality | pass | `tests/test_lyapr_100.py`: 0 leaked offsets for the real module on 2 frames x 20 future-splice points; two mutants (`forward-return`: the log-return calculation shifted to read one bar ahead; `write-back-dated`: the final write index shifted earlier by one bar), each shown LIVE (own output differs from the real module) and then caught at a measured, strictly positive count of the same swept offsets |
 | C Reachability | synthetic only (no real BIST data in this worktree) | §C1 below: 3 noise frames fire on 1,400 of 1,500 bars each, all strictly positive; a 4th, noise-free periodic frame fires 1,400 of 1,500, split 730 positive / 670 negative -- proving negative values are reachable at all, not just theoretically possible |
 | D Scale-free | pass | x8/x64 bit-identical (max\|diff\| = 0.0, NaN masks matching) on both frames; x10/x3.7 within tolerance (max\|diff\| up to 1.2e-15, Spearman 1.000000) |
-| E Attribution | **OWED** -- Gate E: pending, run by issue-solver after this session | n/a |
+| E Attribution | pass -- SHIP | max\|rho\| 0.2869 vs `natr_Pctl`, n=389949, per-frame max median 0.2956 (see Gate E below) |
 | F Suites | this repo only (parent repo run by the launcher) | see "Gate F" below |
 
 ## What `starts` actually is, and why it is 88, not 87
@@ -149,11 +149,18 @@ measured directly, since no such frame exists in this worktree.
 
 ## Gate E
 
-**Pending, run by issue-solver after this session.** `tests/test_gate_e_ledger.py::
-test_every_indicator_that_needs_a_row_has_one` fails on this tree with "no Gate E ledger
-row for ['lyapr_100']" -- expected per the issue-solver protocol, not a finding. A
-later receipt session fills in the measured ledger row once the launcher's Gate E run
-exists.
+Launcher's run, recorded in `docs/gate_e_ledger.csv` (`python docs/gate_e_ledger.py record
+<run dir> --measured 2026-12-01`), outputs at
+`gatee/is449-lyapr_100-906882ec/overlap_max.csv`:
+
+| Column | max\|rho\| | Against | n | Per-frame max median\|rho\| | Verdict |
+|---|---|---|---|---|---|
+| `LYAPR_100` | 0.2869 | `natr_Pctl` (manifest) | 389,949 | 0.2956 (89 frames, 0.0% >= 0.90) | **SHIP** |
+
+687 comparators (329 `compute_all` + 358 `ml_features` manifest), 89 frozen BIST frames.
+Both pooled and per-frame readings are `SHIP` (CLAUDE.md bands: STRUCK >= 0.90 pooled or
+top-5 per-frame median; DISCLOSE_GAP 0.80-0.90; DISCLOSE 0.76-0.80; SHIP < 0.76) -- well
+clear of the disclosure band, let alone the revert one. `LYAPR_100` ships as-is.
 
 ## Gate F
 
@@ -167,11 +174,12 @@ python -m pytest -q tests/test_lyapr_100.py tests/test_readme_counts.py \
     tests/test_pine_coverage_csv.py tests/test_prose_counts_match_the_csvs.py
 ```
 
-Result: **1 failed, 1856 passed, 7 skipped** -- the 1 failure is
-`test_every_indicator_that_needs_a_row_has_one`, named above, expected until Gate E is
-recorded. The 7 skips are the pre-existing upstream correlation-suite skips
-(`data/SPY_D.csv` absent; unrelated to this port). No other failure names `lyapr_100` or
-anything this change touched.
+Rerun after recording the Gate E ledger row (receipt session, 2026-12-01).
+
+Result: **1864 passed, 7 skipped** -- `test_every_indicator_that_needs_a_row_has_one`
+(the one failure before the ledger row existed) now passes. The 7 skips are the
+pre-existing upstream correlation-suite skips (`data/SPY_D.csv` absent; unrelated to this
+port). No failure names `lyapr_100` or anything this change touched.
 
 Also run, separately, with numpy's `AVX512F AVX512_SKX AVX2 FMA3` dispatch disabled
 (`python docs/measure_lyapr_100_cpu.py`, standing in for a GitHub runner without
@@ -183,12 +191,9 @@ newer subsets, so those four are the ones actually exercised by the port's
 
 Whole suites: run by issue-solver in clean worktrees (see the PR body).
 
-## Open items for the receipt session
+## Open items
 
-1. Run the launcher's Gate E harness on `pandas_ta.statistics.lyapr_100`, record the
-   ledger row (`python docs/gate_e_ledger.py record <run dir> --measured YYYY-MM-DD`),
-   and transcribe the pooled max \|rho\|, its comparator and sample size here.
-2. If STRUCK, decide ship-with-waiver (owner only) or revert per the issue's own "a
-   measured revert closes this exactly as well as a ship".
-3. Fill in real-data Gate C counts once the private BIST cache is available to a
-   session that can read it (owner-only; not available in this worktree).
+Gate E ran, SHIP, ledger row recorded 2026-12-01 -- nothing left owed by this issue.
+Real-data Gate C counts remain unmeasured: the private BIST cache that would produce them
+is not available in this worktree, and the issue does not require them (Gate C's own
+requirement, reachability, is already measured on synthetic data above).
