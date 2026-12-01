@@ -9,8 +9,7 @@ those papers: spread of H(q) over q as the multifractality measure, with q = (1,
 = H(1) - H(3), the library's default ~100-point lag grid fixed as a constant, OLS fit
 (`fit='poly'`, deterministic).
 
-**Status: Gates A-D cleared; Gate E pending (owed, run by issue-solver after this
-session).**
+**Status: Gates A-E cleared, SHIP (max |rho| 0.1274 vs `mad_pct`). Shipped.**
 
 Shipped: `pandas_ta/statistics/mfhurst_dh_100.py`, one column `MFHURST_DH_100`. Tests:
 `tests/test_mfhurst_dh_100.py` (13). Numbers: `python docs/measure_mfhurst_dh_100.py`, run
@@ -191,12 +190,18 @@ Memory grows roughly linearly with `n` (one `sliding_window_view` of shape
 chunked loops) — adequate at the sizes measured here, flagged for a future port if `n` in
 the millions is ever a real input.
 
-## Gate E — pending, run by issue-solver after this session
+## Gate E — measured (issue-solver's launcher run, 2026-12-01)
 
-The private harness (`../Backtesting/Backtesting/scripts/analysis/gate_e_overlap.py`) is not
-available in this worktree. `tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one`
-fails until the launcher's run is recorded — expected, not a finding, per the rules this
-session ran under.
+Run `is448-mfhurst_dh_100-fe76d21f`, 89 frozen BIST frames, 687 comparators (329
+`compute_all` + 358 `ml_features` manifest), canary bit-equal on AKBNK.IS, BIENY.IS,
+AGHOL.IS, SASA.IS.
+
+| column | max \|rho\| | against | n | per-frame max median \|rho\| | verdict |
+|---|---|---|---|---|---|
+| `MFHURST_DH_100` | 0.1274 | `mad_pct` (manifest) | 389,949 | 0.1378 (0 of 89 frames >= 0.90) | SHIP |
+
+Well under the 0.76 SHIP line in every sense (pooled and per-frame). Recorded in
+`docs/gate_e_ledger.csv` (`python docs/gate_e_ledger.py record ... --measured 2026-12-01`).
 
 ## Gate F — suites
 
