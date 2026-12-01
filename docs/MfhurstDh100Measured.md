@@ -169,7 +169,7 @@ Positively associated with kurtosis on every frame, most strongly where returns 
 fat-tailed — both read how unevenly sized the window's moves are — but at 0.24 to 0.64, well
 short of the 0.90 Gate E STRUCK band, on every frame tried. The relationship with `ARCHLM_100`
 is weaker and even changes sign across frames. `LEAN_HURST_100_20` (the q = 2 level of the
-same moment-scaling family, different lag grid and fit) is in the same regime: 0.24 to 0.29
+same moment-scaling family, different lag grid and fit) is in the same regime: 0.28 to 0.29
 in magnitude and opposite in sign between the iid-normal and the other two frames — the
 construction argument in the module's docstring (the q = 2 level cancels out of H(1) - H(3)
 algebraically) is not on its own evidence of empirical non-redundancy, so this rho is what
