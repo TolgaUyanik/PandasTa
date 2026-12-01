@@ -303,6 +303,7 @@ No counts are printed here (#331: a retyped or generated total is a line every p
 | `stl_seasonal_strength` | C | `length=None` | `STLSEAS_100` SF | 99 | The strength of a 5-bar (trading-week) seasonal cycle in a rolling window of log close, from an STL (Seasonal-Trend decomposition using LOESS) fit of… |
 | `stl_spikiness` | C | `length=None` | `STLSPIKE_100` CONST | 99 | The variance of the leave-one-out residual variances of a rolling window of log close, from an STL (Seasonal-Trend decomposition using LOESS) fit of… |
 | `stl_trend_strength` | C | `length=None` | `STLTREND_100` SF | 99 | The strength of the trend component in a rolling window of log close, from an STL (Seasonal-Trend decomposition using LOESS) fit of the window with a… |
+| `svdent_60` | C | `length=None` | `SVDENT_60` SF | 60 | How many orthogonal directions share the energy of the trailing `length` log returns, read through a 3-column lag embedding: 0 means one direction… |
 | `tf_autocorr_1e_60` | C | `length=None` | `TFAUTOCORR1E_60` SF | 59 | How long the last `length` bars of log price stay correlated with themselves: take the window's adjusted autocorrelation at lags 1, 2, ... and report… |
 | `tf_centroid_20` | C | `length=None` | `TFCENTROID_20` SF | 20 | The energy-weighted mean position of the last `length` bars' simple returns, on a 0..1 time axis where 0 is the oldest bar in the window and 1 is the… |
 | `tf_dfa_100` | C | `length=None` | `TFDFA_100` SF | 100 | How the fluctuation of the last `length` returns grows with box size: above the iid centre of 0.63 is trending, below mean-reverting. Unbounded. |
@@ -677,6 +678,7 @@ Indicators whose every column is `SF`, `BIN`, or `ORD` — no transformation nee
 - `stability`
 - `stl_seasonal_strength`
 - `stl_trend_strength`
+- `svdent_60`
 - `tf_autocorr_1e_60`
 - `tf_centroid_20`
 - `tf_dfa_100`

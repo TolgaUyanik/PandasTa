@@ -55,6 +55,7 @@ from .stdev import stdev
 from .stl_seasonal_strength import stl_seasonal_strength
 from .stl_spikiness import stl_spikiness
 from .stl_trend_strength import stl_trend_strength
+from .svdent_60 import svdent_60
 from .tf_autocorr_1e_60 import tf_autocorr_1e_60
 from .tf_centroid_20 import tf_centroid_20
 from .tf_dfa_100 import tf_dfa_100
