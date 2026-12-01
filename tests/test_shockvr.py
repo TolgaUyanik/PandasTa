@@ -125,6 +125,46 @@ def test_nan_input_inside_the_window_gives_nan_not_zero():
     assert out.iloc[poisoned_t].isna().all()
 
 
+def test_nan_in_high_alone_gives_nan_not_a_silent_fallback():
+    """`DataFrame.max(axis=1)` skips NaN by default: with `low`/`close`
+    untouched, a bare `max(high_t, close_{t-1})` on a NaN `high_t` would
+    silently fall back to `close_{t-1}` and produce a wrong, finite TR
+    instead of NaN. The module must guard this explicitly, not rely on
+    `prev_close.isna()` alone."""
+    h, l, c = _walk(n=150, seed=3)
+    h.iloc[60] = np.nan
+    out = shockvr(h, l, c, length=10, lag=5)
+    assert pd.isna(out.iloc[60])
+    poisoned_t = [t for t in range(len(h)) if (t - 5 - 10 + 1) <= 60 <= (t - 5)]
+    assert out.iloc[poisoned_t].isna().all()
+
+
+def test_nan_in_low_alone_gives_nan_not_a_silent_fallback():
+    """Same gap as the `high`-alone case, on the `min(low_t, close_{t-1})`
+    side."""
+    h, l, c = _walk(n=150, seed=3)
+    l.iloc[60] = np.nan
+    out = shockvr(h, l, c, length=10, lag=5)
+    assert pd.isna(out.iloc[60])
+    poisoned_t = [t for t in range(len(h)) if (t - 5 - 10 + 1) <= 60 <= (t - 5)]
+    assert out.iloc[poisoned_t].isna().all()
+
+
+def test_nan_tr_wins_over_a_coincident_zero_denominator():
+    """The two final `.mask()` calls must run in the order zero-denominator
+    then NaN-TR, else a bar whose own TR is NaN *and* whose lagged ATR
+    window is all-zero would be wrongly stamped 0.0 instead of NaN. Built
+    by hand: a flat (TR == 0) stretch old enough to be the lagged ATR
+    window at bar 10 (length=2, lag=5 -> window is TR_4..TR_5), with
+    close[9] = NaN so TR_10 itself is undefined."""
+    high = Series([10.0] * 20)
+    low = Series([10.0] * 20)
+    close = Series([10.0] * 20)
+    close.iloc[9] = np.nan
+    out = shockvr(high, low, close, length=2, lag=5)
+    assert pd.isna(out.iloc[10])
+
+
 def test_short_input_returns_none():
     h, l, c = _walk(n=20, seed=1)
     assert shockvr(h, l, c, length=60, lag=30) is None

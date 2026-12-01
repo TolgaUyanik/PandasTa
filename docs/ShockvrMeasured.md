@@ -24,8 +24,25 @@ whole suite).
 |---|---|---|---|
 | `pandas_ta/volatility/shockvr.py` | volatility | `SHOCKVR_60_30` | continuous, >= 0; measured 0.023587..3.380919 on a 1,200-bar synthetic frame below; NaN during the 90-bar warm-up or wherever a NaN sits inside either window; exactly 0 where the lagged average true range is exactly 0 |
 
-Tests: `tests/test_shockvr.py` (21 tests). Numbers: `python docs/measure_shockvr.py`, run from
+Tests: `tests/test_shockvr.py` (24 tests). Numbers: `python docs/measure_shockvr.py`, run from
 the repo root. Environment: Python 3.11.2, pandas 2.3.3, numpy 1.26.4. Measured 2026-12-01.
+
+**Review round 1 (`/brutally-honest-review`, Fletcher, Explore subagent, REVISE then fixed):**
+the first cut masked true range to NaN only where `prev_close.isna()` -- correct for bar 0, but
+`DataFrame.max/min(axis=1)` skip NaN by default, so a NaN confined to `high_t` alone (or
+`low_t` alone), with every other input present, silently fell back to the other side of the
+pick instead of giving NaN, contradicting the module's own shipped claim ("a NaN input inside
+either window gives NaN, never 0"). Caught because the only NaN-propagation test injected the
+NaN into `close`, never `high` or `low` alone. Fixed: the mask now also covers
+`high.isna() | low.isna()`; two tests added
+(`test_nan_in_high_alone_gives_nan_not_a_silent_fallback`,
+`test_nan_in_low_alone_gives_nan_not_a_silent_fallback`), plus a third pinning the mask-call
+ordering (`test_nan_tr_wins_over_a_coincident_zero_denominator`: a bar whose own TR is NaN and
+whose lagged ATR window is simultaneously all-zero must read NaN, not 0.0 -- would catch the two
+final `.mask()` calls being swapped). All numbers below were re-measured after the fix; none of
+the random-synthetic-frame figures moved (the gap only bites a NaN confined to `high` or `low`
+alone, not present in any of the random walks used below) — only the module sha1 and the test
+count changed.
 
 ## Decisions
 
@@ -36,13 +53,15 @@ the repo root. Environment: Python 3.11.2, pandas 2.3.3, numpy 1.26.4. Measured 
    mean of the `length` most recent true-range values ending at `s`.
 2. **`length` and `lag` are parameters, not hard-coded**, defaulting to the book's own n=60 and
    m=30 — same convention as every other parametrised port in this fork.
-3. **TR is forced to NaN on the series' first bar.** `pandas.DataFrame.max(axis=1)` /
-   `.min(axis=1)` skip NaN by default, so `max(high_0, close_{-1})` with `close_{-1}` undefined
-   (`close.shift(1)` is NaN at bar 0) silently falls back to `high_0` alone instead of producing
-   NaN — found while deriving the exact 91-bar warm-up by hand (see Gate C below): without the
-   explicit mask, the first true range is defined one bar too early and the whole chain warms up
-   one bar sooner than the issue's own "NaN until ATR_(t-30) exists (91 bars)" states. Masked
-   explicitly: `tr.mask(prev_close.isna(), np.nan)`.
+3. **TR is forced to NaN wherever any of its three inputs is NaN.**
+   `pandas.DataFrame.max(axis=1)` / `.min(axis=1)` skip NaN by default, so `max(high_0,
+   close_{-1})` with `close_{-1}` undefined (`close.shift(1)` is NaN at bar 0) silently falls
+   back to `high_0` alone instead of producing NaN — found while deriving the exact 91-bar
+   warm-up by hand (see Gate C below): without an explicit mask, the first true range is defined
+   one bar too early and the whole chain warms up one bar sooner than the issue's own "NaN until
+   ATR_(t-30) exists (91 bars)" states. The same skip-NaN behaviour bites `high_t` or `low_t`
+   alone, not just bar 0's `prev_close` (review round 1 caught this — see above). Masked
+   explicitly: `tr.mask(prev_close.isna() | high.isna() | low.isna(), np.nan)`.
 4. **A NaN input inside either window gives NaN, never 0** — handled by masking the final ratio
    wherever today's own TR is NaN (`result.mask(tr.isna(), np.nan)`), applied *after* the
    zero-denominator rule below so a NaN numerator can never be overwritten by the 0 rule.
@@ -149,8 +168,8 @@ data only, as a sanity figure, not a substitute for the real Gate E run:
   not the real market structure the engine's comparator set captures — the real-data number from
   the launcher's Gate E run is the one that decides SHIP/DISCLOSE/STRUCK, per
   `CLAUDE.md`'s Gate E bands (`r3-perframe-0.90`).
-- Module sha1 (LF-normalised, `python docs/measure_shockvr.py`):
-  `1e7c8f5c12897f0c8c9dd27721b2b15053606ea0`.
+- Module sha1 (LF-normalised, `python docs/measure_shockvr.py`, post-fix):
+  `7a3665af2e9779d8e1349419a1159cb4a9c2cb9d`.
 
 ## Gate F — suites
 
@@ -163,15 +182,15 @@ python -m pytest -q tests/test_shockvr.py tests/test_readme_counts.py \
     tests/test_pine_coverage_csv.py tests/test_prose_counts_match_the_csvs.py
 ```
 
-**1,836 passed, 7 skipped, 1 failed.** The one failure is
+**1,839 passed, 7 skipped, 1 failed.** The one failure is
 `test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one` — expected, per the
 issue-solver's own rules, until the launcher's Gate E run and a later receipt session record
-this port's ledger row. `tests/test_shockvr.py` alone: 21 passed.
+this port's ledger row. `tests/test_shockvr.py` alone: 24 passed.
 
 CPU-feature variant (`AVX512F AVX512_SKX AVX2 FMA3` disabled, standing in for a GitHub runner
 without AVX-512 — the four features issue-solver's rules name, not this machine's full
 dispatchable set, which also has `AVX512CD`/`AVX512_CLX`/`AVX512_CNL`/`AVX512_ICL` enabled):
-`python docs/measure_shockvr_cpu.py` — **21 passed** (just `tests/test_shockvr.py`; the
+`python docs/measure_shockvr_cpu.py` — **24 passed** (just `tests/test_shockvr.py`; the
 ledger/readme/wiring modules above are not CPU-sensitive and are not re-run under this flag).
 
 Whole suites: run by issue-solver in clean worktrees (see the PR body).

@@ -63,7 +63,10 @@ def shockvr(high, low, close, length=None, lag=None, offset=None, **kwargs):
     prev_close = close.shift(1)
     tr = pd.concat([high, prev_close], axis=1).max(axis=1) \
         - pd.concat([low, prev_close], axis=1).min(axis=1)
-    tr = tr.mask(prev_close.isna(), np.nan)  # DataFrame.max/min skip NaN; force bar 0 NaN
+    # DataFrame.max/min(axis=1) skip NaN by default, so a NaN confined to one
+    # side of a pick (bar 0's prev_close, or any bar's high/low) would
+    # silently fall back to the other side instead of giving NaN.
+    tr = tr.mask(prev_close.isna() | high.isna() | low.isna(), np.nan)
     atr = tr.rolling(length).mean()
     atr_lagged = atr.shift(lag)
     with np.errstate(invalid="ignore", divide="ignore"):
