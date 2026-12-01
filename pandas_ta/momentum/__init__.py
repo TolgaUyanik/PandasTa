@@ -48,6 +48,7 @@ from .lean_momersion_20 import lean_momersion_20
 from .lrsi import lrsi
 from .macd import macd
 from .macd_area_divergence import macd_area_divergence
+from .macdhdiv import macdhdiv
 from .mom import mom
 from .obtr import obtr
 from .osap_intmom import osap_intmom
@@ -56,7 +57,6 @@ from .osap_mrrev import osap_mrrev
 from .ovn_split import ovn_split
 from .pfe import pfe
 from .pgo import pgo
-from .po import po
 from .ppo import ppo
 from .psl import psl
 from .pvo import pvo

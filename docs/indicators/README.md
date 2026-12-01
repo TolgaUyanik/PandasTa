@@ -155,7 +155,6 @@ Slow and clock-dependent inputs live in `_facts.json`, so a plain re-run is byte
 | [`macd_area_divergence`](macd_area_divergence.md) | yes | 6 | measured |
 | [`mom`](mom.md) | yes | 1 | stub |
 | [`pgo`](pgo.md) | yes | 1 | stub |
-| [`po`](po.md) | yes | 1 | stub |
 | [`ppo`](ppo.md) | yes | 3 | stub |
 | [`psl`](psl.md) | yes | 1 | stub |
 | [`pvo`](pvo.md) | yes | 3 | stub |
