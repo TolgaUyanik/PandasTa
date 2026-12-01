@@ -2232,6 +2232,11 @@ class AnalysisIndicators(BasePandasObject):
         result = median_ad_hl2(high=high, low=low, close=close, length=length, offset=offset, **kwargs)
         return self._post_process(result, **kwargs)
 
+    def mfhurst_dh_100(self, length=None, offset=None, **kwargs):
+        close = self._get_column(kwargs.pop("close", "close"))
+        result = mfhurst_dh_100(close=close, length=length, offset=offset, **kwargs)
+        return self._post_process(result, **kwargs)
+
     def nm_mmi_250(self, length=None, offset=None, **kwargs):
         close = self._get_column(kwargs.pop("close", "close"))
         result = nm_mmi_250(close=close, length=length, offset=offset, **kwargs)
