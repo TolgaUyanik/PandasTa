@@ -953,6 +953,14 @@ class AnalysisIndicators(BasePandasObject):
         result = b3_outside_pivot3(high=high, low=low, offset=offset, **kwargs)
         return self._post_process(result, **kwargs)
 
+    def shockstate(self, k=None, zone=None, atr_length=None, atr_lag=None, offset=None, **kwargs):
+        high = self._get_column(kwargs.pop("high", "high"))
+        low = self._get_column(kwargs.pop("low", "low"))
+        close = self._get_column(kwargs.pop("close", "close"))
+        result = shockstate(high=high, low=low, close=close, k=k, zone=zone,
+                             atr_length=atr_length, atr_lag=atr_lag, offset=offset, **kwargs)
+        return self._post_process(result, **kwargs)
+
     # Cycles
     def correlation_cycle(self, length=None, offset=None, **kwargs):
         close = self._get_column(kwargs.pop("close", "close"))

@@ -54,6 +54,7 @@ Category = {
         "rd_outside_bar",
         "rd_uwick_atr",
         "rd_wick_pressure_10",
+        "shockstate",
     ],
     "cycles": [
         "correlation_cycle",
