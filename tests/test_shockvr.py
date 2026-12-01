@@ -234,7 +234,7 @@ def test_price_scale_is_bit_identical(k):
     same exact factor (no rounding), so TR' = k*TR exactly; the rolling mean
     of TR terms then scales by the same exact k, and the final division of
     two operands both scaled by the same exact k returns a bit-identical
-    quotient. Measured (docs/measure_shockvr_cpu.py): max absolute
+    quotient. Measured (docs/measure_shockvr.py): max absolute
     difference 0.0 on every co-finite cell, for both x8 and x64."""
     h, l, c = _walk(seed=4)
     base = shockvr(h, l, c)
@@ -248,7 +248,7 @@ def test_price_scale_is_bit_identical(k):
 def test_scale_stays_within_a_tiny_tolerance(k):
     """At a non-power-of-two rescale the max/min picks and the division are
     no longer exact bit-for-bit, so this stays a tiny-tolerance claim --
-    measured (docs/measure_shockvr_cpu.py): max absolute difference far
+    measured (docs/measure_shockvr.py): max absolute difference far
     below 1e-9 for both x10 and x3.7."""
     h, l, c = _walk(seed=4)
     base = shockvr(h, l, c)

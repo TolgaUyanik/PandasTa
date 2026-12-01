@@ -16,7 +16,7 @@ trading rule and is not shipped"). "Average true range" is the book's own plain 
 range over `length` bars, not this fork's Wilder-smoothed `atr` (issue #9) — the issue body
 states the plain mean is the issue-writer's own choice, not the book's only possible reading.
 
-**Status:** Gates A-E measured below. Gate E verdict: DISCLOSE_GAP (max |rho| 0.8224 vs
+**Status:** Gates A-F measured below. Gate E verdict: DISCLOSE_GAP (max |rho| 0.8224 vs
 `Range_ATR`, below the 0.90 STRUCK line) — ships. Whole-suite run is owed to the launcher, per
 the issue-solver's own rules (it must not run the whole suite).
 
@@ -110,7 +110,8 @@ docs/measure_shockvr.py`).
 
 ## Gate C — reachability
 
-Synthetic, from the port session (real-data reachability is Gate E, owed — see below):
+Synthetic, from the port session, plus the real-data counts the launcher's Gate E run recorded
+(`docs/gate_e_ledger.csv`, row `shockvr`):
 
 - **1,200-bar frame (seed 4):** 1,110 of 1,200 bars fire (90-bar warm-up, matching the issue's
   own "NaN until ATR_(t-30) exists (91 bars)" — the 91st bar, 0-indexed bar 90, is the first to
@@ -123,8 +124,12 @@ Synthetic, from the port session (real-data reachability is Gate E, owed — see
   (`test_zero_lagged_average_reads_zero_not_inf_or_nan`); not observed on the random synthetic
   frames above (a GBM-style walk's true range is never exactly constant for 60 bars), which is
   expected, not a defect.
-- **Real-data reachability**: not measured here — Gate E (which runs on real BIST data) is
-  owed; see below.
+- **Real-data reachability (89 BIST frames, launcher's Gate E run):** `non_nan` 390,839 of
+  `pooled_bars` 398,849 — 8,010 NaN bars, exactly `89 frames x 90-bar warm-up`, independently
+  confirming the warm-up above on real prices. `non_zero` 390,668, so 171 fired bars read exactly
+  0.0 — real flat bars where `TR_t = 0` (a `high_t == low_t == close_{t-1}` tie), not the
+  zero-denominator rule (that rule needs 60 straight zero-TR bars in the lagged window, far rarer
+  than one flat bar).
 
 ## Gate D — scale-free
 
@@ -158,7 +163,8 @@ Synthetic, from the port session (real-data reachability is Gate E, owed — see
 ## Gate E — attribution
 
 Run by the launcher 2026-12-01 against the engine's `compute_all` ∪ `ml_features` manifest
-(329 + 358 = 687 comparators) over the 89 frozen ALTPORT-1 BIST frames, pooled 390,839 bars
+(329 + 358 = 687 comparators) over the 89 frozen ALTPORT-1 BIST frames, pooled 398,849 bars,
+390,839 of them co-defined with the top comparator (`Range_ATR`)
 (launcher run `is446-shockvr-525ed8cb`, `overlap_max.csv`):
 
 | column | max \|rho\| | against | n | per-frame max median \|rho\| | verdict |
@@ -199,10 +205,15 @@ python -m pytest -q tests/test_shockvr.py tests/test_readme_counts.py \
     tests/test_pine_coverage_csv.py tests/test_prose_counts_match_the_csvs.py
 ```
 
-**1,839 passed, 7 skipped, 1 failed.** The one failure is
-`test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one` — expected, per the
-issue-solver's own rules, until the launcher's Gate E run and a later receipt session record
-this port's ledger row. `tests/test_shockvr.py` alone: 24 passed.
+**1,847 passed, 7 skipped, 0 failed** (re-run at this commit, after `docs/gate_e_ledger.csv`
+recorded the `shockvr` row): `test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one`
+now passes, along with the row's other 7 parametrised ledger/wiring checks — 32 new passing
+tests total over base (24 in `tests/test_shockvr.py` plus these 8). `tests/test_shockvr.py`
+alone: 24 passed.
+
+Historical, before the ledger row was recorded (earlier commit on this branch): 1,839 passed, 7
+skipped, 1 failed — the one failure was this same ledger test, expected at that point per the
+issue-solver's own rules.
 
 CPU-feature variant (`AVX512F AVX512_SKX AVX2 FMA3` disabled, standing in for a GitHub runner
 without AVX-512 — the four features issue-solver's rules name, not this machine's full
