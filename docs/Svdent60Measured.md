@@ -9,9 +9,8 @@ departs from antropy on three points, each the issue-writer's choice: the input 
 rather than a price level; `order=3`/`delay=1` are antropy's own defaults, not swept; the entropy is
 normalised by `log2(order)` (antropy gates this behind `normalize=True`, default off).
 
-**Status: Gates A, B, D cleared; Gate C synthetic only (real-data counts owner-only); Gate E
-PENDING, run by issue-solver after this session. Do not merge to `main` before Gate E**:
-`svdent_60` is in `Category`, so any `df.ta.strategy()` sweep picks it up.
+**Status: Gates A-F cleared. SHIP.** `svdent_60` is in `Category`, so any `df.ta.strategy()` sweep
+picks it up.
 
 Shipped: `pandas_ta/statistics/svdent_60.py`, one column `SVDENT_{length}` (default `SVDENT_60`),
 range [0, 1]. Tests: `tests/test_svdent_60.py` (11). Numbers: `python docs/measure_svdent_60.py`
@@ -114,12 +113,18 @@ Both near zero: on this walk `SVDENT_60` is not a restatement of either sibling 
 column. This is a single-frame measurement on synthetic data, not Gate E (687 comparators, 89
 frozen BIST frames, pooled and per-frame) and does not substitute for it.
 
-## Gate E: pending, run by issue-solver after this session
+## Gate E — attribution (run by the launcher, 2026-12-01)
 
-`svdent_60` is new to `Category`; no ledger row exists yet (`docs/gate_e_ledger.csv`).
-`tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one` fails locally on that
-basis alone — expected, per the porting rules, not a finding. The launcher runs the private Gate E
-harness after this session; a later receipt session records the measured row and its verdict here.
+Private harness (`gate_e_overlap.py`), run dir `is447-svdent_60-05b5e803`, 89 frozen BIST frames,
+687 comparators (329 `compute_all` + 358 `ml_features` manifest), `pooled_bars` 398,849.
+
+| column | max \|rho\| | against | n | perframe max median \|rho\| | against (perframe) | verdict |
+|---|---|---|---|---|---|---|
+| `SVDENT_60` | 0.0994 | `CKSP_Width_pct` (manifest) | 393,509 | 0.1110 | `natr` | SHIP |
+
+Max pooled \|rho\| 0.0994 and max per-frame median \|rho\| 0.1110, both far under the 0.76 SHIP
+line (`r3-perframe-0.90` bands, CLAUDE.md). Recorded: `docs/gate_e_ledger.csv` (`svdent_60:SVDENT_60`).
+Nothing STRUCK or waived — the column ships as built, no revert.
 
 ## Gate F — this repo's test subset (both repos' whole suites run by the launcher)
 
@@ -130,13 +135,15 @@ python -m pytest -q tests/test_svdent_60.py tests/test_readme_counts.py \
     tests/test_altport2_ports.py tests/test_wiring_accessors.py tests/test_ml_companions.py \
     tests/test_gate_e_ledger.py tests/test_pine_coverage_csv.py tests/test_prose_counts_match_the_csvs.py
 ```
-Result: 1 failed (`test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one`, expected —
-Gate E owed), 1,826 passed, 7 skipped.
+Result (receipt session, after the Gate E ledger row was recorded): 1,834 passed, 7 skipped, 0
+failed — `test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one` now passes with the
+`svdent_60:SVDENT_60` row in place.
 
-Same command re-run through `python docs/measure_svdent_60_cpu.py`, which sets
-`NPY_DISABLE_CPU_FEATURES=AVX512F,AVX512_SKX,AVX2,FMA3` (this machine's own features, intersected
-with the GitHub-runner-lacks set named in the porting rules, before numpy is imported) — same
-result: 1 failed (the same, expected, ledger row), 1,826 passed, 7 skipped. No CPU-variant
+Prior session (before the ledger row existed): same command, 1 failed (the same test, expected —
+Gate E owed), 1,826 passed, 7 skipped. Re-run then through `python docs/measure_svdent_60_cpu.py`,
+which sets `NPY_DISABLE_CPU_FEATURES=AVX512F,AVX512_SKX,AVX2,FMA3` (this machine's own features,
+intersected with the GitHub-runner-lacks set named in the porting rules, before numpy is imported)
+— same result: 1 failed (the same, expected, ledger row), 1,826 passed, 7 skipped. No CPU-variant
 difference observed for `svdent_60`'s own tests.
 
 `Whole suites: run by issue-solver in clean worktrees (see the PR body)`.
