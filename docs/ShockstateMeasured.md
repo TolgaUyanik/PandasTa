@@ -134,9 +134,9 @@ Synthetic (`python docs/measure_shockstate.py`):
   but it is exactly the kind of per-column rarity CLAUDE.md's "confirm on real data,
   then repair or delete" rule exists for, and it is **named here explicitly as a
   per-column check the launcher's Gate E run must make** (not covered by the generic
-  "Gate E pending" line alone): if `SHOCKSTATE_UP_LO`/`DN_HI`/`DN_LO` turn out to be
-  nonzero on fewer than a handful of the 89 real BIST frames, that is a reason to
-  revisit the port, not to ship silently.
+  "Gate E pending" line alone): if `SHOCKSTATE_UP_LO`/`DN_HI`/`DN_LO` turn out nonzero
+  on fewer than 3 of the 89 real BIST frames (<5%), that is a reason to revisit the
+  port, not to ship silently.
 
 ## Gate D — scale-free
 
