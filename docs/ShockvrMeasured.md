@@ -207,9 +207,9 @@ python -m pytest -q tests/test_shockvr.py tests/test_readme_counts.py \
 
 **1,847 passed, 7 skipped, 0 failed** (re-run at this commit, after `docs/gate_e_ledger.csv`
 recorded the `shockvr` row): `test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one`
-now passes, along with the row's other 7 parametrised ledger/wiring checks — 32 new passing
-tests total over base (24 in `tests/test_shockvr.py` plus these 8). `tests/test_shockvr.py`
-alone: 24 passed.
+now passes. 31 new tests over base (24 in `tests/test_shockvr.py` plus 7 new row-parametrised
+ledger checks), plus that one pre-existing ledger test flipping from failing back to passing
+now that the row exists. `tests/test_shockvr.py` alone: 24 passed.
 
 Historical, before the ledger row was recorded (earlier commit on this branch): 1,839 passed, 7
 skipped, 1 failed — the one failure was this same ledger test, expected at that point per the
