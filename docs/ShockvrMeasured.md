@@ -127,9 +127,10 @@ Synthetic, from the port session, plus the real-data counts the launcher's Gate 
 - **Real-data reachability (89 BIST frames, launcher's Gate E run):** `non_nan` 390,839 of
   `pooled_bars` 398,849 — 8,010 NaN bars, exactly `89 frames x 90-bar warm-up`, independently
   confirming the warm-up above on real prices. `non_zero` 390,668, so 171 fired bars read exactly
-  0.0 — real flat bars where `TR_t = 0` (a `high_t == low_t == close_{t-1}` tie), not the
-  zero-denominator rule (that rule needs 60 straight zero-TR bars in the lagged window, far rarer
-  than one flat bar).
+  0.0. The pooled counts do not separate the two zero paths; a 60-bar all-zero-TR lagged window
+  is far rarer on BIST daily bars than a single flat bar (`TR_t = 0`, a
+  `high_t == low_t == close_{t-1}` tie), so these are almost certainly `TR_t = 0` ties rather than
+  the zero-denominator rule — inferred from the counts, not measured per bar.
 
 ## Gate D — scale-free
 
@@ -139,8 +140,10 @@ Synthetic, from the port session, plus the real-data counts the launcher's Gate 
   that same exact factor (no rounding), so `TR' = k*TR` bit-for-bit. The rolling mean of `TR`
   terms (`ATR`) then scales by that same exact `k`, and the final division of two operands both
   scaled by the identical exact `k` returns a bit-identical quotient to the unscaled division. A
-  non-power-of-two rescale (x10, x3.7) is not exact at the max/min-selection or subtraction
-  steps, so that stays a tiny-tolerance claim.
+  non-power-of-two rescale (x10, x3.7): the selection is unchanged (positive scaling is
+  monotone, so max/min never flip which operand wins, even on a tie), but the rescaled operands
+  and the subtraction are only exact for a power-of-two `k` in float, so that stays a
+  tiny-tolerance claim.
 - **Measured on the 1,200-bar seed-4 frame, 1,110 co-finite cells**
   (`python docs/measure_shockvr.py`):
 
@@ -207,9 +210,12 @@ python -m pytest -q tests/test_shockvr.py tests/test_readme_counts.py \
 
 **1,847 passed, 7 skipped, 0 failed** (re-run at this commit, after `docs/gate_e_ledger.csv`
 recorded the `shockvr` row): `test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one`
-now passes. 31 new tests over base (24 in `tests/test_shockvr.py` plus 7 new row-parametrised
-ledger checks), plus that one pre-existing ledger test flipping from failing back to passing
-now that the row exists. `tests/test_shockvr.py` alone: 24 passed.
+now passes. 32 new tests over base -- 24 in `tests/test_shockvr.py`, 7 new row-parametrised
+ledger checks, and `test_gate_e_ledger.py::test_every_new_indicator_has_gate_b_and_d_tests[shockvr]`,
+new because `Category` gained the indicator. No test flips fail-to-pass relative to base. Within
+this branch, 1,839 -> 1,847 passed is those 7 new ledger checks plus
+`test_every_indicator_that_needs_a_row_has_one` returning to green now that the row exists.
+`tests/test_shockvr.py` alone: 24 passed.
 
 Historical, before the ledger row was recorded (earlier commit on this branch): 1,839 passed, 7
 skipped, 1 failed — the one failure was this same ledger test, expected at that point per the
