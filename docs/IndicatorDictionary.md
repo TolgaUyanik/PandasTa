@@ -56,6 +56,7 @@ No counts are printed here (#331: a retyped or generated total is a line every p
 | `rd_outside_bar` | H/L | — | `RD_OUTSIDE_BAR` BIN | 1 | An Outside Bar is a bar whose range engulfs the prior bar's range on both sides: its high exceeds the prior high AND its low undercuts the prior low.… |
 | `rd_uwick_atr` | O/H/L/C | `length=None` | `RD_UWICK_ATR` SF | 5 | The current bar's upper wick (`high` minus the body top), divided by a Wilder-smoothed Average True Range -- a scale-free read of how far price… |
 | `rd_wick_pressure_10` | O/H/L/C | `length=None` | `RD_WICK_PRESSURE_10` SF | 9 | Trailing sum of lower wicks on bear (red) candles minus the trailing sum of upper wicks on bull (green) candles, divided by the trailing sum of… |
+| `shockstate` | H/L/C | `k=None`, `zone=None`, `atr_length=None`, `atr_lag=None` | `SHOCKSTATE_UP_HI` BIN<br>`SHOCKSTATE_UP_LO` CONST<br>`SHOCKSTATE_DN_HI` CONST<br>`SHOCKSTATE_DN_LO` CONST | 90 | Four 0/1 flags for a close-to-close move larger than `k` times a lagged 60-bar simple-mean True Range ("a shock"), split by direction (up/down) and… |
 
 ## cycles
 
@@ -847,6 +848,7 @@ Do NOT delete these columns. The rule above — *confirm on real data, then repa
 or delete* — was followed here, and the answer was that they are fine.
 
 | `cdl_pattern` | `CDL_3BLACKCROWS` `CDL_3LINESTRIKE` `CDL_3STARSINSOUTH` `CDL_3WHITESOLDIERS` `CDL_ABANDONEDBABY` `CDL_ADVANCEBLOCK` `CDL_BREAKAWAY` `CDL_CONCEALBABYSWALL` `CDL_DARKCLOUDCOVER` `CDL_EVENINGDOJISTAR` `CDL_EVENINGSTAR` `CDL_HIKKAKEMOD` `CDL_IDENTICAL3CROWS` `CDL_KICKING` `CDL_KICKINGBYLENGTH` `CDL_MATHOLD` `CDL_MORNINGDOJISTAR` `CDL_PIERCING` `CDL_RISEFALL3METHODS` `CDL_STICKSANDWICH` `CDL_THRUSTING` `CDL_TRISTAR` `CDL_UNIQUE3RIVER` | none — fixture artifact, 0 of 62 constant on 91,197 real BIST bars (CANDLE-0) |
+| `shockstate` | `SHOCKSTATE_UP_LO` `SHOCKSTATE_DN_HI` `SHOCKSTATE_DN_LO` | — unregistered, file one |
 | `macd_area_divergence` | `MADIV_TOP_20_60_120` `MADIV_BOT_20_60_120` | — unregistered, file one |
 | `rsi_divergence` | `RSIDIV_BEAR_14_4_4` | — unregistered, file one |
 | `flat_spots` | `FLATSPOTS_100` | — unregistered, file one |
