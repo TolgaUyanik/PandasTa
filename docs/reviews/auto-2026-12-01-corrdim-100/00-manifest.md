@@ -1,5 +1,10 @@
 # Mode C manifest — corrdim-100
 
+⚠ Frozen transcript of the 2026-12-01 Mode C run. The ASSUMPTIONs below (Gate C
+synthetic-only, Gate E/F pending) describe state AS OF THAT RUN ONLY. Gate C's real-data
+counts and Gate E's SHIP verdict landed in commits `acff0e7`/`e2df2b9` after this run;
+see `docs/Corrdim100Measured.md` for current state.
+
 ## Tasks
 
 1. **corrdim-100** — port CORRDIM-100 (issue #450) through Gates A-D, wiring, tests, and

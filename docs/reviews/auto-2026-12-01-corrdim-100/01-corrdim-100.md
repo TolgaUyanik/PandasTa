@@ -32,6 +32,10 @@ import).
 Receipt: `docs/Corrdim100Measured.md` — Gates A/B/D cleared, Gate C synthetic-only (owed),
 Gate E marked PENDING (launcher-only), Gate F records only the commands run here.
 
+⚠ Frozen as of this 2026-12-01 Mode C run: Gate C's real-data counts and Gate E's SHIP
+verdict (0.1693 vs `Pct_Up_Days_63`) were recorded afterward, in commits
+`acff0e7`/`e2df2b9` — see `docs/Corrdim100Measured.md` for current state.
+
 Verification commands run this session:
 ```
 python -m pytest -q tests/test_corrdim_100.py tests/test_readme_counts.py \
@@ -88,3 +92,59 @@ SUMMARY: The three claimed textual fixes are real and verified by hand-arithmeti
 ```
 
 ## Status: PASS (round 2 of max 3)
+
+## Pre-push gate, round 2 of 3 (separate from the rounds above — a later session's review)
+
+A fresh pre-push gate reviewer (not this file's round 1/2) ran against HEAD `e2df2b9` and
+returned REVISE with one MAJOR (Gate A has no evidence) and six MINOR/NIT findings.
+
+Fixed:
+- **MAJOR** — added two Gate A tests to `tests/test_corrdim_100.py`:
+  `test_hand_built_trend_window_matches_closed_form` (a 100-return arithmetic window whose
+  pairwise embedded-vector distances have the closed form `2·d·|i−j|`, matched to the
+  module at `abs=1e-9`) and `test_oracle_matches_the_module_over_several_bars` (a
+  brute-force double-loop oracle, matched bar-by-bar over 23 bars at `abs=1e-12`). Neither
+  shares code with `_corrdim_slopes`. Rewrote the Gate A row and added a "Scale-free,
+  precisely" section in `docs/Corrdim100Measured.md`.
+- **MINOR** — `tests/test_corrdim_100.py` module docstring: added a Gate A bullet.
+- **MINOR** — `docs/Corrdim100Measured.md`/the three `docs/reviews/auto-2026-12-01-
+  corrdim-100/*.md` files: added dated notes marking the Gate C/E ASSUMPTIONs as frozen at
+  the 2026-12-01 Mode C run, since current state is in `Corrdim100Measured.md`.
+- **MINOR** — `docs/Corrdim100Measured.md`: replaced the three `≈0` cells with the actual
+  printed value `-0.0000` and a one-clause explanation (OLS over 55 near-collinear points
+  on a near-pure-noise window can land a hair either side of flat).
+- **NIT** — `tests/test_corrdim_100.py`: dropped the unused `import sys`.
+
+Declined, with reasons recorded in `docs/Corrdim100Measured.md` ("Why some round-2
+findings are not fixed here"):
+- **MINOR** (nolds-worked-examples parenthetical), **MINOR** (session-local/`macp2_10_30`
+  docstring notes), **MINOR** (scale-free mechanism wording), **NIT** (tautological
+  `assert dist.shape[1] == N_PAIRS`) — all four ask for edits inside
+  `pandas_ta/statistics/corrdim_100.py`. Tried first, then reverted: editing that file
+  changes its sha1, and the already-recorded Gate E ledger row
+  (`docs/gate_e_ledger.csv`, run `is450-corrdim_100-4df159bd`) pins `module_sha1` against
+  the exact committed bytes — `tests/test_gate_e_ledger.py::
+  test_row_still_describes_its_module` failed hard (not "owed") on the edited file,
+  confirmed by running it locally. Reverted via
+  `git restore --source=HEAD --staged --worktree pandas_ta/statistics/corrdim_100.py`.
+  Two of the three MINOR findings' substance is relocated into
+  `docs/Corrdim100Measured.md` (the nolds fact, the scale-free mechanism split); the third
+  (session-local worktree notes / `macp2_10_30` digression) is simply left in place, not
+  relocated — neither is a correctness claim worth restating in the receipt. All four,
+  including the NIT, are left for whichever receipt session next re-runs Gate E on this
+  column and can edit the module and re-record the row together.
+  - **MINOR** (`offset`/`fillna` missing from the Args block) — same constraint; the
+    missing text is instead stated in `docs/Corrdim100Measured.md`'s opening paragraph.
+
+Verification:
+```
+python -m pytest -q tests/test_corrdim_100.py tests/test_readme_counts.py \
+  tests/test_altport2_ports.py tests/test_wiring_accessors.py \
+  tests/test_ml_companions.py tests/test_gate_e_ledger.py \
+  tests/test_pine_coverage_csv.py tests/test_prose_counts_match_the_csvs.py
+```
+→ 1838 passed, 7 skipped (was 1836 passed before this round's two new tests).
+```
+python docs/measure_corrdim_100_cpu.py
+```
+→ 15/15 passed under `NPY_DISABLE_CPU_FEATURES="AVX512F AVX512_SKX AVX2 FMA3"`.
