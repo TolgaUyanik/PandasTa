@@ -266,6 +266,7 @@ Category = {
         "level_shift_size",
         "lot_zeroret_60",
         "lumpiness",
+        "lyapr_100",
         "mad",
         "median",
         "median_ad_hl2",
