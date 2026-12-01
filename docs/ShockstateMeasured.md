@@ -9,9 +9,9 @@ ratio. Four separate 0/1 columns, not one coded column, because a rank correlati
 would misread codes (the issue's stated reason). Existence, not evidence: nothing here
 tests predictive value.
 
-**Status:** shipped through Gates A–D plus wiring and tests. Gate E is pending — run by
-issue-solver after this session (CLAUDE.md's "Owed, not failed" convention; this port's
-ledger row is filed once that run lands).
+**Status:** shipped through Gates A–F. Gate E run 2026-12-01 by issue-solver
+(`is445-shockstate-f97860c4`), all four columns SHIP, ledger row recorded in
+`docs/gate_e_ledger.csv`.
 
 | module | category | columns | range |
 |---|---|---|---|
@@ -98,8 +98,15 @@ Four hand-derived fixtures (`python docs/measure_shockstate.py`,
 
 ## Gate C — reachability
 
-Real data: pending the launcher's Gate E run (see "Status" above) — no BIST cache in
-this worktree.
+Real data (Gate E run `is445-shockstate-f97860c4`, 89 BIST frames, 390,839 pooled
+non-NaN bars per column — `overlap_max.csv`): pooled non-zero bar counts
+`SHOCKSTATE_UP_HI` 10,451, `SHOCKSTATE_UP_LO` 220, `SHOCKSTATE_DN_HI` 182,
+`SHOCKSTATE_DN_LO` 8,022 — all four fire, none constant. This also answers the
+per-column check named below: the per-frame Spearman computation only runs on frames
+where a column has within-frame variance, and it ran on 89 of 89 frames for
+`SHOCKSTATE_UP_HI`/`DN_LO`, 68 of 89 for `SHOCKSTATE_UP_LO`, 60 of 89 for
+`SHOCKSTATE_DN_HI` (`overlap_max.csv`'s `perframe_n_frames`) — all four columns clear
+the "<3 of 89 frames (<5%)" floor by a wide margin.
 
 Synthetic (`python docs/measure_shockstate.py`):
 
@@ -136,7 +143,8 @@ Synthetic (`python docs/measure_shockstate.py`):
   per-column check the launcher's Gate E run must make** (not covered by the generic
   "Gate E pending" line alone): if `SHOCKSTATE_UP_LO`/`DN_HI`/`DN_LO` turn out nonzero
   on fewer than 3 of the 89 real BIST frames (<5%), that is a reason to revisit the
-  port, not to ship silently.
+  port, not to ship silently. **Resolved by the Gate E run above:** nonzero in 68 and
+  60 of 89 frames respectively — nowhere near the 3-of-89 floor.
 
 ## Gate D — scale-free
 
@@ -158,9 +166,22 @@ the one this section originally made, stated honestly here instead.
 
 ## Gate E — attribution
 
-Pending, run by issue-solver after this session. `tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one`
-fails on this worktree until that run lands and the ledger row is recorded — expected
-per the issue-solver rules, not a finding.
+Run `is445-shockstate-f97860c4`, 2026-12-01, 89 frozen ALTPORT-1 BIST frames, 687
+comparators (329 `compute_all` + 358 `ml_features` manifest), 390,839 pooled non-NaN
+bars per column (`overlap_max.csv`, `meta.json`):
+
+| column | max \|ρ\| (pooled) | against | n | per-frame max median \|ρ\| | verdict |
+|---|---|---|---|---|---|
+| `SHOCKSTATE_UP_HI` | 0.2683 | `log_return` (`compute_all`) | 390,839 | 0.2702 | SHIP |
+| `SHOCKSTATE_UP_LO` | 0.0605 | `thermo_THERMOl_20_2_0.5` (manifest) | 390,839 | 0.0629 | SHIP |
+| `SHOCKSTATE_DN_HI` | 0.0623 | `thermo_THERMOl_20_2_0.5` (manifest) | 390,839 | 0.0628 | SHIP |
+| `SHOCKSTATE_DN_LO` | 0.2367 | `log_return` (`compute_all`) | 390,839 | 0.2402 | SHIP |
+
+All four well under the 0.76 SHIP line (`r3-perframe-0.90` bands, CLAUDE.md), and
+`perframe_pct_frames_ge_090` is 0.0 for all four — no per-frame median ever approaches
+0.90. All four columns ship unchanged. Ledger row recorded:
+`python docs/gate_e_ledger.py record <outputs dir> --measured 2026-12-01`
+(`docs/gate_e_ledger.csv`).
 
 ## Gate F — suites
 
