@@ -1340,6 +1340,15 @@ class AnalysisIndicators(BasePandasObject):
         result = macd_area_divergence(high=high, low=low, close=close, fast_len=fast_len, mid_len=mid_len, slow_len=slow_len, macd_fast=macd_fast, macd_slow=macd_slow, macd_signal=macd_signal, shrink=shrink, offset=offset, **kwargs)
         return self._post_process(result, **kwargs)
 
+    def macdhdiv(self, fast=None, slow=None, signal=None, min_gap=None, max_gap=None,
+                 max_depth=None, offset=None, **kwargs):
+        high = self._get_column(kwargs.pop("high", "high"))
+        low = self._get_column(kwargs.pop("low", "low"))
+        close = self._get_column(kwargs.pop("close", "close"))
+        result = macdhdiv(high=high, low=low, close=close, fast=fast, slow=slow, signal=signal,
+                           min_gap=min_gap, max_gap=max_gap, max_depth=max_depth, offset=offset, **kwargs)
+        return self._post_process(result, **kwargs)
+
     def mom(self, length=None, offset=None, **kwargs):
         close = self._get_column(kwargs.pop("close", "close"))
         result = mom(close=close, length=length, offset=offset, **kwargs)
@@ -1383,11 +1392,6 @@ class AnalysisIndicators(BasePandasObject):
         low = self._get_column(kwargs.pop("low", "low"))
         close = self._get_column(kwargs.pop("close", "close"))
         result = pgo(high=high, low=low, close=close, length=length, offset=offset, **kwargs)
-        return self._post_process(result, **kwargs)
-
-    def po(self, length=None, offset=None, **kwargs):
-        close = self._get_column(kwargs.pop("close", "close"))
-        result = po(close=close, length=length, offset=offset, **kwargs)
         return self._post_process(result, **kwargs)
 
     def ppo(self, fast=None, slow=None, scalar=None, offset=None, **kwargs):
@@ -2221,6 +2225,11 @@ class AnalysisIndicators(BasePandasObject):
     def lumpiness(self, length=None, offset=None, **kwargs):
         close = self._get_column(kwargs.pop("close", "close"))
         result = lumpiness(close=close, length=length, offset=offset, **kwargs)
+        return self._post_process(result, **kwargs)
+
+    def lyapr_100(self, length=None, offset=None, **kwargs):
+        close = self._get_column(kwargs.pop("close", "close"))
+        result = lyapr_100(close=close, length=length, offset=offset, **kwargs)
         return self._post_process(result, **kwargs)
 
     def mad(self, length=None, offset=None, **kwargs):
@@ -3746,9 +3755,11 @@ class AnalysisIndicators(BasePandasObject):
         return self._post_process(result, **kwargs)
 
     def vfi(self, length=None, coef=None, vcoef=None, mamode=None, offset=None, **kwargs):
+        high = self._get_column(kwargs.pop("high", "high"))
+        low = self._get_column(kwargs.pop("low", "low"))
         close = self._get_column(kwargs.pop("close", "close"))
         volume = self._get_column(kwargs.pop("volume", "volume"))
-        result = vfi(close=close, volume=volume, length=length, coef=coef, vcoef=vcoef, mamode=mamode, offset=offset, **kwargs)
+        result = vfi(high=high, low=low, close=close, volume=volume, length=length, coef=coef, vcoef=vcoef, mamode=mamode, offset=offset, **kwargs)
         return self._post_process(result, **kwargs)
 
     def vol_delta(self, offset=None, **kwargs):

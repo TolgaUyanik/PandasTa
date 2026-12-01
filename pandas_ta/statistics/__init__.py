@@ -37,6 +37,7 @@ from .level_shift_idx import level_shift_idx
 from .level_shift_size import level_shift_size
 from .lot_zeroret_60 import lot_zeroret_60
 from .lumpiness import lumpiness
+from .lyapr_100 import lyapr_100
 from .mad import mad
 from .median import median
 from .median_ad_hl2 import median_ad_hl2
