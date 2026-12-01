@@ -9,8 +9,21 @@ departs from antropy on three points, each the issue-writer's choice: the input 
 rather than a price level; `order=3`/`delay=1` are antropy's own defaults, not swept; the entropy is
 normalised by `log2(order)` (antropy gates this behind `normalize=True`, default off).
 
-**Status: Gates A-F cleared. SHIP.** `svdent_60` is in `Category`, so any `df.ta.strategy()` sweep
-picks it up.
+**Status: Gates A-D, F cleared. Gate E: pending, run by issue-solver after this session.**
+`svdent_60` is in `Category`, so any `df.ta.strategy()` sweep picks it up. A pre-push review round
+(2026-12-01) found the Gate D docstring (module, this file, test module) stated a false premise
+-- "the log returns themselves ARE bit-identical under a power-of-two rescale" -- for code that
+computes a DIFFERENCE of two `np.log` calls, not the ratio form that claim actually describes; see
+Gate D below for the corrected story and `pandas_ta/statistics/svdent_60.py` for the corrected
+docstring. The formula and code are UNCHANGED (verified: Gate C/rho numbers below are bit-for-bit
+the same before and after the docstring edit), but the module's file bytes moved, so the Gate E
+ledger row recorded in `docs/gate_e_ledger.csv` (run `is447-svdent_60-05b5e803`, 2026-12-01, max
+|rho| 0.0994 vs `CKSP_Width_pct`, SHIP) now describes a stale `module_sha1` --
+`tests/test_gate_e_ledger.py::test_row_still_describes_its_module[svdent_60:SVDENT_60]` fails
+locally on that mismatch (the same "Gate E owed" situation `test_every_indicator_that_needs_a_row_has_one`
+covers, funnelled through the same `_owed()` helper; a `GATE_E_PENDING_OK=1` run, as CI uses
+toward `dev`, would skip it instead). The row is left in place as the measurement history rather
+than deleted; a later session re-runs Gate E against the current file and re-records it.
 
 Shipped: `pandas_ta/statistics/svdent_60.py`, one column `SVDENT_{length}` (default `SVDENT_60`),
 range [0, 1]. Tests: `tests/test_svdent_60.py` (11). Numbers: `python docs/measure_svdent_60.py`
@@ -33,8 +46,9 @@ Four independent checks, none of them a read of antropy's own source:
 3. **Independent numerical path on real windows.** The module's singular values come from
    `numpy.linalg.svd`; a second path computes them as `sqrt(eigenvalues(Y.T @ Y))` via
    `numpy.linalg.eigh` instead, run window-by-window with Python slicing (no `sliding_window_view`,
-   no batching). On 5 bars of a 600-bar walk (one at the NaN/valid boundary, four interior) the two
-   paths agree to `1e-9` (`test_gate_a_independent_svd_path_agrees`).
+   no batching). On 4 bars of a 600-bar walk (the first fired bar, two interior, the last bar) the
+   two paths agree to `1e-9`, plus a separate NaN assertion at index 59, one bar short of a full
+   window (`test_gate_a_independent_svd_path_agrees`).
 4. **Real module call near the ceiling.** Fixture 2 is pure arithmetic and does not call
    `svdent_60` (an arbitrary orthonormal 58x3 matrix is not a valid lag embedding of any 60-return
    window: a sliding embedding is Hankel-structured, only 60 numbers free, not 174). To exercise
@@ -47,7 +61,7 @@ Four independent checks, none of them a read of antropy's own source:
 
 ## Gate B — causality
 
-Future-perturbation sweep (`_reach`, cut points every 25 bars from 100 to 580 of a 600-bar walk):
+Future-perturbation sweep (`_reach`, cut points every 25 bars from 100 to 575 of a 600-bar walk):
 the module itself moves 0 bars before the cut; a mutant that reads the result one bar ahead is
 caught (moves >= 1 bar). `test_no_look_ahead_and_the_mutant_is_caught`.
 
@@ -82,10 +96,16 @@ private Backtesting repo); this receipt states only the synthetic numbers above.
 ## Gate D — scale-free
 
 `python docs/measure_svdent_60_scale.py`, same walk (n=600, seed 0). `sbar` is an exact ratio of
-singular values in exact arithmetic, and log returns are themselves bit-identical under a
-power-of-two price rescale — but `numpy.linalg.svd` is an iterative algorithm whose rounding
-depends on the matrix's own magnitude, so even x8/x64 is NOT bit-identical here, unlike this
-fork's ratio-spelled columns:
+singular values in exact arithmetic, but the module computes `r = np.log(c)[1:] - np.log(c)[:-1]`,
+a DIFFERENCE of two separate `np.log` calls, not the single ratio `np.log(c[1:] / c[:-1])` that
+would cancel a power-of-two rescale factor before the log ever runs. Measured directly on the
+returns themselves (`returns_form_check`, not the column): at `f=8`,
+`(np.log(f*c)[1:] - np.log(f*c)[:-1] == np.log(c)[1:] - np.log(c)[:-1]).all()` is `False` — the
+difference form this module uses is NOT bit-stable even at a power-of-two factor, because
+`np.log(f*c)` already rounds differently from `np.log(c)`; the ratio form (checked for contrast,
+not something the module computes) is `True`. So even x8/x64 is NOT bit-identical here, and
+`numpy.linalg.svd`'s own rounding (which does depend on the matrix's magnitude) adds a second,
+unseparated source of drift on top:
 
 | factor | n compared | bit-equal | max \|diff\| | NaN masks match |
 |---|---|---|---|---|
@@ -97,7 +117,11 @@ fork's ratio-spelled columns:
 All four factors land at the same ~1e-15 noise floor regardless of whether the factor is a power
 of two, which is why the test (`test_scale_free`) and the docstring price the whole set as a
 tolerance (`rtol=1e-9, atol=1e-12`) rather than splitting bit-identical vs tolerance factors the
-way e.g. `ts_ac1_60` does.
+way `ts_ac1_60` does: that module's own docstring states its inputs are RATIO-spelled price
+ratios (`8a / 8b == a / b` exactly), bit-identical at x8/x64, and spells out that the
+difference-of-logarithms form `svdent_60` uses here would not be (bit-equal on only 821 of 1,499
+bars at x8, per `pandas_ta/statistics/ts_ac1_60.py`'s own Gate D writeup) — the same mechanism
+measured independently above.
 
 ## Rho against TS_AC1_60 and TS_PERMENT_20_3 (issue-requested; NOT Gate E)
 
@@ -113,10 +137,11 @@ Both near zero: on this walk `SVDENT_60` is not a restatement of either sibling 
 column. This is a single-frame measurement on synthetic data, not Gate E (687 comparators, 89
 frozen BIST frames, pooled and per-frame) and does not substitute for it.
 
-## Gate E — attribution (run by the launcher, 2026-12-01)
+## Gate E — attribution: pending, run by issue-solver after this session
 
-Private harness (`gate_e_overlap.py`), run dir `is447-svdent_60-05b5e803`, 89 frozen BIST frames,
-687 comparators (329 `compute_all` + 358 `ml_features` manifest), `pooled_bars` 398,849.
+Prior run (launcher, 2026-12-01): private harness (`gate_e_overlap.py`), run dir
+`is447-svdent_60-05b5e803`, 89 frozen BIST frames, 687 comparators (329 `compute_all` + 358
+`ml_features` manifest), `pooled_bars` 398,849:
 
 | column | max \|rho\| | against | n | perframe max median \|rho\| | against (perframe) | verdict |
 |---|---|---|---|---|---|---|
@@ -124,7 +149,12 @@ Private harness (`gate_e_overlap.py`), run dir `is447-svdent_60-05b5e803`, 89 fr
 
 Max pooled \|rho\| 0.0994 and max per-frame median \|rho\| 0.1110, both far under the 0.76 SHIP
 line (`r3-perframe-0.90` bands, CLAUDE.md). Recorded: `docs/gate_e_ledger.csv` (`svdent_60:SVDENT_60`).
-Nothing STRUCK or waived — the column ships as built, no revert.
+Nothing STRUCK or waived in that run. **Stale as of this session:** the Gate D docstring fix above
+edited `pandas_ta/statistics/svdent_60.py` (comments only; the formula and code are byte-for-byte
+unchanged in their executable lines), which moves the file's sha1 and invalidates the recorded
+`module_sha1`. The formula is unchanged, so a re-run is expected to reproduce 0.0994 exactly, but
+that is not measured here -- it is owed, not assumed. The row is kept as history; a later session
+re-runs Gate E and re-records it.
 
 ## Gate F — this repo's test subset (both repos' whole suites run by the launcher)
 
@@ -145,5 +175,12 @@ which sets `NPY_DISABLE_CPU_FEATURES=AVX512F,AVX512_SKX,AVX2,FMA3` (this machine
 intersected with the GitHub-runner-lacks set named in the porting rules, before numpy is imported)
 — same result: 1 failed (the same, expected, ledger row), 1,826 passed, 7 skipped. No CPU-variant
 difference observed for `svdent_60`'s own tests.
+
+Review-fix session (this one, after the Gate D docstring correction): same command, 1 failed —
+`test_gate_e_ledger.py::test_row_still_describes_its_module[svdent_60:SVDENT_60]`, expected per the
+Gate E section above (the ledger row's `module_sha1` no longer matches the edited file) — 1,833
+passed, 7 skipped. Re-run through `python docs/measure_svdent_60_cpu.py` (same CPU-feature set):
+same result, 1 failed (the same, expected, row), 1,833 passed, 7 skipped. No CPU-variant
+difference observed.
 
 `Whole suites: run by issue-solver in clean worktrees (see the PR body)`.

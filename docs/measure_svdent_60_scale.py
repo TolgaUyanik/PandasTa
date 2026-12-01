@@ -10,7 +10,24 @@ import pandas as pd
 from pandas_ta.statistics.svdent_60 import svdent_60
 
 
+def returns_form_check(f=8.0):
+    """The module computes `r = np.log(c)[1:] - np.log(c)[:-1]`, a DIFFERENCE of two separate
+    `np.log` calls, not the single ratio `np.log(c[1:] / c[:-1])`. Measures whether each form is
+    bit-identical under a power-of-two rescale, on the returns themselves (not the column) --
+    the claim the Gate D writeup in `docs/Svdent60Measured.md` and `svdent_60.__doc__` rests on."""
+    rng = np.random.default_rng(0)
+    c = 100 * np.exp(np.cumsum(rng.normal(0, 0.02, 600)))
+    diff_form_bit_eq = bool((np.log(f * c)[1:] - np.log(f * c)[:-1]
+                              == np.log(c)[1:] - np.log(c)[:-1]).all())
+    ratio_form_bit_eq = bool((np.log((f * c)[1:] / (f * c)[:-1])
+                               == np.log(c[1:] / c[:-1])).all())
+    print(f"returns form check at x{f}: difference-of-logs bit_equal={diff_form_bit_eq} "
+          f"(what the module computes) ratio-of-closes bit_equal={ratio_form_bit_eq} "
+          f"(NOT what the module computes)")
+
+
 def main():
+    returns_form_check(8.0)
     rng = np.random.default_rng(0)
     close = pd.Series(100 * np.exp(np.cumsum(rng.normal(0, 0.02, 600))))
     base = svdent_60(close)

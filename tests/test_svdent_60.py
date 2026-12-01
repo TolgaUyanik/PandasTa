@@ -2,16 +2,22 @@
 """`svdent_60` -- SVD entropy of the lag-embedded log returns (issue #447), in order of how much it
 would hurt to lose, with the measured numbers in docs/Svdent60Measured.md.
 
-* Gate A (weakest kind: a hand fixture, antropy not installed here) -- the module's singular values
-  agree with an INDEPENDENT numerical path (eigenvalues of `Y.T @ Y` via `numpy.linalg.eigh`, not
-  `numpy.linalg.svd`) to 1e-12 on a small hand-built window, and the normalised-entropy formula is
-  checked by hand on a degenerate window (one direction carries all the energy: SVDENT = 0.0 exactly)
-  and a `numpy.linalg.svd` passthrough window (three repeated return pairs, each in a DIFFERENT
-  direction once projected -- SVDENT = 1.0 exactly: see `test_gate_a_hand_fixture_rank_one_is_zero`
-  and `test_gate_a_hand_fixture_equal_singular_values_is_one`).
+* Gate A (weakest kind: a hand fixture, antropy not installed here) -- on 4 real windows of a
+  600-bar walk (the first fired bar, two interior, the last bar) the module's singular values,
+  read through the full entropy formula, agree with an INDEPENDENT numerical path (eigenvalues of
+  `Y.T @ Y` via `numpy.linalg.eigh`, not `numpy.linalg.svd`) to 1e-9, plus a NaN assertion one bar
+  short of a full window (`test_gate_a_independent_svd_path_agrees`). A degenerate rank-one window
+  (every embedding row identical) reads SVDENT = 0.0 exactly (`test_gate_a_hand_fixture_rank_one_is_zero`).
+  `test_gate_a_hand_fixture_equal_singular_values_is_one` is FORMULA ARITHMETIC ONLY -- it never
+  calls `svdent_60` -- and checks that an orthonormal 58x3 matrix (three equal singular values)
+  gives SVDENT = 1.0 exactly; `test_module_reads_near_one_on_near_isotropic_returns` is what
+  actually exercises the module's own code near that ceiling, on near-isotropic (iid) returns,
+  with both a floor and a ceiling assertion.
 * Gate B -- the mutant (module read one bar ahead) is caught; the module itself reaches 0.
-* Gate D -- bit-identical at x8/x64 (log returns of a power-of-two price rescale are bit-identical),
-  tolerance-matching at x10/x3.7.
+* Gate D -- NOT bit-identical at any of the four factors (the module computes a DIFFERENCE of two
+  `np.log` calls, not the ratio form that would be exact under a power-of-two rescale):
+  tolerance-matching (`rtol=1e-9, atol=1e-12`, max |difference| 7.8e-16, NaN masks equal) at
+  x8/x64/x10/x3.7 alike.
 * Floor -- produces more than one distinct value on a 600-bar walk, and is NaN before `length + 1`
   closes exist and on an all-zero-return (flat price) window.
 """
@@ -141,11 +147,13 @@ def test_no_look_ahead_and_the_mutant_is_caught():
 
 
 def test_scale_free():
-    """Not bit-identical even at a power-of-two rescale, unlike the fork's ratio-spelled columns:
-    the log returns themselves ARE bit-identical under x8/x64 (ln(k*a/k*b) = ln(a/b) exactly for
-    power-of-two k), but `numpy.linalg.svd` is an iterative algorithm whose rounding depends on the
-    matrix's own magnitude, so the ratio `sbar` it produces is only equal to ~1e-15, not to the bit
-    (measured: max |difference| 7.8e-16 at x8 and x64, docs/Svdent60Measured.md, Gate D)."""
+    """NOT bit-identical at any of the four factors, including the power-of-two ones: the module
+    computes `r = np.log(c)[1:] - np.log(c)[:-1]`, a DIFFERENCE of two separate `np.log` calls, and
+    `np.log(f*c)` is a differently-rounded value from `np.log(c)` even at a power-of-two `f` (only
+    `f*c` itself, not its log, is exact there) -- so `r` is not bit-stable under rescale, and
+    `numpy.linalg.svd`'s own rounding (which does depend on the matrix's magnitude) adds a second,
+    unseparated source of drift on top. Measured: max |difference| 7.8e-16 at x8/x64, 6.7e-16 at
+    x10, 7.8e-16 at x3.7, NaN masks identical in every case (docs/Svdent60Measured.md, Gate D)."""
     close = _close()
     base = svdent_60(close)
     for f in (8.0, 64.0, 10.0, 3.7):

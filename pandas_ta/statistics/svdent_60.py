@@ -137,14 +137,16 @@ against a read of antropy's own source (docs/Svdent60Measured.md, Gate A).
 
 Causal: bar T reads closes T - length .. T only, measured by a future-perturbation sweep.
 Scale-free: `sbar` is a ratio of singular values, and the singular values of `k * Y` are exactly
-`k` times those of `Y` for any real `k != 0`, so the ratio -- and therefore the whole column -- is
-unchanged by any constant rescaling of the returns, IN EXACT ARITHMETIC. In floating point it is
-close but not bit-identical, even at a power-of-two `k`: the log returns themselves ARE bit-identical
-under such a rescale (`ln(k*a / k*b) = ln(a/b)` exactly, since `k*a` and `k*b` are exact exponent
-shifts), but `numpy.linalg.svd` is an iterative algorithm whose internal rounding depends on the
-matrix's own magnitude, so the ratio it produces moves in its last bits. Measured: max |difference|
-7.8e-16 at x8 and x64, 6.7e-16 at x10 and 7.8e-16 at x3.7, NaN masks identical in every case
-(docs/Svdent60Measured.md, Gate D).
+`|k|` times those of `Y` for any real `k != 0`, so the ratio -- and therefore the whole column --
+is unchanged by any constant rescaling of the returns, IN EXACT ARITHMETIC. In floating point it
+is close but NOT bit-identical at any rescale, including a power-of-two `k`: `r` is computed here
+as `logc[1:] - logc[:-1]`, a DIFFERENCE of two separate `np.log` calls, and `np.log(k*close)` is a
+differently-rounded value from `np.log(close)` even at a power-of-two `k` (only `k*close` itself,
+not its log, is an exact exponent shift there) -- it is the RATIO form, `log(close[t] /
+close[t-1])`, that would cancel `k` before the log ever runs, and this module does not use it.
+`numpy.linalg.svd` adds a second, unseparated source of drift on top (its own rounding depends on
+the matrix's magnitude). Measured: max |difference| 7.8e-16 at x8 and x64, 6.7e-16 at x10 and
+7.8e-16 at x3.7, NaN masks identical in every case (docs/Svdent60Measured.md, Gate D).
 NaN on the first `length` bars (needs `length + 1` closes); on any window holding a close that is
 NaN, infinite, zero, negative or subnormal (a bad close empties every return it touches, and so every
 window those returns sit in); and on any window whose `length` returns are ALL exactly zero (a flat

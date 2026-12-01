@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
 """Measurement script for `svdent_60` (issue #447): Gate C reachability (synthetic; real-data
-counts are owner-only), Gate D scale tolerance, and the issue's requested Spearman rho against
-`TS_AC1_60` and `TS_PERMENT_20_3`. Numbers land in docs/Svdent60Measured.md. Run:
+counts are owner-only) and the issue's requested Spearman rho against `TS_AC1_60` and
+`TS_PERMENT_20_3`. Gate D scale tolerance lives in `docs/measure_svdent_60_scale.py`, its own
+script -- not duplicated here. Numbers land in docs/Svdent60Measured.md. Run:
 
     python docs/measure_svdent_60.py
 """
@@ -49,19 +50,6 @@ def gate_c(n=3000, seed=11):
           f"median={finite.median():.6f}")
 
 
-def gate_d_tolerance(n=600, seed=0):
-    close = _walk(n, seed)
-    base = svdent_60(close)
-    for f in (8.0, 64.0, 10.0, 3.7):
-        out = svdent_60(close * f)
-        aligned = out.dropna()
-        b = base.loc[aligned.index]
-        diff = (aligned - b).abs()
-        bit_eq = int((aligned.to_numpy() == b.to_numpy()).sum())
-        print(f"Gate D x{f}: n={len(aligned)} bit_equal={bit_eq} "
-              f"max_abs_diff={diff.max():.3e} nan_masks_match={out.isna().equals(base.isna())}")
-
-
 def rho_report(n=3000, seed=11):
     close = _walk(n, seed)
     svd = svdent_60(close)
@@ -75,6 +63,5 @@ def rho_report(n=3000, seed=11):
 
 if __name__ == "__main__":
     gate_c()
-    gate_d_tolerance()
     rho_report()
     regime_report()
