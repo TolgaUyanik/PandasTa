@@ -86,7 +86,10 @@ reduce lag and provide earlier signals. It adapts to price changes more quickly
 than the standard RSI while maintaining smooth oscillations.
 
 Sources:
-    https://www.tradingview.com/script/3p0QrN5C-Laguerre-RSI/
+    John F. Ehlers, "Cybernetic Analysis for Stocks and Futures", Wiley, 2004
+    (ISBN 978-0-471-46307-8); not read directly. Checked against backtrader's
+    LaguerreRSI, which cites that book:
+    https://backtrader.readthedocs.io/en/latest/_modules/backtrader/indicators/lrsi.html
     https://www.mesasoftware.com/papers/LaguerreFilters.pdf
 
 Calculation:
@@ -104,6 +107,11 @@ Calculation:
     CD = sum of (L0-L1, L1-L2, L2-L3) when negative (absolute)
 
     LRSI = 100 * CU / (CU + CD)
+
+    Differences from that reference, none in the recursion: the output is scaled
+    0-100 (Ehlers: 0-1); L0..L3 start at the first close (backtrader: 0), which only
+    changes the warm-up; CU + CD = 0 gives 0 (backtrader: 1). `length` only names the
+    column; the filter has no length.
 
 Args:
     close (pd.Series): Series of 'close's

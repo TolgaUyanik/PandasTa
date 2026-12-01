@@ -57,7 +57,6 @@ from .osap_mrrev import osap_mrrev
 from .ovn_split import ovn_split
 from .pfe import pfe
 from .pgo import pgo
-from .po import po
 from .ppo import ppo
 from .psl import psl
 from .pvo import pvo

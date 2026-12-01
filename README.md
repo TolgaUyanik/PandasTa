@@ -242,8 +242,8 @@ causality, scale and reachability tests that must pass.
 
 MIT ([LICENSE](LICENSE)), except the files listed in [NOTICE](NOTICE): modules translated from
 TradingView Pine scripts that are MPL-2.0 (by the script's header or, where the script states
-none, by the owner's stated assumption) stay MPL-2.0 file by file, and a few modules' source
-licence is still being verified. See also the [disclaimer](DISCLAIMER.md).
+none, by the owner's stated assumption) stay MPL-2.0 file by file, and one module's source
+licence is unknown (`mmar`; its source script is gone). See also the [disclaimer](DISCLAIMER.md).
 
 Upstream: pandas-ta by Kevin Johnson (twopirllc) and its contributors
 ([PyPI](https://pypi.org/project/pandas-ta/)). Indicator authors are credited in each module's

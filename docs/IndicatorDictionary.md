@@ -135,7 +135,6 @@ No counts are printed here (#331: a retyped or generated total is a line every p
 | `ovn_split` | O/C | `length=None` | `OVNSUM_21` SF<br>`INTSUM_21` SF<br>`OVNINTDIFF_21` SF | 21 | Splits each bar's move into two legs and sums each over a trailing window: the OVERNIGHT leg (yesterday's close to today's open) and the INTRADAY leg… |
 | `pfe` | C | `length=None`, `smooth=None` | `PFE_10_5` SF | 10 | Hans Hannula's PFE (Technical Analysis of Stocks & Commodities, Jan 1994): the straight-line distance between the first and last bar of a window over… |
 | `pgo` | H/L/C | `length=None` | `PGO_14` SF | 14 | The Pretty Good Oscillator indicator was created by Mark Johnson to measure the distance of the current close from its N-day Simple Moving Average,… |
-| `po` | C | `length=None` | `PO_14` PX | 13 | The Projection Oscillator measures the percentage deviation of price from its linear regression trend line. It helps identify overbought and oversold… |
 | `ppo` | C | `fast=None`, `slow=None`, `signal=None`, `scalar=None` | `PPO_12_26_9` SF<br>`PPOh_12_26_9` SF<br>`PPOs_12_26_9` SF | 25 | The Percentage Price Oscillator is similar to MACD in measuring momentum. |
 | `psl` | O/C | `length=None`, `scalar=None`, `drift=None` | `PSL_12` SF | 11 | The Psychological Line is an oscillator-type indicator that compares the number of the rising periods to the total number of periods. In other words,… |
 | `pvo` | V | `fast=None`, `slow=None`, `signal=None`, `scalar=None` | `PVO_12_26_9` SF<br>`PVOh_12_26_9` SF<br>`PVOs_12_26_9` SF | 25 | Percentage Volume Oscillator is a Momentum Oscillator for Volume. |
@@ -165,7 +164,7 @@ No counts are printed here (#331: a retyped or generated total is a line every p
 | `tsi` | C | `fast=None`, `slow=None`, `scalar=None`, `drift=None` | `TSI_13_25` SF | 24 | The True Strength Index is a momentum indicator used to identify short-term swings while in the direction of the trend as well as determining… |
 | `uo` | H/L/C | `fast=None`, `medium=None`, `slow=None`, `fast_w=None`, `medium_w=None`, `slow_w=None`, `drift=None` | `UO_7_14_28` SF | 27 | The Ultimate Oscillator is a momentum indicator over three different periods. It attempts to correct false divergence trading signals. |
 | `vwd` | H/L/C | — | `VWD_7_14` SF | 13 | The percent gap of the 14-bar SMA over the 7-bar EMA, times the bar's close location and its 14-bar mean absolute value. |
-| `vwmacd` | C/V | `fast=None`, `slow=None`, `signal=None` | `VWMACD_12_26_9` PX<br>`VWMACDh_12_26_9` PX<br>`VWMACDs_12_26_9` PX | 33 | Volume Weighted MACD is a variation of the traditional MACD that incorporates volume into the calculation. It uses Volume Weighted Moving Averages… |
+| `vwmacd` | C/V | `fast=None`, `slow=None`, `signal=None` | `VWMACD_12_26_9` PX<br>`VWMACDh_12_26_9` PX<br>`VWMACDs_12_26_9` PX | 33 | Buff Dormeier's Volume-Weighted MACD: Appel's MACD with the two exponential averages replaced by volume-weighted moving averages. The signal line… |
 | `wavetrend` | H/L/C | `n1=None`, `n2=None` | `WAVETREND` SF<br>`WAVETREND_SIGNAL` SF<br>`WAVETREND_CROSS` BIN<br>`WT1` SF<br>`WT2` SF | 12 | A momentum oscillator based on exponential smoothing of the typical price deviation. Returns both the legacy (n1/n2) and confirmed (fixed params)… |
 | `willr` | H/L/C | `length=None` | `WILLR_14` SF | 13 | William's Percent R is a momentum oscillator similar to the RSI that attempts to identify overbought and oversold conditions. |
 | `wpo` | H/C | `length=None` | `WPO_14` SF | 13 | Reads an implied cycle period off how far the previous close sat inside the current bar's high, via `2*pi / asin(close[1] / high)`, then signs it by… |
@@ -501,7 +500,7 @@ No counts are printed here (#331: a retyped or generated total is a line every p
 | `rd_obv_dev5` | C/V | `length=None`, `vol_length=None` | `RD_OBV_DEV5_5_20` SF | 19 | On Balance Volume minus its own 5-bar SMA, divided by a 20-bar average volume -- a scale-free read of how far OBV's current level sits from its own… |
 | `rd_vwio_10` | O/C/V | `length=None` | `RD_VWIO_10` SF | 9 | The EMA of volume signed by the direction of the SAME bar's own body (`close` vs. `open`), divided by the EMA of volume itself -- a smoothed read of… |
 | `tod_profile` | C/V | `length=None`, `bb_length=None`, `bb_std=None`, `min_samples=None`, `scope=None`, `tz=None` | `TOD_SLOT_RVOL_20_20` ??<br>`TOD_SLOT_VVOL_20_20` ?? | — | Ports the PROFILE ACCUMULATOR (Pine L101-175) of the TradingView community indicator "Volume & Volatility Time-of-Day - Seasonality Forecast" (source… |
-| `vfi` | C/V | `length=None`, `coef=None`, `vcoef=None`, `mamode=None` | `VFI_130` CONST | 259 | The Volume Flow Indicator (VFI) is a volume-based indicator that helps identify the strength of bulls vs bears in the market. It combines price… |
+| `vfi` | H/L/C/V | `length=None`, `coef=None`, `vcoef=None`, `mamode=None` | `VFI_130` SF | 261 | Markos Katsanos' Volume Flow Indicator: a running sum of signed, capped volume over `length` bars, divided by the average volume. A bar counts only… |
 | `vol_delta` | O/H/L/C/V | — | `VOL_DELTA_APPROX` SF | 0 | Approximates buy/sell volume pressure using OHLCV data without tick data. Positive values indicate net buying pressure; negative values indicate net… |
 | `vol_sign_rev` | C/V | — | `VSR` SF | 1 | Alpha#12 of Kakushadze's "101 Formulaic Alphas" (2016, Wilmott; read from the vnpy `alpha101` copy's restatement, cited by the issue and… |
 | `volcv` | V | `length=None` | `VOLCV_20` SF | 19 | How erratic trading participation is over the last `length` bars, as opposed to how high it is: the rolling standard deviation of volume divided by… |
@@ -825,6 +824,7 @@ Indicators whose every column is `SF`, `BIN`, or `ORD` — no transformation nee
 - `rd_corr_c_obv_20`
 - `rd_obv_dev5`
 - `rd_vwio_10`
+- `vfi`
 - `vol_delta`
 - `vol_sign_rev`
 - `volcv`
@@ -862,7 +862,6 @@ or delete* — was followed here, and the answer was that they are fine.
 | `fvg_sweep_magnet` | `FSME_MAG_BULL_5` `FSME_MAG_BEAR_5` | — unregistered, file one |
 | `volume_sr_zones` | `VOLSR_RES_BROKEN_10_20` | — unregistered, file one |
 | `xsignals` | `TS_Trends` `TS_Trades` `TS_Entries` `TS_Exits` | — unregistered, file one |
-| `vfi` | `VFI_130` | — unregistered, file one |
 
 ## Needs a transform before modelling
 
@@ -879,7 +878,6 @@ ratio, or z-score against `close` (or drop it and keep the indicator's `SF` colu
 | `eri` | `BULLP_13` `BEARP_13` |
 | `macd` | `MACD_12_26_9` `MACDh_12_26_9` `MACDs_12_26_9` |
 | `mom` | `MOM_10` |
-| `po` | `PO_14` |
 | `slope` | `SLOPE_1` |
 | `squeeze` | `SQZ_20_2.0_20_1.5` |
 | `squeeze_pro` | `SQZPRO_20_2.0_20_2_1.5_1` |
