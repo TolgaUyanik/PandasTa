@@ -56,6 +56,7 @@ No counts are printed here (#331: a retyped or generated total is a line every p
 | `rd_outside_bar` | H/L | — | `RD_OUTSIDE_BAR` BIN | 1 | An Outside Bar is a bar whose range engulfs the prior bar's range on both sides: its high exceeds the prior high AND its low undercuts the prior low.… |
 | `rd_uwick_atr` | O/H/L/C | `length=None` | `RD_UWICK_ATR` SF | 5 | The current bar's upper wick (`high` minus the body top), divided by a Wilder-smoothed Average True Range -- a scale-free read of how far price… |
 | `rd_wick_pressure_10` | O/H/L/C | `length=None` | `RD_WICK_PRESSURE_10` SF | 9 | Trailing sum of lower wicks on bear (red) candles minus the trailing sum of upper wicks on bull (green) candles, divided by the trailing sum of… |
+| `shockstate` | H/L/C | `k=None`, `zone=None`, `atr_length=None`, `atr_lag=None` | `SHOCKSTATE_UP_HI` BIN<br>`SHOCKSTATE_UP_LO` CONST<br>`SHOCKSTATE_DN_HI` CONST<br>`SHOCKSTATE_DN_LO` CONST | 90 | Four 0/1 flags for a close-to-close move larger than `k` times a lagged 60-bar simple-mean True Range ("a shock"), split by direction (up/down) and… |
 
 ## cycles
 
@@ -126,6 +127,7 @@ No counts are printed here (#331: a retyped or generated total is a line every p
 | `lrsi` | C | `length=None`, `gamma=None` | `LRSI_14` SF | 0 | The Laguerre RSI is a modified RSI indicator that uses Laguerre polynomials to reduce lag and provide earlier signals. It adapts to price changes… |
 | `macd` | C | `fast=None`, `slow=None`, `signal=None` | `MACD_12_26_9` PX<br>`MACDh_12_26_9` PX<br>`MACDs_12_26_9` PX | 33 | The MACD is a popular indicator to that is used to identify a security's trend. While APO and MACD are the same calculation, MACD also returns two… |
 | `macd_area_divergence` | H/L/C | `fast_len=None`, `mid_len=None`, `slow_len=None`, `macd_fast=None`, `macd_slow=None`, `macd_signal=None`, `shrink=None` | `MADIV_TOP_20_60_120` CONST<br>`MADIV_BOT_20_60_120` CONST<br>`MADIV_BULL_AREA_R_20_60_120` ??<br>`MADIV_BEAR_AREA_R_20_60_120` ??<br>`MADIV_BULL_PX_R_20_60_120` ??<br>`MADIV_BEAR_PX_R_20_60_120` ?? | 0 | A SEGMENT-ACCUMULATION divergence detector, structurally different from the classic pivot-pair kind. |
+| `macdhdiv` | H/L/C | `fast=None`, `slow=None`, `signal=None`, `min_gap=None`, `max_gap=None`, `max_depth=None` | `MACDHDIV_12_26_9` BIN<br>`MACDHDIV_DEPTH` ??<br>`MACDHDIV_STRICT` BIN | 118 | A causal flag for Elder's classic MACD-Histogram divergence, the depth of the second extreme relative to the first, and a strict variant that adds… |
 | `mom` | C | `length=None` | `MOM_10` PX | 10 | Momentum is an indicator used to measure a security's speed (or strength) of movement. Or simply the change in price. |
 | `obtr` | H/L/C | `signal=None`, `atr_length=None` | `OBTR_9_14` SF | 14 | Whether recent bars' true ranges came mostly on up-closes or on down-closes: the gap between Bierovic's on-balance true range line and its 9-bar EMA… |
 | `osap_intmom` | C | `near_length=None`, `far_length=None` | `INTMOM_126_252` SF | 252 | Intermediate momentum, as asked for by issue #40: the issue names it `IntMom` in the Open Source Asset Pricing (OSAP) SignalDoc (Chen & Zimmermann)… |
@@ -134,7 +136,6 @@ No counts are printed here (#331: a retyped or generated total is a line every p
 | `ovn_split` | O/C | `length=None` | `OVNSUM_21` SF<br>`INTSUM_21` SF<br>`OVNINTDIFF_21` SF | 21 | Splits each bar's move into two legs and sums each over a trailing window: the OVERNIGHT leg (yesterday's close to today's open) and the INTRADAY leg… |
 | `pfe` | C | `length=None`, `smooth=None` | `PFE_10_5` SF | 10 | Hans Hannula's PFE (Technical Analysis of Stocks & Commodities, Jan 1994): the straight-line distance between the first and last bar of a window over… |
 | `pgo` | H/L/C | `length=None` | `PGO_14` SF | 14 | The Pretty Good Oscillator indicator was created by Mark Johnson to measure the distance of the current close from its N-day Simple Moving Average,… |
-| `po` | C | `length=None` | `PO_14` PX | 13 | The Projection Oscillator measures the percentage deviation of price from its linear regression trend line. It helps identify overbought and oversold… |
 | `ppo` | C | `fast=None`, `slow=None`, `signal=None`, `scalar=None` | `PPO_12_26_9` SF<br>`PPOh_12_26_9` SF<br>`PPOs_12_26_9` SF | 25 | The Percentage Price Oscillator is similar to MACD in measuring momentum. |
 | `psl` | O/C | `length=None`, `scalar=None`, `drift=None` | `PSL_12` SF | 11 | The Psychological Line is an oscillator-type indicator that compares the number of the rising periods to the total number of periods. In other words,… |
 | `pvo` | V | `fast=None`, `slow=None`, `signal=None`, `scalar=None` | `PVO_12_26_9` SF<br>`PVOh_12_26_9` SF<br>`PVOs_12_26_9` SF | 25 | Percentage Volume Oscillator is a Momentum Oscillator for Volume. |
@@ -164,7 +165,7 @@ No counts are printed here (#331: a retyped or generated total is a line every p
 | `tsi` | C | `fast=None`, `slow=None`, `scalar=None`, `drift=None` | `TSI_13_25` SF | 24 | The True Strength Index is a momentum indicator used to identify short-term swings while in the direction of the trend as well as determining… |
 | `uo` | H/L/C | `fast=None`, `medium=None`, `slow=None`, `fast_w=None`, `medium_w=None`, `slow_w=None`, `drift=None` | `UO_7_14_28` SF | 27 | The Ultimate Oscillator is a momentum indicator over three different periods. It attempts to correct false divergence trading signals. |
 | `vwd` | H/L/C | — | `VWD_7_14` SF | 13 | The percent gap of the 14-bar SMA over the 7-bar EMA, times the bar's close location and its 14-bar mean absolute value. |
-| `vwmacd` | C/V | `fast=None`, `slow=None`, `signal=None` | `VWMACD_12_26_9` PX<br>`VWMACDh_12_26_9` PX<br>`VWMACDs_12_26_9` PX | 33 | Volume Weighted MACD is a variation of the traditional MACD that incorporates volume into the calculation. It uses Volume Weighted Moving Averages… |
+| `vwmacd` | C/V | `fast=None`, `slow=None`, `signal=None` | `VWMACD_12_26_9` PX<br>`VWMACDh_12_26_9` PX<br>`VWMACDs_12_26_9` PX | 33 | Buff Dormeier's Volume-Weighted MACD: Appel's MACD with the two exponential averages replaced by volume-weighted moving averages. The signal line… |
 | `wavetrend` | H/L/C | `n1=None`, `n2=None` | `WAVETREND` SF<br>`WAVETREND_SIGNAL` SF<br>`WAVETREND_CROSS` BIN<br>`WT1` SF<br>`WT2` SF | 12 | A momentum oscillator based on exponential smoothing of the typical price deviation. Returns both the legacy (n1/n2) and confirmed (fixed params)… |
 | `willr` | H/L/C | `length=None` | `WILLR_14` SF | 13 | William's Percent R is a momentum oscillator similar to the RSI that attempts to identify overbought and oversold conditions. |
 | `wpo` | H/C | `length=None` | `WPO_14` SF | 13 | Reads an implied cycle period off how far the previous close sat inside the current bar's high, via `2*pi / asin(close[1] / high)`, then signs it by… |
@@ -283,6 +284,7 @@ No counts are printed here (#331: a retyped or generated total is a line every p
 | `level_shift_size` | C | `length=None` | `LEVELSHIFTSIZE_100` SF | 99 | The biggest jump between two consecutive 20-bar means inside a rolling window of log close -- `max /mean(w) - mean(w+1)/` over sliding 20-bar… |
 | `lot_zeroret_60` | C | `length=None` | `LOT_ZERORET_60` CONST | 60 | Share of zero-return days, as asked for by issue #39: Lesmond, Ogden & Trzcinka (1999, RFS) use the proportion of zero daily returns over a trailing… |
 | `lumpiness` | C | `length=None` | `LUMPINESS_100` SF | 100 | How unevenly variance is spread inside a rolling window of one-bar returns: z-score the window's returns, split them into tiles, take each tile's… |
+| `lyapr_100` | C | `length=None` | `LYAPR_100` SF | 100 | The average exponential rate at which nearby delay-embedded return patterns diverge over the next `trajectory_len - 1` bars, estimated over a… |
 | `mad` | C | `length=None` | `MAD_30` PX | 29 | Sources: |
 | `median` | C | `length=None` | `MEDIAN_30` PX | 29 | Rolling Median of over 'n' periods. Sibling of a Simple Moving Average. |
 | `median_ad_hl2` | H/L/C | `length=None` | `MEDIANAD_HL2_5` SF | 4 | Source: jesse (MIT), `median_ad.py`: `scipy.stats.median_abs_deviation(hl2, window)`. scipy's function with its default `scale=1.0` is the plain,… |
@@ -304,6 +306,7 @@ No counts are printed here (#331: a retyped or generated total is a line every p
 | `stl_seasonal_strength` | C | `length=None` | `STLSEAS_100` SF | 99 | The strength of a 5-bar (trading-week) seasonal cycle in a rolling window of log close, from an STL (Seasonal-Trend decomposition using LOESS) fit of… |
 | `stl_spikiness` | C | `length=None` | `STLSPIKE_100` CONST | 99 | The variance of the leave-one-out residual variances of a rolling window of log close, from an STL (Seasonal-Trend decomposition using LOESS) fit of… |
 | `stl_trend_strength` | C | `length=None` | `STLTREND_100` SF | 99 | The strength of the trend component in a rolling window of log close, from an STL (Seasonal-Trend decomposition using LOESS) fit of the window with a… |
+| `svdent_60` | C | `length=None` | `SVDENT_60` SF | 60 | How many orthogonal directions share the energy of the trailing `length` log returns, read through a 3-column lag embedding: 0 means one direction… |
 | `tf_autocorr_1e_60` | C | `length=None` | `TFAUTOCORR1E_60` SF | 59 | How long the last `length` bars of log price stay correlated with themselves: take the window's adjusted autocorrelation at lags 1, 2, ... and report… |
 | `tf_centroid_20` | C | `length=None` | `TFCENTROID_20` SF | 20 | The energy-weighted mean position of the last `length` bars' simple returns, on a 0..1 time axis where 0 is the oldest bar in the window and 1 is the… |
 | `tf_dfa_100` | C | `length=None` | `TFDFA_100` SF | 100 | How the fluctuation of the last `length` returns grows with box size: above the iid centre of 0.63 is trending, below mean-reverting. Unbounded. |
@@ -500,7 +503,7 @@ No counts are printed here (#331: a retyped or generated total is a line every p
 | `rd_obv_dev5` | C/V | `length=None`, `vol_length=None` | `RD_OBV_DEV5_5_20` SF | 19 | On Balance Volume minus its own 5-bar SMA, divided by a 20-bar average volume -- a scale-free read of how far OBV's current level sits from its own… |
 | `rd_vwio_10` | O/C/V | `length=None` | `RD_VWIO_10` SF | 9 | The EMA of volume signed by the direction of the SAME bar's own body (`close` vs. `open`), divided by the EMA of volume itself -- a smoothed read of… |
 | `tod_profile` | C/V | `length=None`, `bb_length=None`, `bb_std=None`, `min_samples=None`, `scope=None`, `tz=None` | `TOD_SLOT_RVOL_20_20` ??<br>`TOD_SLOT_VVOL_20_20` ?? | — | Ports the PROFILE ACCUMULATOR (Pine L101-175) of the TradingView community indicator "Volume & Volatility Time-of-Day - Seasonality Forecast" (source… |
-| `vfi` | C/V | `length=None`, `coef=None`, `vcoef=None`, `mamode=None` | `VFI_130` CONST | 259 | The Volume Flow Indicator (VFI) is a volume-based indicator that helps identify the strength of bulls vs bears in the market. It combines price… |
+| `vfi` | H/L/C/V | `length=None`, `coef=None`, `vcoef=None`, `mamode=None` | `VFI_130` SF | 261 | Markos Katsanos' Volume Flow Indicator: a running sum of signed, capped volume over `length` bars, divided by the average volume. A bar counts only… |
 | `vol_delta` | O/H/L/C/V | — | `VOL_DELTA_APPROX` SF | 0 | Approximates buy/sell volume pressure using OHLCV data without tick data. Positive values indicate net buying pressure; negative values indicate net… |
 | `vol_sign_rev` | C/V | — | `VSR` SF | 1 | Alpha#12 of Kakushadze's "101 Formulaic Alphas" (2016, Wilmott; read from the vnpy `alpha101` copy's restatement, cited by the issue and… |
 | `volcv` | V | `length=None` | `VOLCV_20` SF | 19 | How erratic trading participation is over the last `length` bars, as opposed to how high it is: the rolling standard deviation of volume divided by… |
@@ -664,6 +667,7 @@ Indicators whose every column is `SF`, `BIN`, or `ORD` — no transformation nee
 - `level_shift_idx`
 - `level_shift_size`
 - `lumpiness`
+- `lyapr_100`
 - `median_ad_hl2`
 - `mfhurst_dh_100`
 - `nm_mmi_250`
@@ -679,6 +683,7 @@ Indicators whose every column is `SF`, `BIN`, or `ORD` — no transformation nee
 - `stability`
 - `stl_seasonal_strength`
 - `stl_trend_strength`
+- `svdent_60`
 - `tf_autocorr_1e_60`
 - `tf_centroid_20`
 - `tf_dfa_100`
@@ -824,6 +829,7 @@ Indicators whose every column is `SF`, `BIN`, or `ORD` — no transformation nee
 - `rd_corr_c_obv_20`
 - `rd_obv_dev5`
 - `rd_vwio_10`
+- `vfi`
 - `vol_delta`
 - `vol_sign_rev`
 - `volcv`
@@ -849,6 +855,7 @@ Do NOT delete these columns. The rule above — *confirm on real data, then repa
 or delete* — was followed here, and the answer was that they are fine.
 
 | `cdl_pattern` | `CDL_3BLACKCROWS` `CDL_3LINESTRIKE` `CDL_3STARSINSOUTH` `CDL_3WHITESOLDIERS` `CDL_ABANDONEDBABY` `CDL_ADVANCEBLOCK` `CDL_BREAKAWAY` `CDL_CONCEALBABYSWALL` `CDL_DARKCLOUDCOVER` `CDL_EVENINGDOJISTAR` `CDL_EVENINGSTAR` `CDL_HIKKAKEMOD` `CDL_IDENTICAL3CROWS` `CDL_KICKING` `CDL_KICKINGBYLENGTH` `CDL_MATHOLD` `CDL_MORNINGDOJISTAR` `CDL_PIERCING` `CDL_RISEFALL3METHODS` `CDL_STICKSANDWICH` `CDL_THRUSTING` `CDL_TRISTAR` `CDL_UNIQUE3RIVER` | none — fixture artifact, 0 of 62 constant on 91,197 real BIST bars (CANDLE-0) |
+| `shockstate` | `SHOCKSTATE_UP_LO` `SHOCKSTATE_DN_HI` `SHOCKSTATE_DN_LO` | — unregistered, file one |
 | `macd_area_divergence` | `MADIV_TOP_20_60_120` `MADIV_BOT_20_60_120` | — unregistered, file one |
 | `rsi_divergence` | `RSIDIV_BEAR_14_4_4` | — unregistered, file one |
 | `flat_spots` | `FLATSPOTS_100` | — unregistered, file one |
@@ -861,7 +868,6 @@ or delete* — was followed here, and the answer was that they are fine.
 | `fvg_sweep_magnet` | `FSME_MAG_BULL_5` `FSME_MAG_BEAR_5` | — unregistered, file one |
 | `volume_sr_zones` | `VOLSR_RES_BROKEN_10_20` | — unregistered, file one |
 | `xsignals` | `TS_Trends` `TS_Trades` `TS_Entries` `TS_Exits` | — unregistered, file one |
-| `vfi` | `VFI_130` | — unregistered, file one |
 
 ## Needs a transform before modelling
 
@@ -878,7 +884,6 @@ ratio, or z-score against `close` (or drop it and keep the indicator's `SF` colu
 | `eri` | `BULLP_13` `BEARP_13` |
 | `macd` | `MACD_12_26_9` `MACDh_12_26_9` `MACDs_12_26_9` |
 | `mom` | `MOM_10` |
-| `po` | `PO_14` |
 | `slope` | `SLOPE_1` |
 | `squeeze` | `SQZ_20_2.0_20_1.5` |
 | `squeeze_pro` | `SQZPRO_20_2.0_20_2_1.5_1` |
