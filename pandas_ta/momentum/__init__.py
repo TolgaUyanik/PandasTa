@@ -48,6 +48,7 @@ from .lean_momersion_20 import lean_momersion_20
 from .lrsi import lrsi
 from .macd import macd
 from .macd_area_divergence import macd_area_divergence
+from .macdhdiv import macdhdiv
 from .mom import mom
 from .obtr import obtr
 from .osap_intmom import osap_intmom
