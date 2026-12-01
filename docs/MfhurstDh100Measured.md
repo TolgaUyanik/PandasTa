@@ -13,9 +13,27 @@ those papers: spread of H(q) over q as the multifractality measure, with q = (1,
 session).**
 
 Shipped: `pandas_ta/statistics/mfhurst_dh_100.py`, one column `MFHURST_DH_100`. Tests:
-`tests/test_mfhurst_dh_100.py` (11). Numbers: `python docs/measure_mfhurst_dh_100.py`, run
+`tests/test_mfhurst_dh_100.py` (13). Numbers: `python docs/measure_mfhurst_dh_100.py`, run
 from the repo root (needs `scipy` for the Spearman rho section; it is already a direct
 dependency). Environment: Python 3.11.2, pandas 2.3.3, numpy 1.26.4. Measured 2026-12-01.
+
+## Review round 1 (Fletcher, verdict REVISE: 1 MAJOR, 2 MINOR, 1 NIT) — fixed here
+
+- **MAJOR**: the docstring asserted "not redundant with each other" against `LEAN_HURST_100_20`
+  on a construction argument alone, with no rho ever computed between the two columns. Fixed:
+  `docs/measure_mfhurst_dh_100.py::rho_vs_companions` now also reports rho against
+  `LEAN_HURST_100_20` (see "rho against companions" below), and the docstring cites that number
+  instead of asserting the conclusion unsupported.
+- **MINOR**: no test exercised the `offset` kwarg. Fixed: `test_offset`.
+- **MINOR**: no test called the public `mfhurst_dh_100()` entry point at `length == MIN_LENGTH`
+  (17) itself — only a private helper and a far-below-floor fallback case were covered. Fixed:
+  `test_min_length_boundary_is_honored_not_defaulted`.
+- **NIT**: `_c_q(windows, d, q)` recomputed the lag-`d` log-ratio diff independently for q = 1 and
+  q = 3, doubling the module's hottest arithmetic for no reason (`diff` does not depend on `q`).
+  Fixed: split into `_lag_diff(windows, d)` (computed once per lag) and `_mean_q(diff, nonzero,
+  bad, q)` (the per-q reduction); `_c_q` is kept as a thin wrapper of both for
+  `tests/test_mfhurst_dh_100.py`'s Gate A hand fixture, but `mfhurst_dh_100()` itself now calls
+  `_lag_diff` once and `_mean_q` twice per lag instead of `_c_q` twice.
 
 ## The formula, as implemented
 
@@ -135,23 +153,28 @@ at index 150, `length=100`) and no others.
 - This is a measurement on three hand-built synthetic frames with no connection to real
   markets. "Existence, not evidence" — nothing here tests predictive value, per the issue.
 
-## rho against companions (the issue's own ask; NOT Gate E)
+## rho against companions
 
 Spearman rho, `docs/measure_mfhurst_dh_100.py`, three 1,500-bar synthetic frames (seed 42),
 against this package's `TS_KURT_60` (excess kurtosis of returns) and `ARCHLM_100` (ARCH LM
-statistic):
+statistic) — the issue's own ask — plus `LEAN_HURST_100_20` (added in review round 1, below):
 
-| frame | n | rho vs `TS_KURT_60` | rho vs `ARCHLM_100` |
-|---|---|---|---|
-| iid normal | 1,400 | 0.2355 | 0.0764 |
-| student-t(3) | 1,400 | 0.6428 | -0.4962 |
-| AR(1) latent-vol | 1,400 | 0.5379 | -0.1846 |
+| frame | n | rho vs `TS_KURT_60` | rho vs `ARCHLM_100` | rho vs `LEAN_HURST_100_20` |
+|---|---|---|---|---|
+| iid normal | 1,400 | 0.2355 | 0.0764 | 0.2897 |
+| student-t(3) | 1,400 | 0.6428 | -0.4962 | -0.2933 |
+| AR(1) latent-vol | 1,400 | 0.5379 | -0.1846 | -0.2842 |
 
 Positively associated with kurtosis on every frame, most strongly where returns are
 fat-tailed — both read how unevenly sized the window's moves are — but at 0.24 to 0.64, well
 short of the 0.90 Gate E STRUCK band, on every frame tried. The relationship with `ARCHLM_100`
-is weaker and even changes sign across frames. These are three synthetic frames, not the
-89-frame real-data Gate E sweep; they do not substitute for it.
+is weaker and even changes sign across frames. `LEAN_HURST_100_20` (the q = 2 level of the
+same moment-scaling family, different lag grid and fit) is in the same regime: 0.24 to 0.29
+in magnitude and opposite in sign between the iid-normal and the other two frames — the
+construction argument in the module's docstring (the q = 2 level cancels out of H(1) - H(3)
+algebraically) is not on its own evidence of empirical non-redundancy, so this rho is what
+backs that claim instead. These are three synthetic frames, not the 89-frame real-data Gate E
+sweep; they do not substitute for it.
 
 ## Cost
 
@@ -184,9 +207,13 @@ python -m pytest -q tests/test_mfhurst_dh_100.py tests/test_readme_counts.py tes
     tests/test_wiring_accessors.py tests/test_ml_companions.py tests/test_gate_e_ledger.py \
     tests/test_pine_coverage_csv.py tests/test_prose_counts_match_the_csvs.py
 ```
-Result: 1 failed, 1826 passed, 7 skipped, 3312 warnings — the one failure being
-`tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one`, expected (Gate E
-owed).
+Result (before review round 1's fixes): 1 failed, 1826 passed, 7 skipped, 3312 warnings — the
+one failure being `tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one`,
+expected (Gate E owed). Re-run after review round 1 (13 tests, up from 11): 1 failed, 1828
+passed, 7 skipped, 3312 warnings — same single expected failure, and
+`tests/test_gate_e_ledger.py` is otherwise untouched by the round's fixes (they do not change
+`mfhurst_dh_100.py`'s *columns*, only its internals and docstring, so no module/output sha1 was
+recorded yet to go stale).
 
 ```
 python docs/measure_mfhurst_dh_100_cpu.py
@@ -194,7 +221,7 @@ python docs/measure_mfhurst_dh_100_cpu.py
 Runs `tests/test_mfhurst_dh_100.py` with `NPY_DISABLE_CPU_FEATURES="AVX512F AVX512_SKX AVX2 FMA3"`
 (this machine's set; numpy's dispatchable features still enabled after that:
 `SSSE3, SSE41, POPCNT, SSE42, AVX, F16C, AVX512CD, AVX512_CLX, AVX512_CNL, AVX512_ICL`).
-Result: 11 passed.
+Result: 13 passed (re-run after review round 1).
 
 Whole suites: run by issue-solver in clean worktrees (see the PR body).
 

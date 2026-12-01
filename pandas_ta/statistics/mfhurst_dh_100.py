@@ -42,15 +42,14 @@ def _ols_slope(log_c):
     return (centred * _LOG_D_C).sum(axis=-1) / _LOG_D_DENOM
 
 
-def _c_q(windows, d, q):
-    """c_q(d) for every window row: mean(|diff|^q) over the window's
-    `width - d` pairs at lag `d`, dropping exact-zero diffs (the library
-    does), where `diff = log(x[t+d] / x[t])`.
-
-    Returns (values, valid): `valid` is False on a row with no surviving
-    (non-zero, finite) diff, or with any non-finite diff (a close in the
-    window that was NaN, infinite, non-positive or subnormal -- replaced by
-    NaN before this runs, so its ratio is NaN too)."""
+def _lag_diff(windows, d):
+    """(diff, nonzero, bad) at lag `d` for every window row: `diff = log(x[t+d]
+    / x[t])` over the window's `width - d` pairs; `nonzero` marks the diffs
+    that survive the library's "drop exact-zero diffs" rule; `bad` marks a
+    non-finite diff (a close in the window that was NaN, infinite,
+    non-positive or subnormal -- replaced by NaN before this runs, so its
+    ratio is NaN too). Computed once per lag and shared by every moment
+    order `_mean_q` is asked for, since `diff` itself does not depend on q."""
     # x_(t+d) - x_t for x = log(close), spelled as ONE logarithm of a price
     # RATIO: a x2^k rescale of the whole series then cancels EXACTLY, where a
     # difference of two separately-taken logarithms cancels only to
@@ -59,12 +58,30 @@ def _c_q(windows, d, q):
         diff = np.log(windows[:, d:] / windows[:, :-d])
     bad = ~np.isfinite(diff)
     nonzero = (diff != 0) & ~bad
+    return diff, nonzero, bad
+
+
+def _mean_q(diff, nonzero, bad, q):
+    """c_q(d) for every window row: mean(|diff|^q) over the surviving
+    (non-zero, finite) diffs of one lag's `_lag_diff` output. NaN on a row
+    with no surviving diff, or with any non-finite one."""
     count = nonzero.sum(axis=1)
     summed = np.where(nonzero, np.abs(diff) ** q, 0.0).sum(axis=1)
     with np.errstate(invalid="ignore", divide="ignore"):
         mean_q = summed / count
     valid = (count > 0) & ~bad.any(axis=1) & np.isfinite(mean_q)
     return np.where(valid, mean_q, np.nan)
+
+
+def _c_q(windows, d, q):
+    """c_q(d) for every window row, at lag `d` and moment order `q`. A thin
+    wrapper over `_lag_diff` + `_mean_q` for a single (d, q) cell -- used
+    directly by the Gate A hand fixture in tests/test_mfhurst_dh_100.py.
+    `mfhurst_dh_100` below calls `_lag_diff` once per lag and `_mean_q` twice
+    (once per q) rather than this wrapper, so the log/ratio is computed once
+    per lag, not once per (lag, q) cell."""
+    diff, nonzero, bad = _lag_diff(windows, d)
+    return _mean_q(diff, nonzero, bad, q)
 
 
 def mfhurst_dh_100(close, length=None, offset=None, **kwargs):
@@ -92,8 +109,9 @@ def mfhurst_dh_100(close, length=None, offset=None, **kwargs):
         log_c_low = np.empty((rows, len(LAGS)))
         log_c_high = np.empty((rows, len(LAGS)))
         for j, d in enumerate(LAGS):
-            c_low = _c_q(windows, d, Q_LOW)
-            c_high = _c_q(windows, d, Q_HIGH)
+            diff, nonzero, bad = _lag_diff(windows, d)
+            c_low = _mean_q(diff, nonzero, bad, Q_LOW)
+            c_high = _mean_q(diff, nonzero, bad, Q_HIGH)
             with np.errstate(invalid="ignore", divide="ignore"):
                 log_c_low[:, j] = np.log(c_low)
                 log_c_high[:, j] = np.log(c_high)
@@ -146,8 +164,15 @@ scale differently from small ones (q = 1) -- the signature of
 multifractality. `LEAN_HURST_100_20` in this package is the q = 2 level of
 the same family (a single Hurst exponent, different lag grid and fit); this
 column is a DIFFERENCE of moment orders of a related but distinct family,
-so the q = 2 level cancels out of it by construction and the two columns
-are not redundant with each other.
+so the q = 2 level cancels out of it by construction. That construction
+argument says nothing about empirical redundancy on its own, so it is
+checked: Spearman rho against `LEAN_HURST_100_20` on three synthetic
+1,500-bar frames (docs/MfhurstDh100Measured.md) is 0.2897 (iid normal),
+-0.2933 (student-t(3)) and -0.2842 (AR(1) latent-vol) -- all well under the
+0.90 Gate E STRUCK band and even opposite in sign between frames, so the
+two columns are not redundant on the frames measured here. That is three
+synthetic frames, not Gate E's real-data sweep, which is the authoritative
+check.
 
 ⚠ **The LEVEL is biased positive on a 100-bar window, and 0 is not its
 median.** Measured on 200 independent 250-bar iid-normal-return paths

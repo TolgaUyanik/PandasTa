@@ -36,7 +36,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from pandas_ta.statistics.mfhurst_dh_100 import LAGS, Q_HIGH, Q_LOW, _c_q, mfhurst_dh_100
+from pandas_ta.statistics.mfhurst_dh_100 import (LAGS, MIN_LENGTH, Q_HIGH, Q_LOW, _c_q,
+                                                   mfhurst_dh_100)
 
 N = 600
 
@@ -117,6 +118,29 @@ def test_too_small_length_falls_back_to_default():
     out = mfhurst_dh_100(close, length=5)       # below MIN_LENGTH = max(LAGS) = 17
     default = mfhurst_dh_100(close)
     assert _same(out, default)
+
+
+def test_min_length_boundary_is_honored_not_defaulted():
+    """`length == MIN_LENGTH` (17, the largest lag's one-pair floor) must be
+    honored through the public entry point, not silently fall back to the
+    length=100 default -- a boundary bug (off-by-one in the MIN_LENGTH
+    comparison, or in the length-to-width slicing) would otherwise slip
+    past `test_too_small_length_falls_back_to_default`, which only exercises
+    a length well BELOW the floor."""
+    close = _close(60)   # too short for the length=100 default (needs 101 closes)
+    out = mfhurst_dh_100(close, length=MIN_LENGTH)
+    default = mfhurst_dh_100(close)
+    assert np.isfinite(out.iloc[MIN_LENGTH])  # first valid bar at MIN_LENGTH (18 closes), not 100
+    assert default is None                    # the default needs 101 closes this frame doesn't have
+
+
+def test_offset():
+    close = _close(300)
+    base = mfhurst_dh_100(close)
+    fwd = mfhurst_dh_100(close, offset=2)
+    back = mfhurst_dh_100(close, offset=-2)
+    assert _same(fwd, base.shift(2))
+    assert _same(back, base.shift(-2))
 
 
 # --- Gate A: correctness, by hand -------------------------------------------------

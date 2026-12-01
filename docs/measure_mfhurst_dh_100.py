@@ -17,6 +17,7 @@ from scipy.stats import spearmanr
 
 sys.path.insert(0, os.getcwd())
 from pandas_ta.statistics.arch_lm import arch_lm
+from pandas_ta.statistics.lean_hurst_100 import lean_hurst_100
 from pandas_ta.statistics.mfhurst_dh_100 import mfhurst_dh_100
 from pandas_ta.statistics.ts_kurt_60 import ts_kurt_60
 
@@ -99,16 +100,20 @@ def heavy_tail_and_vol_clustering():
 
 
 def rho_vs_companions():
-    print("\n== rho against TS_KURT_60 and ARCHLM_100 (issue's ask; synthetic, NOT Gate E) ==")
+    print("\n== rho against TS_KURT_60, ARCHLM_100 and LEAN_HURST_100_20 "
+          "(synthetic, NOT Gate E) ==")
     for label, maker in (("iid normal", _gbm), ("student-t(3)", _student_t), ("AR(1) latent-vol", _ar1_vol)):
         close = maker(1500, 42)
         mf = mfhurst_dh_100(close)
         kurt = ts_kurt_60(close)
         alm = arch_lm(close)
-        df = pd.DataFrame({"mf": mf, "kurt": kurt, "alm": alm}).dropna()
+        lh = lean_hurst_100(close)
+        df = pd.DataFrame({"mf": mf, "kurt": kurt, "alm": alm, "lh": lh}).dropna()
         rk = spearmanr(df["mf"], df["kurt"]).statistic
         ra = spearmanr(df["mf"], df["alm"]).statistic
-        print(f"{label}: n={len(df)}, rho vs TS_KURT_60 = {rk:.4f}, rho vs ARCHLM_100 = {ra:.4f}")
+        rl = spearmanr(df["mf"], df["lh"]).statistic
+        print(f"{label}: n={len(df)}, rho vs TS_KURT_60 = {rk:.4f}, rho vs ARCHLM_100 = {ra:.4f}, "
+              f"rho vs LEAN_HURST_100_20 = {rl:.4f}")
 
 
 def cost():
