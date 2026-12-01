@@ -287,6 +287,7 @@ Category = {
         "stl_seasonal_strength",
         "stl_spikiness",
         "stl_trend_strength",
+        "svdent_60",
         "tf_autocorr_1e_60",
         "tf_centroid_20",
         "tf_dfa_100",
