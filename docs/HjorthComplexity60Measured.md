@@ -2,10 +2,8 @@
 
 Issue #454 (HJORTHCX-60), ported 2026-12-02 on branch `issue-454-hjorthcx-60`.
 Column: **`HJORTHCX_60`**, `pandas_ta/statistics/hjorthcx_60.py`.
-**Status: Gates A–D measured, this receipt kept as the record either way
-(CLAUDE.md, "A measured revert is a success"). Gate E: pending, run by
-issue-solver after this session — the ledger row is recorded by the receipt
-session once that run lands.**
+**Status: Gates A–E measured, SHIP. This receipt is the record
+(CLAUDE.md, "A measured revert is a success" — not needed here).**
 
 Every Gate A–D number in this file is printed by
 `python docs/measure_hjorthcx_60.py` (pandas 2.3.3 / numpy 1.26.4, Python
@@ -205,13 +203,17 @@ passes (`v0`, `v1`, `v2`) and no allocation that grows with `length`.
 
 ## Gate E
 
-**Pending, run by issue-solver after this session.** The ledger row
-(`docs/gate_e_ledger.py record <run dir> --measured YYYY-MM-DD`) and this
-section's SHIP/DISCLOSE/STRUCK verdict are filled in by the receipt session
-once that run lands. Until then,
-`tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one`
-fails for `hjorthcx_60` — expected, per the issue's "Gates owed" and this
-repo's "owed, not failed" CI rule (CLAUDE.md).
+Measured 2026-12-02, launcher run `is454-hjorthcx_60-7316713a` (89 frames,
+398,849 pooled bars, 687 comparators = 329 `compute_all` + 358 `ml_features`
+manifest).
+
+| column | max\|rho\| | against | n | per-frame max median\|rho\| | verdict |
+|---|---|---|---|---|---|
+| `HJORTHCX_60` | 0.2680 | `mad_pct` | 393,509 | 0.2728 | **SHIP** |
+
+0.2680 < 0.76 (the SHIP line) by a wide margin — no comparator is close to a
+disclosure band, let alone struck. Ledger row recorded with
+`python docs/gate_e_ledger.py record <run dir> --measured 2026-12-02`.
 
 ## Gate F
 
