@@ -426,6 +426,7 @@ Category = {
         "rd_std_ratio_20_60",
         "rogers_satchell",
         "roll_spread",
+        "rrove",
         "rvi",
         "shockvr",
         "sk_fcb_width",
