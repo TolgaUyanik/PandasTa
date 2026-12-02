@@ -17,6 +17,7 @@ from .c22_periodicity import c22_periodicity
 from .c22_stretch_decreasing import c22_stretch_decreasing
 from .c22_trev import c22_trev
 from .c22_whiten_timescale import c22_whiten_timescale
+from .corrdim_100 import corrdim_100
 from .diff1_pacf5 import diff1_pacf5
 from .diff2_acf1 import diff2_acf1
 from .entlz import entlz
@@ -37,9 +38,11 @@ from .level_shift_idx import level_shift_idx
 from .level_shift_size import level_shift_size
 from .lot_zeroret_60 import lot_zeroret_60
 from .lumpiness import lumpiness
+from .lyapr_100 import lyapr_100
 from .mad import mad
 from .median import median
 from .median_ad_hl2 import median_ad_hl2
+from .mfhurst_dh_100 import mfhurst_dh_100
 from .nm_mmi_250 import nm_mmi_250
 from .osap_retskew_21 import osap_retskew_21
 from .quantile import quantile
@@ -55,6 +58,7 @@ from .stdev import stdev
 from .stl_seasonal_strength import stl_seasonal_strength
 from .stl_spikiness import stl_spikiness
 from .stl_trend_strength import stl_trend_strength
+from .svdent_60 import svdent_60
 from .tf_autocorr_1e_60 import tf_autocorr_1e_60
 from .tf_centroid_20 import tf_centroid_20
 from .tf_dfa_100 import tf_dfa_100
