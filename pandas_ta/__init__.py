@@ -242,6 +242,7 @@ Category = {
         "c22_stretch_decreasing",
         "c22_trev",
         "c22_whiten_timescale",
+        "corrdim_100",
         "covariance",
         "cusum",
         "diff1_pacf5",
