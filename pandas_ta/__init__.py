@@ -260,6 +260,7 @@ Category = {
         "g191_190",
         "halflife",
         "hjorthcx_60",
+        "hjorthmob_60",
         "hlz_100",
         "ie_asym",
         "kpss",
