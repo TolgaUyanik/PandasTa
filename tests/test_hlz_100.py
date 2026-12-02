@@ -95,7 +95,7 @@ def _geometric_path(lam, n=WH, level=100.0, deviation0=1.0):
 @pytest.mark.parametrize("lam,expected_lb", [
     (-0.1, 7),     # HL = -ln2/-0.1 = 6.9315 -> round half up 7
     (-0.001, WH),  # HL = 693.15 -> clipped to Wh = 100
-    (-0.99, LMIN), # HL = 0.6995 -> round 1 -> clipped to Lmin = 5
+    (-0.99, LMIN), # HL = 0.7001 -> round 1 -> clipped to Lmin = 5
 ])
 def test_hand_built_geometric_path_matches_the_rounding_and_clipping(lam, expected_lb):
     """A fixture straight from the issue's own definition -- the weakest of

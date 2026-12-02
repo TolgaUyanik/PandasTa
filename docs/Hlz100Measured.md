@@ -10,35 +10,12 @@ worktree on 2026-12-02. Nothing here is estimated.
 
 ## Review rounds 2 and 3 (this session)
 
-Numbering note: "Round 2"/"Round 3" below count the port's own submission as round 1, so they match
-`docs/reviews/auto-2026-12-02-hlz-100/01-review-round1.md` (review round 1, labeled "Round 2" here)
-and `02-review-round2.md` (review round 2, labeled "Round 3" here) one-for-one, offset by one from
-that directory's own file-numbering convention.
-
-**Round 2** (Fletcher) found that `_lookback`'s rolling cov/var reused the exact unguarded pattern
-this package's own `halflife` module (issue #4) was found to have a real, measured defect in (commit
-`9ab5b45`): a rolling variance can leave a non-zero rounding residue in a flat window that follows a
-move on some pandas versions (CRITICAL), and an unblocked online rolling sum carries the rounding of
-every value that has left the window, drifting after a large mid-series price move (MAJOR). Both are
-fixed the same way `halflife` fixed them, reimplemented independently (not imported, since
-`hlz_100`'s NaN rule -- `lam >= 0` -- differs from `halflife`'s, `-1 < lam < 0`): `_lookback` now
-tests flatness exactly (`rolling max == min` of `y_(s-1)`, not `var > 0`) and computes its rolling
-sums in independent blocks of `4 * (Wh - 1)` bars. The same carried-rounding hazard turned out to
-affect the SMA/STD half too (`_window_stats`, new), not just the regression; it is now similarly
-blocked, in chunks of `4 * Lb` bars. A round-2-flagged MINOR (an unreproducible "~1e-5" number in
-round 1's receipt) was resolved by measuring it -- with a fixture round 3 then found broken.
-
-**Round 3** (Fletcher) found that the hostile-collapse fixture used to validate the round-2 fix
-(`n1=n2=150`, 300 bars total) was shorter than the block sizes it was meant to exercise (`4 * (Wh -
-1)` = 396, `4 * Wh` = 400 at `length = Wh`): `range(0, n, block)` degenerates to a single,
-effectively unblocked pass whenever `n <= block`, so the measured "12% clear-of-collapse error" at
-an x1e5 magnitude was an artifact of the blocking never actually running, not a property of the fix.
-Re-measured below with `n1=n2=1200` (several block-widths on each side): the error several
-block-widths past the collapse falls to **1.97e-13**, matching `halflife`'s own disclosed figure
-(7.8e-14) for the identical hazard and magnitude; a bar clear of the collapse but close enough that
-its own block may still span it is bounded to **0.67%**, the same shape as `halflife`'s own "2.1e-5
-inside its block, 3.0e-14 after" for a single bad tick. The fix is genuine; round 2's fixture was not
-long enough to show it.
+Review history (what each round found, what was fixed) lives in
+`docs/reviews/auto-2026-12-02-hlz-100/*`. The one load-bearing fact: the hostile-collapse fixture
+below was lengthened from `n1=n2=150` to `n1=n2=1200` because the shorter fixture never exercised
+the blocking fix (`range(0, n, block)` degenerates to a single unblocked pass whenever `n <= block`,
+and 300 bars was shorter than the `4 * (Wh - 1)` = 396 / `4 * Wh` = 400 block sizes) -- so figures
+measured against the 300-bar fixture are void; the table below is the 1200-bar re-measurement.
 
 ## Gate A -- correctness
 
@@ -122,7 +99,8 @@ here it ranges from under 1% on a driftless random walk to 100% on a strongly tr
 series. `tests/test_hlz_100.py::test_column_is_not_constant` confirms more than one distinct value on
 the 600-bar driftless probe; `test_nan_until_100_closes` confirms NaN for every one of the first 99
 bars regardless of input; `test_flat_after_history_is_nan` confirms NaN when the trailing 100-close
-regression window is exactly flat even after earlier, now-departed history moved.
+regression window is exactly flat even after earlier, now-departed history moved. Real-data NaN
+share (9.87%, 89 BIST frames) is in Gate E below, from the launcher's run, not this synthetic table.
 
 ## Gate D -- scale-free
 
@@ -144,8 +122,11 @@ results above confirm it in floating point.
 ## Gate E -- attribution
 
 Run by issue-solver, recorded 2026-12-02 (`docs/gate_e_ledger.py record`, run dir
-`is453-hlz_100-7608dd56`). 89 frames, 687 comparators, 359,467 pooled bars (meta.json: `n_frames=89`,
-`n_compute_all=329`, `n_manifest=358`).
+`is453-hlz_100-7608dd56`). 89 frames, 687 comparators, 398,849 pooled bars (meta.json: `n_frames=89`,
+`pooled_bars=398849`, `n_compute_all=329`, `n_manifest=358`); `HLZ_100` is non-NaN on 359,467 of them
+(90.13%), 359,349 non-zero (`overlap_max.csv` `non_nan`/`non_zero`) -- a 9.87% real-data NaN share,
+the trending-name `lam >= 0` case the issue anticipates (Gate C above measures the same effect on
+synthetic frames, up to 100% NaN on a strongly trending series).
 
 | column | max \|rho\| | against | n | per-frame max median \|rho\| | verdict |
 |---|---|---|---|---|---|
@@ -168,7 +149,8 @@ Commands run in this worktree (2026-12-02), each green except the expected Gate 
         tests/test_pine_coverage_csv.py tests/test_prose_counts_match_the_csvs.py
 
 Result: `tests/test_hlz_100.py` alone: 21 passed. Full required set: 1938 passed, 7 skipped, 1 failed
-(`test_every_indicator_that_needs_a_row_has_one`, the expected Gate E row, see above).
+(`test_every_indicator_that_needs_a_row_has_one`). That run predates the ledger row recorded in Gate
+E above; `docs/gate_e_ledger.csv` now carries the `hlz_100` row, so that test passes at HEAD.
 
 **CPU-variant check** (CLAUDE.md, "Tests must pass on CI's CPUs too"): this worktree's CPU reports
 `AVX512F`, `AVX512_SKX`, `AVX2`, `FMA3` present (`numpy.core._multiarray_umath.__cpu_features__`).
