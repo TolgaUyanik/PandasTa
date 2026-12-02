@@ -1596,6 +1596,14 @@ class AnalysisIndicators(BasePandasObject):
         result = dema2(close=close, length=length, offset=offset, **kwargs)
         return self._post_process(result, **kwargs)
 
+    def elder_envelope(self, length=None, window=None, coverage=None, offset=None, **kwargs):
+        high = self._get_column(kwargs.pop("high", "high"))
+        low = self._get_column(kwargs.pop("low", "low"))
+        close = self._get_column(kwargs.pop("close", "close"))
+        result = elder_envelope(high=high, low=low, close=close, length=length,
+                                 window=window, coverage=coverage, offset=offset, **kwargs)
+        return self._post_process(result, **kwargs)
+
     def ema(self, length=None, offset=None, **kwargs):
         close = self._get_column(kwargs.pop("close", "close"))
         result = ema(close=close, length=length, offset=offset, **kwargs)

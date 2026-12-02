@@ -178,6 +178,7 @@ No counts are printed here (#331: a retyped or generated total is a line every p
 | `bpress` | C | `length=None` | `BPRESS_500` SF | 499 | Licence of the source script: MPL-2.0 (its header), (c) BorisTheBlade687; this file is MPL-2.0 (see NOTICE). |
 | `dema` | C | `length=None` | `DEMA_10` PX | 9 | The Double Exponential Moving Average attempts to a smoother average with less lag than the normal Exponential Moving Average (EMA). |
 | `dema2` | C | `length=None` | `DEMA2_10` PX | 0 | TradingView `ta.dema2()` -- DEMA built on the source-seeded, per-bar-length `ema2` instead of the SMA-seeded `ema`. Finite from bar 0 where `dema`… |
+| `elder_envelope` | H/L/C | `length=None`, `window=None`, `coverage=None` | `ENVK_22_100` SF | 120 | How wide an empirically calibrated EMA envelope is, as a fraction of price (`ENVK`). Not a fixed multiple: it is the 95th percentile of each bar's… |
 | `ema` | C | `length=None` | `EMA_10` PX | 9 | The Exponential Moving Average is more responsive moving average compared to the Simple Moving Average (SMA). The weights are determined by alpha… |
 | `ema2` | C | `length=None` | `EMA2_10` PX | 0 | TradingView `ta.ema2()` -- an EMA whose `length` may vary bar by bar and whose recursion is seeded with the source rather than with an SMA, so it… |
 | `ema_align` | C | — | `EMA_ALIGN_BULL` ORD<br>`EMA_ALIGN_BEAR` ORD | 0 | Counts how many of the EMA(9), EMA(21), EMA(50), EMA(100), EMA(200) relationships are aligned bullishly or bearishly. The result is an integer 0-4… |
@@ -620,6 +621,7 @@ Indicators whose every column is `SF`, `BIN`, or `ORD` — no transformation nee
 - `willr`
 - `wpo`
 - `bpress`
+- `elder_envelope`
 - `ema_align`
 - `frama`
 - `ichimoku_ml`
