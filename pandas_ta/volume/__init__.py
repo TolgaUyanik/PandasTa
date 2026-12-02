@@ -13,6 +13,7 @@ from .cmf import cmf
 from .demand import demand
 from .efi import efi
 from .eom import eom
+from .fispike import fispike
 from .fve import fve
 from .fn_baspn_net import fn_baspn_net
 from .g191_040 import g191_040

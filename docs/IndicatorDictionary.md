@@ -478,6 +478,7 @@ No counts are printed here (#331: a retyped or generated total is a line every p
 | `demand` | H/L/C/V | `length=None`, `vol_length=None` | `DEMAND_10_10` SF | 10 | Sibbet's Demand Index, in Aspray's "Demand Oscillator" form as cited by Kaufman (2013), ch. 12 "Volume, Open Interest, and Breadth". Splits each… |
 | `efi` | C/V | `length=None`, `drift=None`, `mamode=None` | `EFI_13` PX | 12 | Elder's Force Index measures the power behind a price movement using price and volume as well as potential reversals and price corrections. |
 | `eom` | H/L/C/V | `length=None`, `divisor=None`, `drift=None` | `EOM_14_100000000` PX2 | 14 | Ease of Movement is a volume based oscillator that is designed to measure the relationship between price and volume flucuating across a zero line. |
+| `fispike` | C/V | `ema_length=None`, `window=None` | `FISPIKE_2_44` SF | 45 | Elder's Force Index, `FI = (close - close[1]) * volume`, 2-bar EMA'd, read in units of its own typical same-direction height over the last 44 bars.… |
 | `fn_baspn_net` | H/L/C/V | `slow=None`, `fast=None` | `FN_BASPN_NET_40_20` SF | 39 | Each leg is a volume-weighted price-pressure ratio: `(C-L)/EMA40(C-L)` ("buy pressure", how today's close-to-low range compares to its own 40-bar… |
 | `fve` | H/L/C/V | `length=None`, `cutoff=None` | `FVE_22` SF | 22 | Markos Katsanos (TASC, April 2003), per issue #260, with the owner's fixed cutoff. Net volume of the bars whose money flow moved more than `cutoff`… |
 | `g191_040` | C/V | `length=None` | `G191_040_26` SF | 26 | Guotai Junan's (2017, "GTJA191") alpha `#40`, per issue #77. Splits each bar's volume into an up-bucket (close above the prior close) and a… |
@@ -809,6 +810,7 @@ Indicators whose every column is `SF`, `BIN`, or `ORD` — no transformation nee
 - `bw_mfi`
 - `cmf`
 - `demand`
+- `fispike`
 - `fn_baspn_net`
 - `fve`
 - `g191_040`
