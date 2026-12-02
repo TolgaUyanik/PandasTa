@@ -92,3 +92,4 @@ from .cusum import cusum
 from .ffd import ffd
 from .trend_scan import trend_scan
 from .halflife import halflife
+from .hlz_100 import hlz_100

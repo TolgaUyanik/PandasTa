@@ -276,6 +276,7 @@ No counts are printed here (#331: a retyped or generated total is a line every p
 | `g191_189` | C | `mean_length=None`, `mad_length=None` | `G191_189_6_6` SF | 10 | Guotai Junan's (2017, "GTJA191") alpha `#189`, per issue #61. Builds a rolling mean of `close`, takes the per-bar absolute deviation of `close` from… |
 | `g191_190` | C | `length=None` | `G191_190_20` SF | 38 | Guotai Junan's (2017, "GTJA191") alpha `#190`, per issue #59. Splits a trailing 20-bar window into days whose one-bar return beat the window's own… |
 | `halflife` | C | `length=None` | `HLIFE_100` SF | 100 | How many bars a deviation from the window's mean level takes to halve, if price is mean-reverting: regress the one-bar change dP_t on the previous… |
+| `hlz_100` | C | — | `HLZ_100` SF | 99 | The z-score of price against its own moving average, where the averaging length is re-fit every bar as the rounded half-life of mean reversion. |
 | `ie_asym` | C | `length=None`, `mult=None` | `IEASYM_260_2.0` SF | 260 | The empirical form of Jiang, Wu, Zhu and Chen's distribution-based return asymmetry measure (as described in Quantpedia strategy #0664, "Return… |
 | `kpss` | C | `length=None` | `KPSS_100` SF | 99 | The Kwiatkowski-Phillips-Schmidt-Shin statistic of log price over a rolling window, under the trend-stationary null: regress log price on a constant… |
 | `kurtosis` | C | `length=None` | `KURT_30` SF | 29 | Sources: |
@@ -664,6 +665,7 @@ Indicators whose every column is `SF`, `BIN`, or `ORD` — no transformation nee
 - `g191_189`
 - `g191_190`
 - `halflife`
+- `hlz_100`
 - `ie_asym`
 - `kpss`
 - `kurtosis`
