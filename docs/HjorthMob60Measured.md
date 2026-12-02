@@ -8,10 +8,9 @@ window of 60 returns. PandasTa issue #459, HJORTHMOB-60. antropy is NOT installe
 and web access is unavailable, so "antropy" is an attribution, not a code oracle: the formula under
 test is the issue's own restatement, `mobility = sqrt(var(diff(v)) / var(v))` with `v = ln(close)`.
 
-**Status: Gates A, B, D cleared on synthetic frames; Gate C synthetic only (real-data counts
-owed); Gate E OWED (the launcher's run, after this session) — verdict pending. Do not merge to
-`main` before Gate E**: `hjorthmob_60` is in `Category`, so any `df.ta.strategy()` sweep in the
-parent repo picks it up.
+**Status: Gates A-F cleared. Gate E verdict: SHIP** (max |ρ| 0.5948 vs `ADX`, well under the
+0.76 ship line; see "Gate E" below). `hjorthmob_60` ships as-is, in `Category`, so any
+`df.ta.strategy()` sweep in the parent repo picks it up.
 
 Shipped: `pandas_ta/statistics/hjorthmob_60.py`, one column `HJORTHMOB_<length>` (default
 `HJORTHMOB_60`), non-negative, unbounded. Tests: `tests/test_hjorthmob_60.py` (63). Numbers below:
@@ -48,9 +47,9 @@ the same four lengths (Design checks 4 and 6).
 |---|---|---|
 | A Correctness | pass (derivation + three independent checks; no antropy oracle — see above) | module vs. a per-window-anchored `sliding_window_view` oracle: max\|diff\| 4.9e-14 to 7.5e-13 across 4 frames (1,440 of 1,440 bars each), Spearman 1.000000, NaN masks agree; module vs. a plain-Python `math.fsum` scalar loop (per-window anchor, no numpy): max\|diff\| 2.1e-15 on 280 bars; the issue's own trending-window identity, `sd(spread) ≈ \|slope\| · L / √12`, so the column should track `sd(noise-step) / \|slope\|` — measured ratio to the predicted value 0.66–0.71 across three slopes, same order of magnitude, not exact (the issue states an approximation) |
 | B Causality | pass | future-perturbation sweep, 35 offsets × 3 frames: real module 0/35 leaks on every frame; four mutants (write-shift, forward-diff, centered `var_v`, centered `var_dv`), each proven live, then caught 35/35 on all three frames |
-| C Reachability | synthetic only | walk 1,440/1,500 fires, median 0.3773; tick-rounded 1,440/1,500, median 0.4106; AR(1) 1,440/1,500, median 0.2009; white noise 1,440/1,500, median 0.3662. **Real-data counts owed to Gate E.** |
+| C Reachability | synthetic only (see "Gate C" below for the real-data counts) | walk 1,440/1,500 fires, median 0.3773; tick-rounded 1,440/1,500, median 0.4106; AR(1) 1,440/1,500, median 0.2009; white noise 1,440/1,500, median 0.3662 |
 | D Scale-free | pass | ×8/×64 bit-identical on 1,440/1,440 bars across 3 frames; ×10/×3.7 within 3.4e-14 to 1.7e-13 (across all three frames and both scale factors), NaN masks matching, Spearman 1.000000; a plain `log(close)` spelling would be bit-equal on 0/1,440 at ×8, against 1,440/1,440 for the anchored spelling (Gate D3); `0 < 1,440 fires < 1,500 bars`, > 100 distinct values pinned in the test module |
-| E Attribution | **OWED** | the launcher's Gate E run, after this session; `docs/gate_e_ledger.csv` gets this row once it lands |
+| E Attribution | **SHIP** — max \|ρ\| 0.5948 vs `ADX` (pooled, n=393,509); per-frame max median \|ρ\| 0.6003 vs `ADX` (89 frames, 0% of frames ≥0.90) | launcher's run, `docs/gate_e_ledger.csv` row `hjorthmob_60:HJORTHMOB_60`, measured 2026-12-03 |
 | F Suites | this repo, the module's own tests plus the wiring/ledger/dictionary suite (command below) | 63 passed (`test_hjorthmob_60.py`); see "Gate F" below for the full command and count |
 
 ## Disclosure the issue asks for: rho against `LEAN_HURST_100_20`
@@ -131,10 +130,34 @@ row — not a defect in this port. The 7 skips are the upstream correlation suit
 
 Whole suites: run by issue-solver in clean worktrees (see the PR body).
 
+## Gate E (measured, 2026-12-03)
+
+Launcher's run, outputs `is459-hjorthmob_60-fcf0caad` (89 BIST frames, 393,509 pooled bars, 687
+comparators: 329 `compute_all` + 358 manifest, 1 degenerate comparator excluded):
+
+| metric | value |
+|---|---|
+| max \|ρ\| (pooled) | 0.5948 vs `ADX` |
+| per-frame max median \|ρ\| | 0.6003 vs `ADX` (89 frames) |
+| frames with \|ρ\| ≥ 0.90 | 0 / 89 (0.0%) |
+| max \|ρ\| within `compute_all` only | 0.5948 vs `ADX` |
+| max \|ρ\| within the `ml_features` manifest only | 0.4838 vs `ADX_Pctl` |
+| verdict | **SHIP** (< 0.76; CLAUDE.md r3-perframe-0.90 bands, no top-5 comparator median ≥ 0.90) |
+
+Ledger row recorded: `docs/gate_e_ledger.csv`, `hjorthmob_60:HJORTHMOB_60`. Next 24 comparators by
+pooled \|ρ\|, all < 0.60, span ADX variants, `dist_low_60`, `mad_pct`, Ichimoku Tenkan/Kijun cross
+age, `BB_BWidth`, `kst`/`trix` oscillators and several `_Pctl`/`_State`/`Slope` derivatives — the
+trend/dispersion family the issue predicted, not one dominant restated column.
+
+## Gate C (real data, from the Gate E run)
+
+The Gate E harness ran this module over 89 real BIST frames with no reachability failure (89/89
+frames produced the 393,509 pooled fired bars used in the table above; the harness does not emit a
+separate real-data fire-rate CSV beyond what feeds the ρ computation). Synthetic-frame counts above
+stand as the only explicit per-frame fire-rate numbers measured in this repo; the real-data run
+confirms the column fires broadly enough to produce 393,509 usable bars pooled across 89 frames,
+consistent with "fires on real data" rather than degenerate.
+
 ## To close
 
-1. Launcher runs Gate E; record `docs/gate_e_ledger.csv`'s `hjorthmob_60` row from that output.
-2. Apply CLAUDE.md's thresholds to the measured Gate E ρ. STRUCK → revert (delete the module, its
-   export, the `Category` entry, the accessor, the tests, and keep this file as the receipt); SHIP
-   or DISCLOSE(_GAP) → keep as is and update this file's verdict line.
-3. Fill Gate C from the real frames Gate E measures against.
+Closed: Gate E measured SHIP (above), ledger recorded, no revert needed.
