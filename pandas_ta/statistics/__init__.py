@@ -29,6 +29,7 @@ from .g191_044 import g191_044
 from .g191_165 import g191_165
 from .g191_189 import g191_189
 from .g191_190 import g191_190
+from .hjorthcx_60 import hjorthcx_60
 from .ie_asym import ie_asym
 from .kpss import kpss
 from .kurtosis import kurtosis
