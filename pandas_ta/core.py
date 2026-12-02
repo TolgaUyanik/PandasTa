@@ -3432,6 +3432,13 @@ class AnalysisIndicators(BasePandasObject):
         result = roll_spread(close=close, length=length, offset=offset, **kwargs)
         return self._post_process(result, **kwargs)
 
+    def rrove(self, length=None, power=None, offset=None, **kwargs):
+        high = self._get_column(kwargs.pop("high", "high"))
+        low = self._get_column(kwargs.pop("low", "low"))
+        close = self._get_column(kwargs.pop("close", "close"))
+        result = rrove(high=high, low=low, close=close, length=length, power=power, offset=offset, **kwargs)
+        return self._post_process(result, **kwargs)
+
     def rvi(self, length=None, scalar=None, refined=None, thirds=None, mamode=None, drift=None, offset=None, **kwargs):
         high = self._get_column(kwargs.pop("high", "high"))
         low = self._get_column(kwargs.pop("low", "low"))

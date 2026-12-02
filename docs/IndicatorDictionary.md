@@ -450,6 +450,7 @@ No counts are printed here (#331: a retyped or generated total is a line every p
 | `rd_std_ratio_20_60` | C | `length=None`, `avg_length=None` | `RD_STD_RATIO_20_60_20_60` SF | 78 | Close's rolling standard deviation, divided by a rolling average of that same stdev series -- below 1 when the recent price is quieter than its own… |
 | `rogers_satchell` | O/H/L/C | `length=None` | `RSVOL_20` SF | 19 | A range-based volatility estimator using the full OHLC bar, DRIFT-INDEPENDENT by construction (unlike Garman-Klass, it does not assume the bar's own… |
 | `roll_spread` | C | `length=None` | `ROLL_20` SF | 31 | Roll (1984)'s classic estimator: under a pure bid-ask bounce with no information in the trade, consecutive price CHANGES are negatively… |
+| `rrove` | H/L/C | `length=None`, `power=None` | `RROVE_HR_6_0.75` SF<br>`RROVE_LR_6_0.75` SF | 11 | How far today's high reaches above the low of `n` bars ago, and today's low below the high of `n` bars ago, each in ATR units scaled by `n**power`,… |
 | `rvi` | H/L/C | `length=None`, `scalar=None`, `refined=None`, `thirds=None`, `mamode=None`, `drift=None` | `RVI_14` SF | 13 | The Relative Volatility Index (RVI) was created in 1993 and revised in 1995. Instead of adding up price changes like RSI based on price direction,… |
 | `shockvr` | H/L/C | `length=None`, `lag=None` | `SHOCKVR_60_30` SF | 90 | How large today's true range is relative to a long-run average true range measured `lag` bars earlier, so a shock cannot inflate the average it is… |
 | `sk_fcb_width` | H/L/C | — | `SK_FCB_WIDTH_2` SF | 10 | The last confirmed fractal high minus the last confirmed fractal low, over close: how wide the Fractal Chaos Band stands. |
@@ -794,6 +795,7 @@ Indicators whose every column is `SF`, `BIN`, or `ORD` — no transformation nee
 - `rd_std_ratio_20_60`
 - `rogers_satchell`
 - `roll_spread`
+- `rrove`
 - `rvi`
 - `shockvr`
 - `sk_fcb_width`
