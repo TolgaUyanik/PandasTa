@@ -143,15 +143,20 @@ results above confirm it in floating point.
 
 ## Gate E -- attribution
 
-**Pending, run by issue-solver after this session.** This port's `tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one`
-fails today with:
+Run by issue-solver, recorded 2026-12-02 (`docs/gate_e_ledger.py record`, run dir
+`is453-hlz_100-7608dd56`). 89 frames, 687 comparators, 359,467 pooled bars (meta.json: `n_frames=89`,
+`n_compute_all=329`, `n_manifest=358`).
 
-    no Gate E ledger row for ['hlz_100'] (new to Category, or a grandfathered indicator whose
-    default columns grew). Run Gate E (CLAUDE.md, "Gate E harness"), then
-    `python docs/gate_e_ledger.py record <run dir> --measured YYYY-MM-DD`
+| column | max \|rho\| | against | n | per-frame max median \|rho\| | verdict |
+|---|---|---|---|---|---|
+| `HLZ_100` | **0.8540** | `cmo` | 359,467 | **0.8577** (vs `cmo`) | **DISCLOSE_GAP** |
 
-That is expected per this issue's rules, not a finding: the launcher runs the private Gate E harness
-after this session, and a later receipt session records the measured row.
+Pooled max \|rho\| 0.8540 and the top comparator's per-frame median 0.8577 both sit in
+`0.80 <= rho < 0.90` (`r3-perframe-0.90`, CLAUDE.md Gate E row): below the STRUCK line
+(pooled >= 0.90 or a top-5 comparator's per-frame median >= 0.90), so `HLZ_100` ships, with the gap
+disclosed here rather than silently shipped: it correlates with `cmo` (Chande Momentum Oscillator)
+more than the SHIP band (< 0.76) allows for an unremarked column, because both are bounded
+oscillators reading mean-reversion/momentum off a short trailing window of the same price series.
 
 ## Gate F -- suites
 
