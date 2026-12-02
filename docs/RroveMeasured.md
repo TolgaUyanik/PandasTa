@@ -8,14 +8,16 @@ ch. 17 "Adaptive Techniques", section "Adaptive Intraday Breakout System" (Kaufm
 11). Only the normalized-range formula is ported; the book's two entry thresholds belong to
 Meyers' trading rule and are not part of this column.
 
-**Status: SHIP, pending Gate E.** Gates A-D cleared on synthetic data below; Gate E and the
-whole-suite runs are owed to the launcher per this issue's rules.
+**Status: SHIP, both columns, with disclosure.** Gates A-D cleared on synthetic data below.
+Gate E ran on real data 2026-12-02 (issue-solver, run `is458-rrove-c07edc0f`): both columns
+landed `DISCLOSE_GAP` (0.80 <= |rho| < 0.90) -- ship as-is, no waiver, disclosed below.
 
 Shipped: `pandas_ta/volatility/rrove.py`, two columns `RROVE_HR_<length>_<power>` and
 `RROVE_LR_<length>_<power>` (default `_6_0.75`). Tests: `tests/test_rrove.py` (13 tests). Every
-number below is printed by `python docs/measure_rrove.py`, except the Gate E numbers (owed) and
-the suite counts under Gate F, which are the literal `pytest` summary line. Environment: pandas
-2.3.3, numpy 1.26.4, Python 3.11.2. Measured 2026-12-02.
+number below is printed by `python docs/measure_rrove.py`, except the Gate E numbers (the
+launcher's run, read from its `overlap_max.csv`/`meta.json`) and the suite counts under Gate F,
+which are the literal `pytest` summary line. Environment: pandas 2.3.3, numpy 1.26.4, Python
+3.11.2. Measured 2026-12-02.
 
 ## Formula shipped
 
@@ -46,8 +48,8 @@ whole result for that bar, matching the issue's "a NaN input inside a window giv
 | B Causality | future-perturbation over 26 cuts (bars 41..666, step 25) on a 700-bar frame: real module leaks 0 bars at every cut. A mutant that back-dates both output columns by one bar (`importlib`-read source, `exec`'d in memory) is caught -- leaks >= 1 bar -- at every cut tried |
 | C Reachability | **synthetic**: 689 of 700 finite bars (first valid bar 11, zero-based, matching the issue's "NaN until 2n=12 bars exist" at the default `length=6`), HRmax 308 distinct values in [-0.701841, 1.417947] with 84 of 689 negative, LRmax 311 distinct values in [-1.078490, 1.133050] with 190 of 689 negative -- both columns measurably take negative values, as the issue states they can. A flat 60-bar price run (TR always 0, ATR_t == 0 post-warmup) emits NaN on every post-warmup bar of both columns (0 of 49 non-NaN). **Real data**: owed to the launcher's Gate E run |
 | D Scale-free | x8, x64: max abs diff 0.0 (bit-identical), both columns. x10, x3.7: max abs diff <= 4.89e-15, both columns, far under the 1e-9 test bound. `0 < fires < n` holds (689 of 700 synthetic, both columns) |
-| E Attribution | **owed to the launcher.** `tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one` fails until the launcher's run is recorded -- expected, per this issue's rules |
-| F Suites | this repo: `python -m pytest -q tests/test_rrove.py tests/test_readme_counts.py tests/test_altport2_ports.py tests/test_wiring_accessors.py tests/test_ml_companions.py tests/test_gate_e_ledger.py tests/test_pine_coverage_csv.py tests/test_prose_counts_match_the_csvs.py` -> `1954 passed, 7 skipped, 1 failed` (the one failure is `test_every_indicator_that_needs_a_row_has_one`, the Gate E ledger gap named above -- expected). Re-run identically under `NPY_DISABLE_CPU_FEATURES='AVX512F AVX512_SKX AVX2 FMA3'` (this CPU's full subset of that list, via `python docs/measure_rrove_cpu.py`): same `1954 passed, 7 skipped, 1 failed`. Whole suites: run by issue-solver in clean worktrees (see the PR body) |
+| E Attribution | **DISCLOSE_GAP, both columns -- ships with the disclosure.** `RROVE_HR_6_0.75`: max \|rho\| **0.8170510211352736** vs `kdj_D_9_3` (compute_all), n = **397,781**, per-frame max median \|rho\| **0.8244706217745664** over 89 frames (0 of 89 frames >= 0.90). `RROVE_LR_6_0.75`: max \|rho\| **0.8390476481796093** vs `fisher_FISHERT_9_1` (compute_all), n = **397,870**, per-frame max median \|rho\| **0.844551787885765** over 89 frames (0 of 89 frames >= 0.90). 687 comparators, 89 frozen ALTPORT-1 BIST frames. Measured 2026-12-02, run `is458-rrove-c07edc0f`, recorded in `docs/gate_e_ledger.csv`. Neither column reaches STRUCK (pooled \|rho\| >= 0.90 or a top-5 per-frame median >= 0.90); no waiver needed |
+| F Suites | this repo: `python -m pytest -q tests/test_rrove.py tests/test_readme_counts.py tests/test_altport2_ports.py tests/test_wiring_accessors.py tests/test_ml_companions.py tests/test_gate_e_ledger.py tests/test_pine_coverage_csv.py tests/test_prose_counts_match_the_csvs.py` -> `1968 passed, 7 skipped` (the Gate E ledger row is now recorded, so `test_every_indicator_that_needs_a_row_has_one` passes). Re-run identically under `NPY_DISABLE_CPU_FEATURES='AVX512F AVX512_SKX AVX2 FMA3'` (this CPU's full subset of that list, via `python docs/measure_rrove_cpu.py`): same `1968 passed, 7 skipped`. Whole suites: run by issue-solver in clean worktrees (see the PR body) |
 
 ## Design decisions
 
@@ -58,9 +60,9 @@ whole result for that bar, matching the issue's "a NaN input inside a window giv
 | explicit `.mask(atr == 0)` on NHR/NLR rather than relying on 0/0 resolving to NaN on its own | `HR_t`/`LR_t` need not be 0 when `ATR_t` is 0 (the two are computed from different bar pairs), so the division can be a genuine `+/-inf`, not an inert `0/0` -- confirmed by a dedicated `length=1` test that constructs exactly that case and checks the pre-mask quotient is `inf` before asserting the module's output is `NaN` |
 | column names are the issue's stated output names literally, including `power` printed as given (`0.75`, not `0.75000` or `3/4`) | "Naming is API" (CLAUDE.md) -- a caller changing `power` gets a different column name, consistent with every other parameterized port in this fork |
 
-## Done (pending Gate E)
+## Done
 
-Shipped through Gates A-D on synthetic data, wired into all five touch points, docs
-regenerated. Gate E and the whole-suite runs are owed to the launcher; this file records this
-session's part of the receipt. A later receipt session records the launcher's Gate E verdict
-and the ledger row.
+Shipped through Gates A-F: both columns DISCLOSE_GAP on Gate E (0.80 <= max \|rho\| < 0.90, well
+short of the 0.90 STRUCK line), no waiver needed, both kept. Wired into all five touch points,
+docs regenerated, Gate E ledger row recorded (`docs/gate_e_ledger.csv`). Whole-suite runs are the
+launcher's, per this repo's CLAUDE.md.
