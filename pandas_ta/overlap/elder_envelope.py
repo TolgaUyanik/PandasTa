@@ -6,9 +6,16 @@ bars' prices) and ch. 41 ("Autoenvelope"); *Come Into My Trading Room* (Wiley 20
 ch. 6 "Channels" (same 95% rule, `EMA +/- EMA * coefficient`). Neither book gives an
 algorithm, so every step below -- the excursion definition, the percentile window, the
 seeding, the position formula -- is the issue's choice, not Elder's.
+
+`ENVPOS_22_100` (the position column) is NOT shipped: Gate E measured it STRUCK
+(pooled |rho| 0.9747 against the engine's `cmo`, per-frame median 0.9754 against
+the same comparator, 100% of 89 frames >= 0.90 -- `docs/ElderEnvelopeMeasured.md`,
+run `is456-elder_envelope-977c4c4a`, 2026-12-02). Per the issue's own fallback
+("If the position column is struck at Gate E ... ship the half-width alone"),
+only `ENVK_22_100` ships.
 """
 import numpy as np
-from pandas import DataFrame, Series
+from pandas import Series
 
 from pandas_ta.overlap.ema import ema
 from pandas_ta.utils import get_offset, verify_series
@@ -53,49 +60,39 @@ def elder_envelope(high, low, close, length=None, window=None, coverage=None, of
     # only dev_(t-window+1..t) is read.
     envk = dev.rolling(window).quantile(coverage, interpolation="linear")
 
-    # ENVPOS_t: scale-free position of close inside the band. NaN when ENVK_t is
-    # exactly 0 (a flat band); ENVK itself keeps the value 0 in that case.
-    with np.errstate(divide="ignore", invalid="ignore"):
-        envpos = Series((close.to_numpy() - e.to_numpy()) / (e.to_numpy() * envk.to_numpy()),
-                         index=close.index)
-    envpos[envk == 0] = np.nan
-
     # Offset
     if offset != 0:
-        envpos = envpos.shift(offset)
         envk = envk.shift(offset)
 
     # Handle fills
     if "fillna" in kwargs:
-        envpos.fillna(kwargs["fillna"], inplace=True)
         envk.fillna(kwargs["fillna"], inplace=True)
     if "fill_method" in kwargs:
-        envpos.fillna(method=kwargs["fill_method"], inplace=True)
         envk.fillna(method=kwargs["fill_method"], inplace=True)
 
-    # Name and Categorize it. Column names encode only length and window, matching
-    # the issue's stated output names (`ENVPOS_22_100`, `ENVK_22_100`): `coverage`
-    # is not part of the name, so two calls differing only in `coverage` collide
-    # under the same column names -- the issue's naming, not an oversight.
-    _props = f"_{length}_{window}"
-    envpos.name = f"ENVPOS{_props}"
-    envk.name = f"ENVK{_props}"
+    # Name and Categorize it. Column name encodes only length and window, matching
+    # the issue's stated output name (`ENVK_22_100`): `coverage` is not part of the
+    # name, so two calls differing only in `coverage` collide under the same column
+    # name -- the issue's naming, not an oversight.
+    envk.name = f"ENVK_{length}_{window}"
+    envk.category = "overlap"
 
-    df = DataFrame({envpos.name: envpos, envk.name: envk})
-    df.name = f"ENV{_props}"
-    df.category = "overlap"
-
-    return df
+    return envk
 
 
 elder_envelope.__doc__ = \
-"""Elder Auto-Calibrated EMA Envelope (ENV)
+"""Elder Auto-Calibrated EMA Envelope half-width (ENVK)
 
-Where the close sits inside an empirically calibrated EMA envelope (about -1 to
-1 inside the band, `ENVPOS`), and how wide that envelope is as a fraction of
-price (`ENVK`). The envelope's half-width is not a fixed multiple: it is the
-95th percentile of each bar's own high/low excursion from the EMA, over the
-trailing 100 bars -- re-calibrated every bar from recent volatility.
+How wide an empirically calibrated EMA envelope is, as a fraction of price
+(`ENVK`). Not a fixed multiple: it is the 95th percentile of each bar's own
+high/low excursion from the EMA, over the trailing 100 bars -- re-calibrated
+every bar from recent volatility.
+
+The companion position column, `ENVPOS` (where the close sits inside the
+band), does NOT ship: Gate E measured it STRUCK (pooled |rho| 0.9747 against
+the engine's `cmo`, per-frame median 0.9754 against the same comparator,
+100% of 89 frames >= 0.90). Per the issue's own fallback ("ship the
+half-width alone"), only `ENVK` ships. See `docs/ElderEnvelopeMeasured.md`.
 
 Sources: Alexander Elder, *The New Trading for a Living* (Wiley 2014) ch. 22
 "Moving Averages", section "Moving Averages and Channels" (a well-drawn
@@ -104,8 +101,8 @@ ch. 41 "Autoenvelope" describes a programmer add-on that draws such a channel,
 with no algorithm given); *Come Into My Trading Room* (Wiley 2002) ch. 6
 "Channels" (same 95% rule, `EMA +/- EMA * coefficient`). Neither book gives an
 algorithm: the excursion definition (larger of the high/low distance),
-the percentile window, the EMA seeding, and the position formula below are
-the issue's choices, not Elder's.
+the percentile window, and the EMA seeding below are the issue's choices,
+not Elder's.
 
 Calculation:
     Default Inputs:
@@ -118,8 +115,6 @@ Calculation:
     ENVK_t   = the `coverage` quantile (linear interpolation) of
                dev_(t-window+1 .. t), bar t included; NaN until `window`
                dev values exist
-    ENVPOS_t = (close_t - E_t) / (E_t * ENVK_t); NaN when ENVK_t = 0
-               (ENVK itself keeps 0 in that case)
 
 Args:
     high (pd.Series): Series of 'high's
@@ -135,7 +130,6 @@ Kwargs:
     fill_method (value, optional): Type of fill method
 
 Returns:
-    pd.DataFrame: ENVPOS_length_window, ENVK_length_window columns. Column
-    names encode only `length` and `window`, not `coverage` (the issue's
-    stated output names).
+    pd.Series: ENVK_length_window. Name encodes only `length` and `window`,
+    not `coverage` (the issue's stated output name).
 """

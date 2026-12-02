@@ -1,39 +1,41 @@
 # -*- coding: utf-8 -*-
-"""`elder_envelope` -- issue #456 (ENVK-22). Elder auto-calibrated EMA envelope:
-where the close sits inside an empirically calibrated EMA envelope (`ENVPOS`, about
--1 to 1 inside the band) and how wide that envelope is as a fraction of price
-(`ENVK`). Source: Alexander Elder, *The New Trading for a Living* (Wiley 2014)
-ch. 22 / 41; *Come Into My Trading Room* (Wiley 2002) ch. 6. Neither book gives an
-algorithm -- the formula is the issue's choice, pinned here, not Elder's. Gate E
-(private engine) and real-data Gate C are run by the launcher; everything below is
-synthetic. `docs/ElderEnvelopeMeasured.md` carries the numbers this docstring
-quotes.
+"""`elder_envelope` -- issue #456 (ENVK-22). Elder auto-calibrated EMA envelope: how wide
+an empirically calibrated EMA envelope is, as a fraction of price (`ENVK`). Source:
+Alexander Elder, *The New Trading for a Living* (Wiley 2014) ch. 22 / 41; *Come Into My
+Trading Room* (Wiley 2002) ch. 6. Neither book gives an algorithm -- the formula is the
+issue's choice, pinned here, not Elder's.
+
+The companion position column, `ENVPOS` (where the close sits inside the band), does NOT
+ship: Gate E measured it STRUCK (pooled |rho| 0.9747 against the engine's `cmo`, per-frame
+median 0.9754 against the same comparator, 100% of 89 frames >= 0.90). Per the issue's own
+fallback ("ship the half-width alone"), only `ENVK` ships; see `docs/ElderEnvelopeMeasured.md`.
+
+Gate E (private engine) and real-data Gate C are run by the launcher; everything below is
+synthetic. `docs/ElderEnvelopeMeasured.md` carries the numbers this docstring quotes.
 
 What this file pins, in order of how much it would hurt to lose:
 
-* **Gate A -- an independent, hand-derived reference.** `_ref_envelope` recomputes
-  `E`, `dev`, `ENVK`, `ENVPOS` with plain Python loops and its own linear-
-  interpolation percentile (`_percentile_linear`, the formula numpy's default
-  method uses), never calling `elder_envelope`, `pandas`'s `.rolling`, or
-  `numpy.percentile`. Matches the module to 1e-9 on a short synthetic frame with a
-  bad bar, including the NaN masks.
-* **Gate B -- causality by future-perturbation**, the CLAUDE.md pattern: perturb
-  every bar from a cut onward, demand every earlier bar bit-identical. The real
-  module leaks 0 bars at every cut tried; a mutant that back-dates both output
-  columns by one bar (`importlib`-read source, `exec`'d in memory) is caught at
-  every cut tried. Measured counts are in the test bodies below, not retyped here.
-* **ENVK = 0 is a value, not a missing one.** A flat-price run (dev always 0)
-  must emit `ENVK = 0.0` once warmed up, with `ENVPOS` NaN on exactly those bars
-  -- the one branch `dev.rolling(...).quantile` cannot get wrong by itself, since
-  it is the module's own division guard that turns a 0/0 into NaN rather than inf.
-* **The warm-up boundary is exact, both columns.** NaN until bar
-  `length + window - 2` (zero-based) -- 120 at the defaults, so the first valid
-  row is bar 121 (1-based), matching the issue's own statement.
-* **Scale-free**: bit-identical under x8/x64 (every term is a ratio to `E`,
-  which itself scales linearly with price), tolerance-equal (NaN masks matching)
-  under x10/x3.7, and `0 < fires < n` per column so a constant column cannot pass.
-* Bad input: a non-finite high/low/close bar does not poison later bars, and a
-  too-short frame returns `None`.
+* **Gate A -- an independent, hand-derived reference.** `_ref_envk` recomputes `E`, `dev`,
+  `ENVK` with plain Python loops and its own linear-interpolation percentile
+  (`_percentile_linear`, the formula numpy's default method uses), never calling
+  `elder_envelope`, `pandas`'s `.rolling`, or `numpy.percentile`. Matches the module to
+  1e-9 on a short synthetic frame with a bad bar, including the NaN mask.
+* **Gate B -- causality by future-perturbation**, the CLAUDE.md pattern: perturb every bar
+  from a cut onward, demand every earlier bar bit-identical. The real module leaks 0 bars
+  at every cut tried; a mutant that back-dates the output by one bar (`importlib`-read
+  source, `exec`'d in memory) is caught at every cut tried. Measured counts are in the test
+  bodies below, not retyped here.
+* **ENVK = 0 is a value, not a missing one.** A flat-price run (dev always 0) must emit
+  `ENVK = 0.0` once warmed up -- the one branch `dev.rolling(...).quantile` cannot get wrong
+  by itself.
+* **The warm-up boundary is exact.** NaN until bar `length + window - 2` (zero-based) -- 120
+  at the defaults, so the first valid row is bar 121 (1-based), matching the issue's own
+  statement.
+* **Scale-free**: bit-identical under x8/x64 (every term is a ratio to `E`, which itself
+  scales linearly with price), tolerance-equal (NaN masks matching) under x10/x3.7, and
+  `0 < fires < n` so a constant column cannot pass.
+* Bad input: a non-finite high/low bar does not poison later bars, and a too-short frame
+  returns `None`.
 """
 import importlib
 import inspect
@@ -77,7 +79,7 @@ def _percentile_linear(values, q):
     return s[lo] + (s[hi] - s[lo]) * frac
 
 
-def _ref_envelope(high, low, close, length=LENGTH, window=WINDOW, coverage=COVERAGE):
+def _ref_envk(high, low, close, length=LENGTH, window=WINDOW, coverage=COVERAGE):
     """Plain-Python reference: no pandas rolling, no numpy.percentile, no shared
     code with `elder_envelope`. The EMA recursion models pandas' real
     `ewm(adjust=False)` missing-value handling (measured independently with
@@ -111,7 +113,7 @@ def _ref_envelope(high, low, close, length=LENGTH, window=WINDOW, coverage=COVER
         if e[t] is None or not finite(high[t]) or not finite(low[t]):
             continue
         dev[t] = max(abs(high[t] / e[t] - 1.0), abs(low[t] / e[t] - 1.0))
-    envk, envpos = [None] * n, [None] * n
+    envk = [None] * n
     for t in range(n):
         start = t - window + 1
         if start < 0:
@@ -119,13 +121,8 @@ def _ref_envelope(high, low, close, length=LENGTH, window=WINDOW, coverage=COVER
         win = dev[start:t + 1]
         if any(v is None for v in win):
             continue
-        k = _percentile_linear(win, coverage)
-        envk[t] = k
-        if k == 0 or e[t] is None or not finite(close[t]):
-            envpos[t] = None
-        else:
-            envpos[t] = (close[t] - e[t]) / (e[t] * k)
-    return envpos, envk
+        envk[t] = _percentile_linear(win, coverage)
+    return envk
 
 
 def test_matches_an_independent_hand_derived_reference_including_a_bad_bar():
@@ -140,25 +137,19 @@ def test_matches_an_independent_hand_derived_reference_including_a_bad_bar():
     close[13] = np.nan
     high = [c + 0.6 if np.isfinite(c) else c for c in close]
     low = [c - 0.4 if np.isfinite(c) else c for c in close]
-    ref_pos, ref_k = _ref_envelope(high, low, close, length, window, 0.5)
+    ref_k = _ref_envk(high, low, close, length, window, 0.5)
 
-    out = elder_envelope(Series(high), Series(low), Series(close),
-                          length=length, window=window, coverage=0.5)
-    got_pos = out[f"ENVPOS_{length}_{window}"].to_numpy()
-    got_k = out[f"ENVK_{length}_{window}"].to_numpy()
+    got_k = elder_envelope(Series(high), Series(low), Series(close),
+                            length=length, window=window, coverage=0.5).to_numpy()
 
-    ref_pos_arr = np.array([np.nan if v is None else v for v in ref_pos])
     ref_k_arr = np.array([np.nan if v is None else v for v in ref_k])
 
-    assert (np.isnan(got_pos) == np.isnan(ref_pos_arr)).all()
     assert (np.isnan(got_k) == np.isnan(ref_k_arr)).all()
-    np.testing.assert_allclose(got_pos[~np.isnan(got_pos)], ref_pos_arr[~np.isnan(ref_pos_arr)], rtol=1e-9)
     np.testing.assert_allclose(got_k[~np.isnan(got_k)], ref_k_arr[~np.isnan(ref_k_arr)], rtol=1e-9)
     # The bad bar's window (t = 13..17) is NaN, and bars from 18 on are REAL
     # numbers, not NaN -- proving recovery, not a permanently broken E.
     assert np.isnan(got_k[13:18]).all()
     assert np.isfinite(got_k[18:]).all()
-    assert np.isfinite(got_pos[18:]).all()
 
 
 # ------------------------------------------------------------------ Gate B
@@ -174,24 +165,19 @@ def _reach(fn, frame=None, n=N):
         pert = f.copy()
         pert.iloc[cut:] = pert.iloc[cut:] * 1.37
         moved = fn(pert["high"], pert["low"], pert["close"])
-        for col in base.columns:
-            b, m = base[col], moved[col]
-            diff = ~((b == m) | (b.isna() & m.isna()))
-            if diff.any():
-                worst = max(worst, cut - int(np.argmax(diff.to_numpy())))
+        diff = ~((base == moved) | (base.isna() & moved.isna()))
+        if diff.any():
+            worst = max(worst, cut - int(np.argmax(diff.to_numpy())))
     return worst
 
 
 def _mutant():
-    """The real module with both output columns back-dated by one bar before
-    naming: a real non-causal implementation."""
+    """The real module with its output back-dated by one bar before naming:
+    a real non-causal implementation."""
     src = inspect.getsource(importlib.import_module("pandas_ta.overlap.elder_envelope"))
-    anchor = "    _props = f\"_{length}_{window}\""
+    anchor = "    envk.name = f\"ENVK_{length}_{window}\""
     assert src.count(anchor) == 1, "update the mutant: the module's write point moved"
-    src = src.replace(
-        anchor,
-        "    envpos = envpos.shift(-1)\n    envk = envk.shift(-1)\n" + anchor,
-    )
+    src = src.replace(anchor, "    envk = envk.shift(-1)\n" + anchor)
     ns = {"__name__": "elder_envelope_mutant"}
     exec(compile(src, "elder_envelope_mutant", "exec"), ns)
     return ns["elder_envelope"]
@@ -207,67 +193,36 @@ def test_no_look_ahead_and_the_mutant_is_caught():
 # ------------------------------------------------------- warm-up boundary
 
 
-def test_warmup_boundary_is_exact_both_columns():
+def test_warmup_boundary_is_exact():
     f = _frame(300)
-    out = elder_envelope(f["high"], f["low"], f["close"])
-    pos, k = out[f"ENVPOS_{LENGTH}_{WINDOW}"], out[f"ENVK_{LENGTH}_{WINDOW}"]
-    assert pos.iloc[:FIRST_VALID].isna().all()
+    k = elder_envelope(f["high"], f["low"], f["close"])
     assert k.iloc[:FIRST_VALID].isna().all()
-    assert pos.iloc[FIRST_VALID:].notna().all()
     assert k.iloc[FIRST_VALID:].notna().all()
 
 
 # ------------------------------------------------------------- envk == 0
 
 
-def test_flat_price_emits_envk_zero_and_envpos_nan():
+def test_flat_price_emits_envk_zero():
     n = 200
     flat = Series([100.0] * n)
-    out = elder_envelope(flat, flat, flat)
-    k = out[f"ENVK_{LENGTH}_{WINDOW}"]
-    pos = out[f"ENVPOS_{LENGTH}_{WINDOW}"]
+    k = elder_envelope(flat, flat, flat)
     settled = k.iloc[FIRST_VALID:]
     assert (settled == 0.0).all()
-    assert pos.iloc[FIRST_VALID:].isna().all()
 
 
-def test_envk_zero_guard_overrides_a_genuine_inf_not_an_inert_0_over_0():
-    """`test_flat_price_...` above is 0/0 (close == E there too), which numpy
-    already resolves to NaN with no help from `envpos[envk == 0] = nan`. Here
-    `high == low == E` exactly (dev == 0 -> ENVK == 0) while `close` keeps
-    doing its own random walk, so it is (checked, not assumed) never equal
-    to `E`: the pre-guard quotient is a genuine `+/-inf`, and the guard must
-    still turn it into NaN."""
-    n = 200
-    rng = np.random.default_rng(7)
-    close = Series(100.0 + np.cumsum(rng.normal(0.0, 1.5, n)))
-    e = ema(close, length=LENGTH)
-    high = low = e  # dev == 0 identically, bit-exact, wherever E is defined
-    out = elder_envelope(high, low, close)
-    k = out[f"ENVK_{LENGTH}_{WINDOW}"]
-    pos = out[f"ENVPOS_{LENGTH}_{WINDOW}"]
-    settled = slice(FIRST_VALID, None)
-    assert (k.iloc[settled] == 0.0).all()
-    assert (close.iloc[settled] != e.iloc[settled]).all(), "fixture coincidentally has close == E"
-    with np.errstate(divide="ignore", invalid="ignore"):
-        pre_guard = (close - e) / (e * k)
-    assert np.isinf(pre_guard.iloc[settled]).all(), "fixture does not exercise a genuine inf"
-    assert pos.iloc[settled].isna().all()
-
-
-def test_offset_shifts_both_columns():
+def test_offset_shifts_the_output():
     f = _frame(300)
     base = elder_envelope(f["high"], f["low"], f["close"])
     shifted = elder_envelope(f["high"], f["low"], f["close"], offset=2)
-    for col in base.columns:
-        pd.testing.assert_series_equal(shifted[col], base[col].shift(2), check_names=False)
+    pd.testing.assert_series_equal(shifted, base.shift(2), check_names=False)
 
 
 def test_fillna_fills_the_warmup_nans():
     f = _frame(300)
-    out = elder_envelope(f["high"], f["low"], f["close"], fillna=0)
-    assert not out.iloc[:FIRST_VALID].isna().any().any()
-    assert (out.iloc[:FIRST_VALID] == 0).all().all()
+    k = elder_envelope(f["high"], f["low"], f["close"], fillna=0)
+    assert not k.iloc[:FIRST_VALID].isna().any()
+    assert (k.iloc[:FIRST_VALID] == 0).all()
 
 
 # ------------------------------------------------------------ Gate D scale
@@ -278,41 +233,40 @@ def test_scale_free():
     base = elder_envelope(f["high"], f["low"], f["close"])
     for factor in (8.0, 64.0):
         out = elder_envelope(f["high"] * factor, f["low"] * factor, f["close"] * factor)
-        for col in base.columns:
-            assert out[col].isna().equals(base[col].isna()), (factor, col)
-            b, o = base[col].dropna().to_numpy(), out[col].dropna().to_numpy()
-            assert np.array_equal(b, o), (factor, col)
+        assert out.isna().equals(base.isna()), factor
+        b, o = base.dropna().to_numpy(), out.dropna().to_numpy()
+        assert np.array_equal(b, o), factor
     for factor in (10.0, 3.7):
         out = elder_envelope(f["high"] * factor, f["low"] * factor, f["close"] * factor)
-        for col in base.columns:
-            assert out[col].isna().equals(base[col].isna()), (factor, col)
-            b, o = base[col].dropna().to_numpy(), out[col].dropna().to_numpy()
-            np.testing.assert_allclose(o, b, rtol=1e-9, atol=0)
+        assert out.isna().equals(base.isna()), factor
+        b, o = base.dropna().to_numpy(), out.dropna().to_numpy()
+        np.testing.assert_allclose(o, b, rtol=1e-9, atol=0)
 
 
 def test_produces_values_and_is_not_constant():
     f = _frame(300)
-    out = elder_envelope(f["high"], f["low"], f["close"])
-    for col in out.columns:
-        series = out[col].dropna()
-        assert 0 < len(series) < len(out)
-        assert series.nunique() > 1
+    k = elder_envelope(f["high"], f["low"], f["close"]).dropna()
+    assert 0 < len(k) < 300
+    assert k.nunique() > 1
 
 
 # ------------------------------------------------------------- bad input
 
 
-def test_a_bad_bar_does_not_poison_later_bars():
-    """A NaN close leaves `E` carried forward (pandas `ewm`'s own missing-value
-    behaviour, inherited from `pandas_ta.overlap.ema`), so only ENVPOS -- which
-    reads close_t directly -- goes NaN on that bar; ENVK does not depend on
-    close_t and is unaffected. Measured, not assumed: see docs/ElderEnvelopeMeasured.md."""
+def test_a_bad_close_does_not_poison_envk_at_all():
+    """`ENVK` does not read `close_t` directly -- only `high_t`/`low_t`
+    against `E_t`. A NaN close holds the previous `E` (pandas `ewm`'s own
+    missing-value behaviour, inherited from `pandas_ta.overlap.ema`) rather
+    than propagating NaN, and `high_150`/`low_150` are still finite, so
+    `dev_150` -- hence every `ENVK` window containing it -- is unaffected:
+    unlike the deleted `ENVPOS` (which read `close_t` directly and went NaN
+    on exactly that bar), `ENVK` here has no NaN at all. Measured, not
+    assumed: see docs/ElderEnvelopeMeasured.md."""
     f = _frame(300)
     bad = f.copy()
     bad.loc[150, "close"] = np.nan
-    out = elder_envelope(bad["high"], bad["low"], bad["close"])
-    assert np.isnan(out.loc[150, f"ENVPOS_{LENGTH}_{WINDOW}"])
-    assert np.isfinite(out.iloc[151:].to_numpy()).all()
+    k = elder_envelope(bad["high"], bad["low"], bad["close"])
+    assert np.isfinite(k.iloc[FIRST_VALID:].to_numpy()).all()
 
 
 def test_too_short_frame_returns_none():
@@ -331,16 +285,15 @@ def test_bad_coverage_raises():
 # ------------------------------------------------------------------ wiring
 
 
-def test_column_names_and_wiring():
+def test_column_name_and_wiring():
     from .context import pandas_ta as ta
 
     assert "elder_envelope" in ta.Category["overlap"]
     f = _frame(300)
     out = ta.elder_envelope(f["high"], f["low"], f["close"])
-    assert list(out.columns) == [f"ENVPOS_{LENGTH}_{WINDOW}", f"ENVK_{LENGTH}_{WINDOW}"]
-    assert out.name == f"ENV_{LENGTH}_{WINDOW}"
+    assert out.name == f"ENVK_{LENGTH}_{WINDOW}"
     assert out.category == "overlap"
 
     df = DataFrame({"high": f["high"], "low": f["low"], "close": f["close"]})
     via_accessor = df.ta.elder_envelope()
-    pd.testing.assert_frame_equal(via_accessor, out)
+    pd.testing.assert_series_equal(via_accessor, out)

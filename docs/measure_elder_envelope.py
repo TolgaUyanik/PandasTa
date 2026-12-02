@@ -3,6 +3,9 @@
 "Gates" and "Synthetic reachability" sections is printed by this script, run
 as `python docs/measure_elder_envelope.py`. Same synthetic frame construction
 as tests/test_elder_envelope.py's `_frame`.
+
+Only `ENVK_22_100` is measured here: `ENVPOS_22_100` was removed after Gate E
+measured it STRUCK (see docs/ElderEnvelopeMeasured.md).
 """
 import numpy as np
 import pandas as pd
@@ -27,30 +30,22 @@ def main():
     import sys
     print(f"pandas {pd.__version__}, numpy {np.__version__}, Python {sys.version.split()[0]}")
     f = frame()
-    out = elder_envelope(f["high"], f["low"], f["close"])
-    pos, k = out[f"ENVPOS_{LENGTH}_{WINDOW}"], out[f"ENVK_{LENGTH}_{WINDOW}"]
+    k = elder_envelope(f["high"], f["low"], f["close"])
 
-    print(f"n bars: {N}, first valid (0-based): {pos.first_valid_index()} "
+    print(f"n bars: {N}, first valid (0-based): {k.first_valid_index()} "
           f"(expected {FIRST_VALID})")
-    print(f"ENVPOS: non-NaN {pos.notna().sum()}, distinct {pos.nunique()}, "
-          f"pos {int((pos > 0).sum())}, neg {int((pos < 0).sum())}, "
-          f"zero {int((pos == 0).sum())}")
     print(f"ENVK:   non-NaN {k.notna().sum()}, distinct {k.nunique()}, "
           f"min {k.min():.6f}, max {k.max():.6f}, zero {int((k == 0).sum())}")
-    print(f"ENVPOS range: [{pos.min():.6f}, {pos.max():.6f}]")
-    print(f"ENVPOS within [-1, 1]: {int(pos.between(-1, 1).sum())} of {pos.notna().sum()}")
 
     # Gate D: scale-free, measured max abs diff
     for factor in (8.0, 64.0):
         o = elder_envelope(f["high"] * factor, f["low"] * factor, f["close"] * factor)
-        for col in out.columns:
-            d = (o[col].dropna().to_numpy() - out[col].dropna().to_numpy())
-            print(f"scale x{factor} {col}: max abs diff {np.abs(d).max() if len(d) else 0.0}")
+        d = (o.dropna().to_numpy() - k.dropna().to_numpy())
+        print(f"scale x{factor} ENVK_{LENGTH}_{WINDOW}: max abs diff {np.abs(d).max() if len(d) else 0.0}")
     for factor in (10.0, 3.7):
         o = elder_envelope(f["high"] * factor, f["low"] * factor, f["close"] * factor)
-        for col in out.columns:
-            d = (o[col].dropna().to_numpy() - out[col].dropna().to_numpy())
-            print(f"scale x{factor} {col}: max abs diff {np.abs(d).max() if len(d) else 0.0}")
+        d = (o.dropna().to_numpy() - k.dropna().to_numpy())
+        print(f"scale x{factor} ENVK_{LENGTH}_{WINDOW}: max abs diff {np.abs(d).max() if len(d) else 0.0}")
 
     # Gate B: future-perturbation, cuts tried
     cuts = list(range(FIRST_VALID + 30, N - 20, 25))
@@ -59,8 +54,7 @@ def main():
     # Flat-price ENVK == 0
     flatn = 200
     flat = pd.Series([100.0] * flatn)
-    fout = elder_envelope(flat, flat, flat)
-    fk = fout[f"ENVK_{LENGTH}_{WINDOW}"]
+    fk = elder_envelope(flat, flat, flat)
     print(f"flat price ({flatn} bars): ENVK==0 bars {int((fk == 0).sum())} of {fk.notna().sum()} settled")
 
 
