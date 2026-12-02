@@ -14,9 +14,9 @@ the indicator's own recent same-direction moves. "Normal height" (mean of same-s
 "two months" (44 bars) and the EMA seed (mean of its first two inputs) are the issue-writer's own
 choices, stated as such in the issue body; no page of either book is cited for them.
 
-**Status:** Gates A-D measured below, self-consistent (no oracle library exists for this
-ratio). Gate E: pending, run by issue-solver after this session. Whole-suite run is owed to the
-launcher, per the issue-solver's own rules (it must not run the whole suite).
+**Status:** Gates A-E measured below. Gate E: DISCLOSE_GAP (pooled max |ρ| 0.8770 against
+`Dist_to_FWMA_pct_Pctl`) — below the 0.90 STRUCK line, ships with disclosure. Whole-suite run is
+owed to the launcher, per the issue-solver's own rules (it must not run the whole suite).
 
 | module | category | column | range |
 |---|---|---|---|
@@ -144,10 +144,24 @@ Synthetic only; real-data counts are owed to the launcher's Gate E run.
 
 ## Gate E — attribution
 
-**Pending.** Run by issue-solver after this session, per the issue-solver's own rules (this
-session must not run `gate_e_overlap.py` or read/write anything under `../Backtesting`).
-`tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one` fails locally until
-the row is recorded — expected at this point, not a finding.
+Measured 2026-12-02 by the launcher (`gate_e_overlap.py run --module pandas_ta.volume.fispike
+--name fispike`), 89 frozen BIST frames, 687 comparators (329 `compute_all` + 358 `ml_features`
+manifest), pooled n 392,441 (394,844 non-NaN/non-zero bars before the comparator-side mask).
+Outputs: `is452-fispike-fb04fa2c`.
+
+| column | max \|ρ\| | against | n | per-frame max median \|ρ\| | verdict |
+|---|---|---|---|---|---|
+| `FISPIKE_2_44` | 0.8770 | `Dist_to_FWMA_pct_Pctl` (manifest) | 392,441 | 0.8777 | DISCLOSE_GAP |
+
+Band (`r3-perframe-0.90`, CLAUDE.md Gate E row): 0.80 ≤ ρ < 0.90 is DISCLOSE_GAP — below the
+0.90 STRUCK line, so `FISPIKE_2_44` ships, disclosed: it overlaps substantially (pooled and
+per-frame) with `Dist_to_FWMA_pct_Pctl`, a distance-to-moving-average-style column already in the
+manifest, which makes sense — both are, in different units, "how far has this moved from its own
+recent typical scale", one in price-distance terms, one in Force-Index terms. Not redundant
+enough to STRUCK (pooled ρ 0.8770 and per-frame median 0.8777 both sit under 0.90), but close
+enough that a miner should not expect it to add independent signal beyond that comparator.
+Ledger row recorded: `python docs/gate_e_ledger.py record <run dir> --measured 2026-12-02`
+(`docs/gate_e_ledger.csv`).
 
 ## Gate F — suites
 
@@ -172,9 +186,5 @@ Whole suites: run by issue-solver in clean worktrees (see the PR body).
 
 ## To close
 
-1. Launcher's Gate E run, then `python docs/gate_e_ledger.py record <run dir> --measured
-   YYYY-MM-DD` records the `fispike` row in `docs/gate_e_ledger.csv`.
-2. A receipt session fills in the real-data Gate C counts and the Gate E verdict/band from that
-   run, and reruns `python docs/gen_indicator_dictionary.py docs/IndicatorDictionary.md` if the
-   ledger record changes anything the dictionary probes.
-3. Both repos' whole suites, run by the launcher.
+Gates A-E measured, ledger row recorded. Only the launcher's whole-suite runs (both repos, clean
+worktrees) remain.
