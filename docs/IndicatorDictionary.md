@@ -448,6 +448,7 @@ No counts are printed here (#331: a retyped or generated total is a line every p
 | `rogers_satchell` | O/H/L/C | `length=None` | `RSVOL_20` SF | 19 | A range-based volatility estimator using the full OHLC bar, DRIFT-INDEPENDENT by construction (unlike Garman-Klass, it does not assume the bar's own… |
 | `roll_spread` | C | `length=None` | `ROLL_20` SF | 31 | Roll (1984)'s classic estimator: under a pure bid-ask bounce with no information in the trade, consecutive price CHANGES are negatively… |
 | `rvi` | H/L/C | `length=None`, `scalar=None`, `refined=None`, `thirds=None`, `mamode=None`, `drift=None` | `RVI_14` SF | 13 | The Relative Volatility Index (RVI) was created in 1993 and revised in 1995. Instead of adding up price changes like RSI based on price direction,… |
+| `shockvr` | H/L/C | `length=None`, `lag=None` | `SHOCKVR_60_30` SF | 90 | How large today's true range is relative to a long-run average true range measured `lag` bars earlier, so a shock cannot inflate the average it is… |
 | `sk_fcb_width` | H/L/C | — | `SK_FCB_WIDTH_2` SF | 10 | The last confirmed fractal high minus the last confirmed fractal low, over close: how wide the Fractal Chaos Band stands. |
 | `tf_median_absdiff_20` | C | `length=None` | `MEDABSDIFF_20` SF | 20 | The rolling median of the absolute bar-to-bar log return -- a robust (outlier- resistant) measure of realised volatility, in the same spirit as… |
 | `thermo` | H/L/C | `length=None`, `long=None`, `short=None`, `mamode=None`, `drift=None` | `THERMO_20_2_0.5` PX<br>`THERMO_20_2_0.5_RATIO_PCT` SF<br>`THERMOma_20_2_0.5` PX<br>`THERMOl_20_2_0.5` BIN<br>`THERMOs_20_2_0.5` BIN | 19 | Elder's Thermometer measures price volatility. |
@@ -787,6 +788,7 @@ Indicators whose every column is `SF`, `BIN`, or `ORD` — no transformation nee
 - `rogers_satchell`
 - `roll_spread`
 - `rvi`
+- `shockvr`
 - `sk_fcb_width`
 - `tf_median_absdiff_20`
 - `ttr_snr_20`

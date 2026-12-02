@@ -424,6 +424,7 @@ Category = {
         "rogers_satchell",
         "roll_spread",
         "rvi",
+        "shockvr",
         "sk_fcb_width",
         "tf_median_absdiff_20",
         "thermo",
