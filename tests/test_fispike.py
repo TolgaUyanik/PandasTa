@@ -17,7 +17,7 @@ What these tests pin, in order of how much it would hurt to lose:
   oracle library exists to check against, and Elder never publishes the
   log-free, raw-ratio form this issue ships.
 * CAUSALITY by two independent methods. Future-perturbation: rewrite bars
-  `>= cut` and demand bars `< cut` stay bit-identical, over 20 cuts on a
+  `>= cut` and demand bars `< cut` stay bit-identical, over 21 cuts on a
   600-bar frame. And a one-line, `importlib`-loaded, `exec`'d-in-memory
   mutant that reads `fi[t + 1]` instead of `fi[t]` inside the EMA
   recursion -- proved live (differs from the real module), then caught by
@@ -170,7 +170,7 @@ def _leaks(fn, close, volume, cuts):
     return hits
 
 
-CUTS = range(60, N - 20, 25)  # 20 cuts
+CUTS = range(60, N - 20, 25)  # 21 cuts
 
 
 def test_real_module_never_reads_the_future():
