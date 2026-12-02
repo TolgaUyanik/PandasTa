@@ -12,6 +12,7 @@ Backtesting engine and the 89 frozen ALTPORT-1 BIST frames, which are not in
 this worktree; the launcher runs it after this porting session.
 """
 import importlib
+import math
 import time
 import tracemalloc
 import types
@@ -142,7 +143,6 @@ def exact_loop(close, length=LENGTH, bars=40):
         ddw = [dw[i] - dw[i - 1] for i in range(1, len(dw))]
         v2 = _pvar(ddw)
         if v0 != 0 and v1 != 0:
-            import math
             out[t] = math.sqrt(float(v2 * v0)) / float(v1)
     return Series(out, index=close.index)
 
@@ -155,7 +155,6 @@ def _pvar(x):
 def scalar_loop(close, length=LENGTH):
     """Plain-Python scalars, `math.fsum` for every sum, log returns: no
     numpy, no pandas rolling."""
-    import math
     c = [float(v) for v in close.to_numpy()]
     out = [float("nan")] * len(c)
     for t in range(length, len(c)):
@@ -203,15 +202,10 @@ def gate_a():
           f"{float((module[m] - scalar[m]).abs().max()):.3e}")
 
     head("Gate A4. simple-return sanity check against the rational re-derivation")
+    print("  (this section checks the three-variance ALGEBRA, not the log-return column)")
     close = walk(340, seed=11)
     exact = exact_loop(close)
     m = exact.notna()
-    simple_module_v0 = (close / close.shift(1) - 1.0)
-    print(f"  (this section checks the three-variance ALGEBRA, not the log-"
-          f"return column: n={int(m.sum())})")
-    scalar_simple = []
-    for t in range(len(close)):
-        scalar_simple.append(float("nan"))
     # Build a simple-return variant of the module's own three rolling
     # variances to isolate the formula from the log-vs-simple choice.
     r = close / close.shift(1) - 1.0
@@ -310,7 +304,7 @@ def leaks(fn, close, other):
 def gate_b():
     head("Gate B. future-perturbation sweep, real module and five mutants")
     total = len(list(OFFSETS))
-    print(f"  {total} offsets J = {OFFSETS.start}..{OFFSETS.stop - 1} "
+    print(f"  {total} offsets J = {OFFSETS.start}..{list(OFFSETS)[-1]} "
           f"step {OFFSETS.step}")
     for frame in sorted(FRAMES):
         close, other = FRAMES[frame]

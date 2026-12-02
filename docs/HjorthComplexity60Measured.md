@@ -101,7 +101,7 @@ docstring.
 
 ## Gate B — causality
 
-Future-perturbation sweep, 35 offsets (J = 100..1,499, step 40), three
+Future-perturbation sweep, 35 offsets (J = 100..1,460, step 40), three
 frames (walk, tick-rounded, AR(1) with phi=0.5), five mutants
 (`importlib`-read, `exec`'d in memory): the column written one bar ahead;
 the return read one bar ahead; the first difference read one bar ahead; a
@@ -127,6 +127,10 @@ fork's standard parameter, not a property of the formula.
 | tick-rounded | 1,440/1,500 | 1,440 | 1,440 | 1.089951 | 1.201120 | 1.448821 |
 | ar1 | 1,440/1,500 | 1,440 | 1,440 | 1.283001 | 1.567800 | 2.135044 |
 | white-noise | 1,440/1,500 | 1,440 | 1,440 | 1.090918 | 1.234822 | 1.440293 |
+
+Real data (Gate E's run, below): fires on 393,509 of 398,849 pooled bars
+across 89 frames, all non-zero — exactly the 89 × 60 = 5,340-bar warm-up
+removed and no further NaN (398,849 − 5,340 = 393,509).
 
 ## Gate D — scale-free
 
@@ -169,12 +173,16 @@ is measured here instead, on four frames:
 `TS_AC1_60`'s correlation (0.876–0.927) is high enough to be a real finding:
 complexity is, as the issue says, a function of the first two
 autocorrelations, and at this window length and formula the lag-1 term
-dominates. `TS_AGGAC_60_10`'s is weaker and noisier (0.126–0.492). Neither
-is a restatement (no pair reaches 0.95, and the issue explicitly asks only
-for disclosure, not for a redundancy veto) — but a consumer of both
-`HJORTHCX_60` and `TS_AC1_60` should expect them to agree on direction more
-often than not. This is what Gate E's launcher run will add the engine's 687
-comparators to, once it lands.
+dominates. `TS_AGGAC_60_10`'s is weaker and noisier (0.126–0.492). This
+fork's real Gate E bands — DISCLOSE 0.76, DISCLOSE_GAP 0.80, STRUCK 0.90
+(`CLAUDE.md`) — govern the 687 engine comparators in the Gate E section
+below, not these two pandas_ta siblings, so no verdict follows here; stated
+plainly, if those bands did apply to this pair, 0.876–0.927 would sit in
+DISCLOSE_GAP-to-STRUCK territory. The issue asks only for disclosure, not a
+redundancy veto, and a consumer of both `HJORTHCX_60` and `TS_AC1_60` should
+expect them to agree on direction more often than not. Gate E's launcher run
+(below) added the engine's 687 comparators; neither `TS_AC1_60` nor
+`TS_AGGAC_60_10` is among them.
 
 ## Guards
 
@@ -183,6 +191,9 @@ comparators to, once it lands.
 ladder (mathematically constant log returns, varying only at float rounding)
 both fire on **0** bars; an unguarded spelling fires on 0 and 240 of them
 respectively (the ladder's 240 are rounding alone).
+
+**Cost on clean frames** (Guard 2): no extra NaN beyond warm-up on walk,
+tick-rounded or ar1 — each fires on **1,440/1,440** of its post-warm-up bars.
 
 **NaN rule on a bad close** (Guard 3): NaN, zero, negative, infinite and
 subnormal (1e-310) closes each empty exactly the **61** windows that contain
@@ -197,9 +208,11 @@ warm-up bars of a 200-bar frame.
 
 ## Cost
 
-400,000-bar walk, three runs, `length` in (4, 20, 60, 250): 46–67 ms and a
-steady 38.4 MB peak at every length tested — four O(n) rolling-variance
-passes (`v0`, `v1`, `v2`) and no allocation that grows with `length`.
+400,000-bar walk, three runs, `length` in (4, 20, 60, 250): low-to-mid tens
+of ms (host-dependent wall-clock; 44–67 ms across repeat runs on this
+machine) and a steady 38.4 MB peak at every length tested — three O(n)
+rolling-variance passes (`v0`, `v1`, `v2`) and no allocation that grows with
+`length`.
 
 ## Gate E
 
@@ -223,8 +236,12 @@ Commands run in this worktree:
 python -m pytest -q tests/test_hjorthcx_60.py tests/test_readme_counts.py tests/test_altport2_ports.py tests/test_wiring_accessors.py tests/test_ml_companions.py tests/test_gate_e_ledger.py tests/test_pine_coverage_csv.py tests/test_prose_counts_match_the_csvs.py
 ```
 
-Result: 1 failed (`test_every_indicator_that_needs_a_row_has_one`, expected —
-Gate E owed), 1,996 passed, 7 skipped.
+Result at the time this command was first run: 1 failed
+(`test_every_indicator_that_needs_a_row_has_one`), 1,996 passed, 7 skipped.
+That run predates the ledger row recorded in Gate E above; `docs/gate_e_ledger.csv`
+now carries the `hjorthcx_60` row, so `test_every_indicator_that_needs_a_row_has_one`
+passes at HEAD. Re-run after the ledger row landed: 2,004 passed, 7 skipped,
+0 failed.
 
 ```
 python docs/measure_hjorthcx_60_cpu.py

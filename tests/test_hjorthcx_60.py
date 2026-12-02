@@ -19,7 +19,9 @@ WHAT THIS FILE PINS, in order of how much it would hurt to lose.
    * the module's `sqrt(v2*v0)/v1` against an UNOPTIMISED, literal
      `mobility(dw)/mobility(w)` (two nested square roots) applied window by
      window with `sliding_window_view` -- no pandas rolling anywhere, so no
-     shared window machinery -- agrees to 4.441e-16 on a walk;
+     shared window machinery -- agrees to 4.440892e-15 on a walk; a separate
+     check of the same `sqrt(v2*v0)/v1 == sqrt(v2/v1)/sqrt(v1/v0)` identity,
+     with pandas rolling shared on the three variances, agrees to 4.441e-16;
    * the issue's own worked examples: white noise reads median 1.234822 over
      1,440 independent 60-return windows (issue: "about 1.22"), a pure sine
      reads within 0.035 of 1 at three of four tested periods and the fourth
@@ -45,7 +47,7 @@ WHAT THIS FILE PINS, in order of how much it would hurt to lose.
    input is `log(a RATIO of two closes)`, and `8a / 8b` is the same double
    as `a / b` -- the ratio cancels the rescale EXACTLY before the log is
    ever taken -- so the column is bit-identical at x8 and x64 on three
-   frames (1,440 of 1,440 fired bars each). x10 and x3.7 agree to 1.07e-14
+   frames (1,440 of 1,440 fired bars each). x10 and x3.7 agree to 1.13e-14
    with identical NaN masks and Spearman 1.000000. The difference-of-logs
    spelling of the return would NOT be bit-identical at x8 (821 of 1,499
    bars bit-equal there, against 1,499 of 1,499 for `log(ratio)`), which is
@@ -89,10 +91,11 @@ WHAT THIS FILE PINS, in order of how much it would hurt to lose.
 Every number above comes from `docs/measure_hjorthcx_60.py`, whose run is
 transcribed in `docs/HjorthComplexity60Measured.md`.
 
-⚠ Gate C in THIS FILE is SYNTHETIC. Real-data counts are owner-only
-(Gate E, run by the launcher after this session); until that run is
-recorded, `tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one`
-fails for this module -- expected, not a finding.
+⚠ Gate C in THIS FILE is SYNTHETIC; real-data counts came from Gate E
+(launcher run `is454-hjorthcx_60-7316713a`). `docs/gate_e_ledger.csv` now
+carries the `hjorthcx_60` row, so
+`tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one`
+passes at HEAD.
 """
 import importlib
 import inspect
