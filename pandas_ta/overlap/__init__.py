@@ -37,6 +37,7 @@ from .ma import ma
 # review, 2026-08-14) -- any overlap-package module that transitively
 # imports atr()/ma() would trip this if placed above line 19.
 # Must stay below the `ma` import.
+from .elder_envelope import elder_envelope
 from .ma_disparity import ma_disparity
 from .mama import mama
 from .mcgd import mcgd
