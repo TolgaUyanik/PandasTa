@@ -482,6 +482,7 @@ No counts are printed here (#331: a retyped or generated total is a line every p
 | `b2_vol_above_mid_20` | H/L/C/V | `length=None` | `B2_VOL_ABOVE_MID_20` SF | 19 | Equilibrium/zeroline reading, crowd talk (Reddit, tier 4): split the current 20-bar window at its own midpoint, `(HHV(high,20) + LLV(low,20)) / 2`,… |
 | `bw_mfi` | H/L/C/V | `length=None`, `raw=False` | `MFI_BW_SF_20` SF | 19 | How much price movement does one unit of volume buy? Price impact, or liquidity efficiency. `eom` is the nearest shipped idea but is directional and… |
 | `cmf` | O/H/L/C/V | `length=None` | `CMF_20` SF | 19 | Chailin Money Flow measures the amount of money flow volume over a specific period in conjunction with Accumulation/Distribution. |
+| `ddays` | C/V | `length=None`, `loss=None` | `DDAYS_25` SF | 25 | The fraction of the last `length` bars that closed down by more than `loss` on volume higher than the previous bar's -- O'Neil's "distribution day"… |
 | `demand` | H/L/C/V | `length=None`, `vol_length=None` | `DEMAND_10_10` SF | 10 | Sibbet's Demand Index, in Aspray's "Demand Oscillator" form as cited by Kaufman (2013), ch. 12 "Volume, Open Interest, and Breadth". Splits each… |
 | `efi` | C/V | `length=None`, `drift=None`, `mamode=None` | `EFI_13` PX | 12 | Elder's Force Index measures the power behind a price movement using price and volume as well as potential reversals and price corrections. |
 | `eom` | H/L/C/V | `length=None`, `divisor=None`, `drift=None` | `EOM_14_100000000` PX2 | 14 | Ease of Movement is a volume based oscillator that is designed to measure the relationship between price and volume flucuating across a zero line. |
@@ -824,6 +825,7 @@ Indicators whose every column is `SF`, `BIN`, or `ORD` — no transformation nee
 - `b2_vol_above_mid_20`
 - `bw_mfi`
 - `cmf`
+- `ddays`
 - `demand`
 - `fispike`
 - `fn_baspn_net`

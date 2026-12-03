@@ -3610,6 +3610,12 @@ class AnalysisIndicators(BasePandasObject):
         result = cmf(high=high, low=low, close=close, volume=volume, open_=open_, length=length, offset=offset, **kwargs)
         return self._post_process(result, **kwargs)
 
+    def ddays(self, length=None, loss=None, offset=None, **kwargs):
+        close = self._get_column(kwargs.pop("close", "close"))
+        volume = self._get_column(kwargs.pop("volume", "volume"))
+        result = ddays(close=close, volume=volume, length=length, loss=loss, offset=offset, **kwargs)
+        return self._post_process(result, **kwargs)
+
     def demand(self, length=None, vol_length=None, offset=None, **kwargs):
         high = self._get_column(kwargs.pop("high", "high"))
         low = self._get_column(kwargs.pop("low", "low"))
