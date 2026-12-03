@@ -13,8 +13,10 @@ port REVERTED. This file is the receipt.**
 
 Reverted: `pandas_ta/momentum/rsichg.py` (one column, `RSICHG_<rsi_length>_<stdev_length>`,
 default `RSICHG_14_50`, dimensionless, unbounded), its wiring, `tests/test_rsichg.py` (16
-tests) and `docs/measure_rsichg.py` / `docs/measure_rsichg_cpu.py` — all removed in the commit
-that closes this issue. Numbers below were measured on the code before removal. Environment:
+tests) and `docs/measure_rsichg.py` / `docs/measure_rsichg_cpu.py` — removed in the commits
+that close this issue (module/test/measure scripts in `e8b8905`, `Category`/`core.py`
+accessor/`IndicatorDictionary.md` in `8bf2fe6`). Numbers below were measured on the code before
+removal. Environment:
 Python 3.11.2, numpy 1.26.4, pandas 2.3.3, Linux. Measured 2026-12-03.
 
 ## Formula
@@ -89,7 +91,7 @@ guard's actual failure mode: the test computes the UNGUARDED ratio (`d / (2*stde
 bars and asserts it is `+-inf`, then asserts the real module's guarded output is NaN there —
 proving the guard is load-bearing, not merely untriggered.
 
-## Gate C — reachability (synthetic floor; real-data counts owed)
+## Gate C — reachability (synthetic + real)
 
 §C1, N=1200 per frame:
 
@@ -101,11 +103,13 @@ proving the guard is load-bearing, not merely untriggered.
 | **POOLED** | 3408 | 3600 | 3408 | -2.1968 | 1.6010 |
 
 The 64-bar warm-up (1200 - 1136) is exactly `rsi_length + stdev_length` (14 + 50), measured,
-not assumed: RSI first fires at bar 13 (0-indexed, `min_periods=14`), its one-bar diff first
-fires at bar 14, and the 50-bar rolling stdev needs 50 consecutive diffs, so its first full
-window ends at bar 63 — 64 NaN bars.
+not assumed: RSI first fires at bar 14 (0-indexed, `min_periods=14`, bar 0 is `NaN` from
+`close.diff(1)` and not an observation), its one-bar diff first fires at bar 15, and the 50-bar
+rolling stdev needs 50 consecutive diffs, so its first full window ends at bar 64 — 64 NaN
+bars (14 for `rsi`'s `min_periods` + 1 for the outer `diff` + 49 for the rolling tail).
 
-**Real-data reachability is OWED**, pending the launcher's Gate E run.
+Real data (this Gate E run, 89 BIST frames): `RSICHG_14_50` non-NaN on 393153 of 398849 pooled
+bars, non-zero on 376619 — fires.
 
 ## Gate D — scale-free
 
@@ -132,14 +136,23 @@ cancels algebraically in the RSI itself, and `rsichg` divides one RSI quantity (
 
 - An all-flat close (no bar-to-bar change, ever): RSI is `0/0` = NaN on every bar past the
   first diff, so `rsichg` is **NaN on all 1200 bars**.
-- A one-way ramp: RSI saturates to exactly `100.0`; `rsichg` still fires on 1136/1200 bars
-  (the ramp is never flat, so `d` never settles to a multi-bar-zero stretch).
+- A one-way ramp (`_rising`, constant positive step, `close.diff(1)` never negative or zero):
+  re-measured directly against the pre-revert module logic (same `rsi`/`.diff`/`.rolling.std`
+  calls `rsichg` used) because `x/x` does not apply here — `rsi = scalar * pos_avg /
+  (pos_avg + neg_avg.abs())` is multiply-then-divide, not a literal `x/x`, and double rounding
+  keeps it a hair off `100.0` on most bars. Measured: RSI is bit-exact `100.0` on 873 of the
+  1136 fired bars and within ~1e-14 of it on the rest (last value `100.0`); `d` is therefore
+  nonzero at the ULP scale almost everywhere past warm-up, the 50-bar rolling stdev never hits
+  exactly `0.0` (checked on every non-NaN bar), and the zero-stdev guard never fires after
+  bar 64 — so `rsichg` fires on all 1136/1200 non-warm-up bars. Same mechanism as the
+  walk-then-flat frame above, at ~1e-14 drift instead of ~3e-08.
 
 ## Gate E — Attribution
 
 Measured 2026-12-03 by the launcher's harness (`gate_e_overlap.py run --module
 pandas_ta.momentum.rsichg --name rsichg`), 89 BIST frames, 687 comparators
-(329 `compute_all` + 358 `ml_features` manifest), n = 393153 pooled bars. Run dir:
+(329 `compute_all` + 358 `ml_features` manifest), 398849 pooled bars, n = 393153 overlapping
+non-NaN bars. Run dir:
 `gatee/is462-rsichg-4b15deca`.
 
 | column | max \|ρ\| (pooled) | against | n | per-frame max median \|ρ\| | against (per-frame) | verdict |

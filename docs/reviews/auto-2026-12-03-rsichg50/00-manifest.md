@@ -14,3 +14,6 @@
 | Task | Lane | Why |
 |------|------|-----|
 | RSICHG-50 | main thread | single task, file scope spans the five wiring touch points plus docs; no parallelism to gain |
+
+Outcome (post-run): Gate E STRUCK (pooled \|ρ\| 0.9638 vs `log_return`); module, wiring, tests
+and measure scripts reverted. See `99-summary.md`'s outcome line and `docs/RsichgMeasured.md`.
