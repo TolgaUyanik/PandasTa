@@ -90,6 +90,34 @@ def causality_sweep():
           f"mutant leaked at {mutant_leaks} of {len(T.OFFSETS)}")
 
 
+def _walk_with_close(n=1200, seed=4, start=100.0, sigma=0.015):
+    """Same generator as tests/test_basedepth.py's `_walk`, but also returns
+    the underlying `close` (needed for RD_DIP_DEPTH_10_25, which reads
+    close) -- used only by the non-redundancy sanity check below, not by
+    any pinned Gate A/B/C/D number above."""
+    rng = np.random.default_rng(seed)
+    close = start * np.exp(np.cumsum(rng.normal(0.0, sigma, n)))
+    spread = close * np.abs(rng.normal(0.0, 0.008, n))
+    high = close + spread * rng.uniform(0.2, 1.0, n)
+    low = close - spread * rng.uniform(0.2, 1.0, n)
+    return pd.Series(high), pd.Series(low), pd.Series(close)
+
+
+def non_redundancy_sanity_check():
+    print("== Non-redundancy sanity check (NOT Gate E, synthetic only): "
+          "Spearman rho vs RD_DIP_DEPTH_10_25_10_25, seed=4, n=1200 ==")
+    from pandas_ta.momentum.rd_dip_depth_10_25 import rd_dip_depth_10_25
+    high, low, close = _walk_with_close(1200, seed=4)
+    a = basedepth(high, low, length=35)
+    b = rd_dip_depth_10_25(high, low, close)
+    both = pd.concat([a, b], axis=1).dropna()
+    rho = both.iloc[:, 0].corr(both.iloc[:, 1], method="spearman")
+    print(f"  n={len(both)} co-defined bars, Spearman rho = {rho!r}")
+    print("  NOTE: synthetic data, not the private BIST engine -- this is a sanity figure, "
+          "NOT Gate E and not a substitute for it; the real Gate E run above is what decides "
+          "SHIP/DISCLOSE/STRUCK.")
+
+
 def module_sha1():
     import importlib.util
     spec = importlib.util.spec_from_file_location("gate_e_ledger", "docs/gate_e_ledger.py")
@@ -104,5 +132,6 @@ if __name__ == "__main__":
     reachability()
     scale_tolerance()
     causality_sweep()
+    non_redundancy_sanity_check()
     module_sha1()
     print("python", sys.version.split()[0], "pandas", pd.__version__, "numpy", np.__version__)

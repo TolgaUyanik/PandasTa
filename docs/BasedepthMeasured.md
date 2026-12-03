@@ -143,7 +143,7 @@ were updated to state the real precondition, `0 <= low <= high per bar`.
 
 ## Gate C — reachability
 
-Synthetic, from the port session (real-data counts owed to the launcher's Gate E run):
+Synthetic, from the port session:
 
 - **600-bar frame (seed 4):** 566 of 600 bars fire (34-bar warm-up); values range
   **0.039995 to 0.274244** across **159 distinct values** — all in `[0, 1)` (valid OHLC: low
@@ -155,6 +155,10 @@ Synthetic, from the port session (real-data counts owed to the launcher's Gate E
   `test_non_positive_high_in_window_is_nan`): a single `NaN` or a single `<= 0` high at index
   `k` poisons exactly the 35 windows that contain it (`out.iloc[k : k + 35]`), verified on a
   100-bar frame.
+- **Real-data reachability, measured on the launcher's Gate E run (`is464-basedepth-0135c3f8`):**
+  395,823 non-NaN bars of 398,849 pooled across the 89 ALTPORT-1 frames, 395,823 of them
+  non-zero; no `degenerate.csv` row for this column (the run's one degenerate row is the
+  comparator `squeeze_SQZ_NO`, constant).
 
 ## Gate D — scale-free
 
@@ -218,9 +222,15 @@ frames, 687 comparators, canary bit-equal on AKBNK/BIENY/AGHOL/SASA). From `over
 |---|---|---|---|---|---|---|
 | `BASEDEPTH_35` | 0.7592 | `ui` (`compute_all`) | 395,823 | 0.7506 (vs `ui`) | 0.0% (0/89) | **SHIP** |
 
+Per-frame distribution against the same top comparator `ui` (`perframe.csv`): per-frame max
+|ρ| up to **0.8186** on one frame, with **5.62% (5/89)** of frames at or above 0.80
+(`pct_frames_ge_080`).
+
 Pooled max |ρ| 0.7592 < 0.76 and the top-5 per-frame median 0.7506 < 0.90, so this clears the
 `r3-perframe-0.90` SHIP band (CLAUDE.md Gate E row) outright — no DISCLOSE/DISCLOSE_GAP
-language needed. Next four comparators by pooled |ρ| (`top25.csv`): `dist_from_high_60`
+language needed; the band reads the pooled figure and the top-5 per-frame median, not the
+single-frame max, so the 5 of 89 frames at or above 0.80 do not change the verdict. Next four
+comparators by pooled |ρ| (`top25.csv`): `dist_from_high_60`
 (-0.7255), `natr`/`Stop_2ATR_pct` (0.6352, tied — same underlying ATR ratio), `Swing_Range_pct`
 (0.6316). One degenerate comparator in the run (`degenerate.csv`, excluded from the ranking
 above, not `BASEDEPTH_35` itself).
@@ -228,11 +238,31 @@ above, not `BASEDEPTH_35` itself).
 **`RD_DIP_DEPTH_10_25_10_25`, named in the issue, is NOT one of this run's 687 comparators** —
 checked by grepping `perframe.csv` and `top25.csv` for that name: zero hits in both. The issue's
 own harness (private, owner-only, `../Backtesting`) is unreachable from this worktree and this
-session may not invoke it a second time, so that specific ρ was not computed. This is a gap
-against the issue's literal ask, not against the ship/revert gate: the `r3-perframe-0.90` bands
-that decide SHIP vs. STRUCK run over the standard 687-comparator set, which this column clears
-cleanly (max 0.7592, nowhere near 0.80 let alone 0.90), independent of the one named-but-absent
-comparator.
+session may not invoke it a second time, so that comparator was not measured by the real Gate E
+run above. This is a gap against the issue's literal ask, not against the ship/revert gate: the
+`r3-perframe-0.90` bands that decide SHIP vs. STRUCK run over the standard 687-comparator set,
+which this column clears (pooled 0.7592 < 0.76 SHIP; per-frame max against the top comparator
+`ui` 0.8186, 5.62% of frames >= 0.80, still short of the 0.90 line), independent of the one
+named-but-absent comparator.
+
+Both `BASEDEPTH` and `RD_DIP_DEPTH_10_25_10_25` are in-repo, so a synthetic-frame figure IS
+reachable even though the real Gate E run is not, in the shape `ShockvrMeasured.md:186-195`
+uses for the same situation:
+
+- **1,200-bar synthetic frame (seed 4), 1,166 bars where both `BASEDEPTH_35` and
+  `RD_DIP_DEPTH_10_25_10_25` are defined: Spearman rho = 0.18765098507566524**
+  (`python docs/measure_basedepth.py`). Low on this synthetic walk, but this is a sanity figure
+  on a GBM-style random walk, NOT Gate E and NOT a substitute for it — the real-data run above
+  (against `ui`, not this comparator) is what decides SHIP/DISCLOSE/STRUCK.
+
+`pandas_ta/performance/basedepth.py`'s own docstring still says the rho is reported "once the
+Gate E run ... lands" — left that way on purpose: the module's sha1 (`a0653e569afc...`) is what
+`docs/gate_e_ledger.csv` records against the launcher's run, and this receipt's own measurement
+(`python docs/measure_basedepth.py`) confirms a one-byte docstring edit here moves that sha1 and
+fails `tests/test_gate_e_ledger.py::test_row_still_describes_its_module[basedepth:BASEDEPTH_35]`
+— the ledger's own invariant (CLAUDE.md: "a row's module sha1 ... moved after the run" is a
+failure, not a warning) outranks tidying a now-stale docstring sentence. The number itself lives
+here instead.
 
 Module sha1 (LF-normalised, matches the ledger row): `a0653e569afc342e8213940aceae71a7b9d2c70e`.
 
@@ -256,11 +286,23 @@ python -m pytest -q tests/test_basedepth.py tests/test_readme_counts.py \
     tests/test_pine_coverage_csv.py tests/test_prose_counts_match_the_csvs.py
 ```
 
-**2,001 passed, 7 skipped, 1 failed**, measured 2026-12-03 (re-run after the review-round-1 fix
-above), before the ledger row exists. The one failure was
-`test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one` — expected at this
-point, per the issue-solver's own rules (the ledger row is recorded by a later receipt session
-once the launcher's Gate E run lands). `tests/test_basedepth.py` alone: 22 passed.
+**2,009 passed, 7 skipped, 0 failed**, measured 2026-12-03 (re-run at this commit, after
+`docs/gate_e_ledger.csv` recorded the `basedepth` row):
+`test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one` now passes.
+`tests/test_basedepth.py` alone: 22 passed.
+
+Historical, before the ledger row was recorded (earlier commit on this branch): 2,001 passed, 7
+skipped, 1 failed — the one failure was this same ledger test, expected at that point per the
+issue-solver's own rules.
+
+A second, wider command — this same list plus `tests/test_impl_doc.py` (the shape
+`docs/reviews/auto-2026-12-03-basedepth-35/00-manifest.md:70-73` used before the ledger row
+existed) — gives **2,013 passed, 7 skipped, 0 failed** at this commit; the manifest's own
+pre-ledger-row figure for that wider command was 2,005 passed, 7 skipped, 1 failed. The 4-test
+gap between the two commands (2,009 vs. 2,013; 2,001 vs. 2,005) is `tests/test_impl_doc.py`
+alone, present in the second command and absent from the first. The required command per the
+issue-solver's rules is the first (eight modules, no `tests/test_impl_doc.py`); its 2,009
+passed / 0 failed is the number this receipt stands on.
 
 CPU-feature variant (`AVX512F AVX512_SKX AVX2 FMA3` disabled, standing in for a GitHub runner
 without AVX-512): `python docs/measure_basedepth_cpu.py disable pytest` — **22 passed** (just
