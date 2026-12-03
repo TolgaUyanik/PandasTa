@@ -2198,6 +2198,11 @@ class AnalysisIndicators(BasePandasObject):
         result = hjorthcx_60(close=close, length=length, offset=offset, **kwargs)
         return self._post_process(result, **kwargs)
 
+    def hjorthmob_60(self, length=None, offset=None, **kwargs):
+        close = self._get_column(kwargs.pop("close", "close"))
+        result = hjorthmob_60(close=close, length=length, offset=offset, **kwargs)
+        return self._post_process(result, **kwargs)
+
     def hlz_100(self, offset=None, **kwargs):
         close = self._get_column(kwargs.pop("close", "close"))
         result = hlz_100(close=close, offset=offset, **kwargs)
