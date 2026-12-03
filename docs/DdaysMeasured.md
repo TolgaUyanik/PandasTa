@@ -17,10 +17,12 @@ dday_t  = 1 if (close_t / close_(t-1) - 1) < -loss and volume_t > volume_(t-1) e
 DDAYS_t = mean(dday_(t-24) .. dday_t)
 ```
 
-**Status: SHIPPED to `Category`; Gate E owed.** `pandas_ta/volume/ddays.py` ships one column,
-`DDAYS_25`, in `[0, 1]`, scale-free. Tests: `tests/test_ddays.py` (29). Numbers:
-`python docs/measure_ddays.py` and `python docs/measure_ddays_cpu.py`, run from the repo root.
-Environment: Python 3.11.2, pandas 2.3.3, numpy 1.26.4. Measured 2026-12-03.
+**Status: SHIPPED to `Category`; all gates A-F cleared, Gate E verdict SHIP.**
+`pandas_ta/volume/ddays.py` ships one column, `DDAYS_25`, in `[0, 1]`, scale-free. Tests:
+`tests/test_ddays.py` (29). Numbers: `python docs/measure_ddays.py` and
+`python docs/measure_ddays_cpu.py`, run from the repo root; Gate E numbers from the launcher's
+run `is466-ddays-af51bae8` (private engine, 89 BIST frames). Environment: Python 3.11.2, pandas
+2.3.3, numpy 1.26.4. Measured 2026-12-03.
 
 ## Decisions
 
@@ -141,7 +143,9 @@ measured AFTER this fix — the NaN-handling bug never contaminated a reported n
   `test_equal_volume_blocks_a_dday_even_with_a_big_drop`. Neither of the two random 900-bar walks
   above happens to land on either extreme at `length=25` -- that is a property of those particular
   random walks, not of the column's own range.
-- **Real-data reachability:** owed, from the launcher's Gate E run (see Gate E below).
+- **Real-data reachability:** from the launcher's Gate E run (see Gate E below) — 391,459 of
+  396,624 pooled real-data bars (98.7%) are non-zero, so `DDAYS_25` is not a near-constant zero
+  column on the 89 BIST frames.
 
 ## Gate D — scale-free
 
@@ -198,21 +202,33 @@ sign comparison or an exact ratio cancellation). `python docs/measure_ddays_cpu.
 
 ## Gate E — attribution
 
-**Gate E: pending, run by issue-solver after this session.** The issue asks for ρ against
-`G191_040_26` and `VSUMD_20` specifically, in addition to the fork's standard comparator sweep
-(the engine's `compute_all` ∪ the `ml_features` manifest `1d`, 687 comparators, over the 89 frozen
-BIST frames). Neither is available in this worktree (private engine).
+**Measured 2026-12-03** (run `is466-ddays-af51bae8`, launcher's Gate E harness, 89 frozen BIST
+frames, 687 comparators = `compute_all` 329 ∪ `ml_features` manifest `1d` 358, pooled 396,624
+bars of which 396,614 co-defined against the max comparator):
 
-**Non-redundancy sanity check (NOT Gate E, synthetic only)** — `python docs/measure_ddays.py E0`, on
-a 1200-bar synthetic frame (seed 4 close, seed 14 volume):
+- **Pooled max |ρ|: 0.5979386053393249**, against `OBV_Slope_norm` (manifest), n=396,614, sign
+  negative (ρ = −0.5979386053393249).
+- **Per-frame: median |ρ| 0.5954661876301561** against the same `OBV_Slope_norm`, over 89 frames,
+  **0.0% of frames ≥ 0.90**. This is also the harness's "max per-frame median" comparator.
+- **Top `compute_all` comparator:** `WAVETREND`, pooled |ρ| 0.5555077224461301, n=396,624.
+- **Verdict: SHIP** (both the pooled-only and the full per-frame-aware verdict columns read
+  `SHIP`), under CLAUDE.md's bands: pooled max 0.5979 and per-frame max-median 0.5955 are both
+  below the 0.76 SHIP ceiling, nowhere near DISCLOSE (0.76-0.80) let alone STRUCK (≥0.90 pooled or
+  per-frame-median).
+- **Degenerate comparators excluded:** 1 of 687 (`squeeze_SQZ_NO`, constant on this universe) —
+  harness-reported, not this module's own output.
+- **Non-vacuity on real data:** `non_nan` 396,624 of 396,624 pooled bars defined; `non_zero`
+  391,459 of those (98.7%) — `DDAYS_25` is not a near-constant zero column on real BIST data.
 
-| comparator | n co-defined | Spearman ρ |
-|---|---|---|
-| `G191_040_26` | 1174 | −0.663759 |
-| `VSUMD_20` | 1175 | 0.052151 |
-
-Low-to-moderate on this one synthetic walk; real-data overlap, including against the full
-687-comparator sweep, is the launcher's to measure.
+**The issue's own named comparators, `G191_040_26` and `VSUMD_20`:** the harness's `top25.csv`
+lists only the 25 strongest of the 687 comparators by pooled |ρ|, and neither name appears in it
+— the weakest listed entry is `WT2` at 0.5193429212880956 (n=396,624). The harness does not emit
+per-comparator numbers outside that top 25, so the exact real-data ρ against these two is not
+available from this run; what is measured is the bound **|ρ| < 0.5193429212880956 for both, on
+real data**. The pre-existing synthetic-only check (`python docs/measure_ddays.py E0`, 1200-bar
+frame, seed 4 close / seed 14 volume) gives a rough prior — `G191_040_26` ρ=−0.663759 (n=1174),
+`VSUMD_20` ρ=0.052151 (n=1175) — but is not a substitute for the real-data bound above; both
+numbers are kept for context only.
 
 ## Gate F — suites
 
@@ -278,13 +294,12 @@ regenerated once (`python docs/gen_indicator_dictionary.py`): it added one `dday
 under the all-`SF`/`BIN`/`ORD` section; nothing else moved. `Category["volume"]` now has `ddays`,
 placed alphabetically between `cmf` and `demand`.
 
-## To close
+## Closed
 
-1. Launcher runs Gate E (the private engine, 89 BIST frames, 687 comparators plus the issue's own
-   named `G191_040_26`/`VSUMD_20` pair) and records the ledger row.
-2. Receipt session fills in the measured Gate E numbers above, applies CLAUDE.md's bands
-   (SHIP / DISCLOSE / DISCLOSE_GAP / STRUCK), and — if STRUCK — removes the module, its wiring and
-   its tests, keeping this file as the receipt (a measured revert closes the issue exactly as well
-   as a ship).
-3. Both repos' suites green (this repo's named subset already is; the whole suites and the private
-   repo's are the launcher's).
+1. Launcher ran Gate E (run `is466-ddays-af51bae8`, private engine, 89 BIST frames, 687
+   comparators) and the ledger row for `ddays:DDAYS_25` is recorded in `docs/gate_e_ledger.csv`
+   (`--measured 2026-12-03`).
+2. Verdict SHIP (above the issue's DISCLOSE/STRUCK bands) — nothing to revert, `DDAYS_25` ships
+   as-is.
+3. This repo's named test subset is green (below); the whole suites and the private repo's are
+   the launcher's to run.
