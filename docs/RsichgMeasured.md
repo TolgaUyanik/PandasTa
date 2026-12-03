@@ -75,7 +75,7 @@ over a zero `stdev` is `+-inf`). §G1 looked for this naturally: a walk held exa
 260 bars after a 120-bar warm-up (`_stretch_frame`). It does NOT reach `stdev == 0` in 380
 bars — the positive and negative Wilder-smoothed legs of `rsi` both decay toward 0 on the flat
 stretch, and in exact arithmetic their RATIO (= RSI) would stay perfectly constant, but the two
-independent EMA recursions round differently bar to bar and drift apart by ~3e-8, so `d` is
+independent EMA recursions round differently bar to bar and drift apart by ~3e-08, so `d` is
 exactly `0.0` on 126 of 260 flat bars but never for 50 consecutive ones.
 
 `tests/test_rsichg.py::test_explicit_zero_stdev_is_nan_not_inf` exercises the guard directly
