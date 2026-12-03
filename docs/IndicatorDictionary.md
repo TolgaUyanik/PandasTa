@@ -229,6 +229,7 @@ No counts are printed here (#331: a retyped or generated total is a line every p
 
 | indicator | inputs | params (defaults) | outputs — ML form | warm-up | what it measures |
 |---|---|---|---|---|---|
+| `basedepth` | H/L | `length=None` | `BASEDEPTH_35` SF | 34 | The largest decline from a high to a later low, as a fraction of that high, inside the trailing `length`-bar window (the current bar included). The… |
 | `drawdown` *(standalone)* | C | — | `DD` PX<br>`DD_PCT` SF<br>`DD_LOG` SF | 0 | Drawdown is a peak-to-trough decline during a specific period for an investment, trading account, or fund. It is usually quoted as the percentage… |
 | `log_return` | C | `length=None`, `cumulative=False` | `LOGRET_1` SF | 1 | Calculates the logarithmic return of a Series. See also: help(df.ta.log_return) for additional **kwargs a valid 'df'. |
 | `max_return` | C | `length=None` | `MAXRET_21` SF | 21 | The largest one-bar simple return over the last `length` bars, the current bar included. Stocks with a recent extreme up-day (lottery-like payoffs)… |
@@ -630,6 +631,7 @@ Indicators whose every column is `SF`, `BIN`, or `ORD` — no transformation nee
 - `ichimoku_ml`
 - `kalman_trend`
 - `ma_disparity`
+- `basedepth`
 - `log_return`
 - `max_return`
 - `mtd_ret`
