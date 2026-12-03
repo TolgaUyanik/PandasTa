@@ -278,7 +278,7 @@ module at HEAD.** `overlap_max.csv`: pooled max |rho| 0.6809297009058012 vs `vol
 manifest-side max 0.6809050344840532 vs `Volume_Ratio_20` (n 388,070), non_nan 388,080, non_zero
 387,124 — identical to the first run's `CLMX_VOL_120` row above to the last measured digit.
 Verdict **SHIP**, unchanged. `python docs/gate_e_ledger.py record
-/home/tolga/.issue-solver/runs/20261203-153120-465/gatee/is465-clmx-d6587860 --measured 2026-12-03`
+<launcher run dir>/gatee/is465-clmx-d6587860 --measured 2026-12-03`
 re-recorded the row: only `pandas_ta_src_sha1` (whole-tree hash, `d3ee142bf...`, moved because
 other indicators landed on `dev` since the first run) and `run_id` changed; `module_sha1`
 (`256412798c...`) and every measured number are unchanged.
