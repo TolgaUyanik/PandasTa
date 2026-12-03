@@ -215,6 +215,7 @@ Category = {
         "zlma",
     ],
     "performance": [
+        "basedepth",
         "log_return",
         "max_return",
         "mtd_ret",
