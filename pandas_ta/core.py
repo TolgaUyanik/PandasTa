@@ -2111,6 +2111,12 @@ class AnalysisIndicators(BasePandasObject):
                                       offset=offset, **kwargs)
         return self._post_process(result, **kwargs)
 
+    def clmx(self, length=None, offset=None, **kwargs):
+        close = self._get_column(kwargs.pop("close", "close"))
+        volume = self._get_column(kwargs.pop("volume", "volume"))
+        result = clmx(close=close, volume=volume, length=length, offset=offset, **kwargs)
+        return self._post_process(result, **kwargs)
+
     def corrdim_100(self, offset=None, **kwargs):
         close = self._get_column(kwargs.pop("close", "close"))
         result = corrdim_100(close=close, offset=offset, **kwargs)

@@ -262,6 +262,7 @@ No counts are printed here (#331: a retyped or generated total is a line every p
 | `c22_stretch_decreasing` | C | `length=None` | `C22STRETCHDEC_100` ORD | 100 | How long the recent returns kept falling, one after another: take the `length` trailing simple returns, mark every bar whose return is STRICTLY below… |
 | `c22_trev` | C | `length=None` | `C22TREV_100` SF | 100 | Z-score the last `length` daily simple returns and report the mean CUBE of the window's consecutive (lag-1) z-score differences -- positive when… |
 | `c22_whiten_timescale` | C | `length=None` | `C22WHITENTIMESCALE_100` SF | 100 | Over the last `length` daily simple returns, take the first difference (the residual of a trivial "forecast the previous value" predictor) and report… |
+| `clmx` | C/V | `length=None` | `CLMX_UP_120` SF<br>`CLMX_DN_120` SF<br>`CLMX_VOL_120` SF | 121 | Today's close-to-close return against the largest prior up return and the largest prior down return, and today's volume against the largest prior… |
 | `corrdim_100` | C | — | `CORRDIM_100` SF | 100 | How fast the fraction of close pairs of delay-embedded return patterns grows with the radius, over a 100-return window: the OLS slope of ln C(r) on… |
 | `covariance` | C | `other=None`, `length=None`, `ddof=None` | `COV_30_1` SF | 30 | The trailing covariance of two series over `length` bars. The two-series counterpart of `variance`, and the unnormalised counterpart of `correlation`. |
 | `cusum` | C | `length=None` | `CUSUM_100` SF | 100 | The largest standardised rise of log price over any earlier reference bar in a rolling window: for each reference bar n, the log change from n to the… |
@@ -658,6 +659,7 @@ Indicators whose every column is `SF`, `BIN`, or `ORD` — no transformation nee
 - `c22_stretch_decreasing`
 - `c22_trev`
 - `c22_whiten_timescale`
+- `clmx`
 - `corrdim_100`
 - `covariance`
 - `cusum`
