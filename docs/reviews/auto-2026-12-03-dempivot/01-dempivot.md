@@ -2,6 +2,9 @@
 
 ## Implementation summary
 
+(Files below are since removed — Gate E STRUCK all three columns on 2026-12-03 and the
+port was reverted; see `docs/DempivotMeasured.md` for the receipt.)
+
 - `pandas_ta/overlap/dempivot.py` — new indicator. `X = H + 2L + C` (C<O) / `2H + L + C`
   (C>O) / `H + L + 2C` (C==O, exact float equality, as ta4j codes it) from the prior bar;
   `P = X/4`, `R1 = X/2 - L`, `S1 = X/2 - H`; output `DMP_P`, `DMP_R1`, `DMP_S1` as
