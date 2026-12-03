@@ -17,11 +17,18 @@ band_t = 2.25 * ATR(20)_t
 free_t = +1 if low_t > mid_t + band_t; -1 if high_t < mid_t - band_t; else 0
 ```
 
-**Status: SHIPPED to `Category`; Gates A-E cleared (Gate E: SHIP, max |rho| 0.4551 vs
-`ATR_Bars_Above`), Gate F named-subset green.** `pandas_ta/volatility/grimesfree.py` ships one column, `GRIMESFREE_20_2.25`, in
-`{-1, 0, +1}`, scale-free. Tests: `tests/test_grimesfree.py` (11). Numbers:
+**Status: SHIPPED to `Category`; Gates A-D cleared; Gate E owed again.** A review-fix round
+(2026-12-04) added two disclosure sentences to the module docstring (Decisions 3 and 7 below),
+which changes the file's sha1 though not its computed output. Per this repo's `module_sha1`
+pinning, that invalidates the previously-recorded ledger row, so the row was deleted
+(`docs/gate_e_ledger.csv`) and Gate E reverts to "owed" until the launcher/owner re-runs and
+re-records it — the prior measurement (max |rho| 0.4551 vs `ATR_Bars_Above`, verdict SHIP, run
+`is467-grimesfree-282a5b2d`) is kept below for context and is not expected to change, since no
+computed step moved. `pandas_ta/volatility/grimesfree.py` ships one column, `GRIMESFREE_20_2.25`,
+in `{-1, 0, +1}`, scale-free. Tests: `tests/test_grimesfree.py` (11). Numbers:
 `python docs/measure_grimesfree.py` and `python docs/measure_grimesfree_cpu.py`, run from the
-repo root. Environment: Python 3.11.2, pandas 2.3.3, numpy 1.26.4. Measured 2026-12-03.
+repo root. Environment: Python 3.11.2, pandas 2.3.3, numpy 1.26.4. Measured 2026-12-03, review-fix
+round re-measured 2026-12-04.
 
 ## Decisions
 
@@ -43,7 +50,13 @@ repo root. Environment: Python 3.11.2, pandas 2.3.3, numpy 1.26.4. Measured 2026
    `C`, both expressions collapse to the same value in every case (`L <= C <= H` gives `H-L`;
    `C > H` gives `C-L`; `C < L` gives `H-C`) — proved in the module docstring, not merely asserted.
    `true_range`'s own NaN-on-first-bar behaviour (no `close_(t-1)`) matches the issue's rule
-   directly.
+   directly. One caveat, now disclosed in the module docstring too: `true_range`'s `high-low`
+   term is `non_zero_range(high, low)` (`pandas_ta/utils/_core.py`), not a bare subtraction -- it
+   adds `sys.float_info.epsilon` to EVERY bar's `high-low` the moment ANY bar in the series is
+   flat (`high == low`). BIST daily frames have flat bars, so the Gate E run almost certainly
+   carried that `+2.2e-16` per TR. The identity above is exact only up to that epsilon, which is
+   below the ULP of `band` at any realistic price (argued from float64 ULP math, not separately
+   measured with a flat-bar fixture) -- but it is not bit-exact as a blanket claim.
 4. **Both comparisons are strict**, exactly as the issue states (`>`/`<`, never `>=`/`<=`). Pinned
    by `tests/test_grimesfree.py::test_strict_comparisons_a_tie_at_the_band_is_zero_not_a_flag`,
    which finds the SELF-CONSISTENT tie point by iteration (bar `t`'s own `low` feeds bar `t`'s own
@@ -61,7 +74,13 @@ repo root. Environment: Python 3.11.2, pandas 2.3.3, numpy 1.26.4. Measured 2026
    `rolling(length, min_periods=length)` on `true_range` already enforces "no NaN among the
    trailing `length` TRs" for `ATR`; the flag itself is set to NaN wherever `mid.isna() |
    atr.isna()`, which is exactly "NaN until both EMA and ATR exist, and while any input in either
-   window is NaN" — `EMA`'s own NaN propagation (via `ema()`) is not re-derived.
+   window is NaN" — `EMA`'s own NaN propagation (via `ema()`) is not re-derived. One exception,
+   inherited from `ema()` rather than written here, now disclosed in the module docstring too: a
+   NaN inside the first `length` closes is skipped by `ema`'s SMA seed
+   (`close[0:length].mean()`, pandas default `skipna=True`, `pandas_ta/overlap/ema.py:22`) rather
+   than propagated, so the seed is a mean over fewer closes. The first flag bar is still NaN via
+   the ATR window either way, so this does not move where the column starts, only what the seed
+   averaged.
 
 ## A test bug caught during the port
 
@@ -111,8 +130,12 @@ cuts 100, 125, ..., 575 on a 600-bar synthetic OHLC frame; `high`, `low` and `cl
 - **10 independent 600-bar seeds (100-109):** every seed fires on all 580 non-warm-up bars; +1
   counts range 14-118, -1 counts range 25-75 across the ten seeds — neither sign is a fluke of one
   particular random walk.
-- Real-data reachability (counts on the 89 BIST frames) is the launcher's Gate E run to provide;
-  this receipt's synthetic numbers are not a substitute for it.
+- **Real-data reachability:** from the launcher's Gate E run (`is467-grimesfree-282a5b2d`) --
+  24,100 of the 397,069 real-data bars with a defined `GRIMESFREE_20_2.25` are non-zero (6.07%),
+  out of 398,849 pooled bars, so both-sign firing is not a synthetic artefact. Against Grimes's
+  own Table 7.1 mean of 3.4% free bars for 496 US large-cap stocks, 6.07% on 89 BIST frames is
+  about 1.8x Table 7.1's figure; different market, different universe size, not a claim either
+  number is wrong.
 
 ## Gate D — scale-free
 
@@ -162,19 +185,31 @@ disabled kernels): **11 passed**.
 
 ## Gate E — attribution
 
-Run `is467-grimesfree-282a5b2d`, 89 frames, 687 comparators (329 `compute_all` + 358 `ml_features`
-manifest), pooled n 397,069 bars. Measured 2026-12-03.
+**Owed again as of 2026-12-04.** The numbers below are from the launcher's completed run
+`is467-grimesfree-282a5b2d` (89 frames, 687 comparators: 329 `compute_all` + 358 `ml_features`
+manifest; pooled n 397,069 of 398,849 pooled bars; measured 2026-12-03) and are kept for context,
+not as a live ledger entry:
 
 | column | max \|rho\| (pooled) | against | n | per-frame max median \|rho\| | verdict |
 |---|---|---|---|---|---|
 | `GRIMESFREE_20_2.25` | 0.4551 | `ATR_Bars_Above` (manifest) | 397,069 | 0.4546 (89 frames, 0 of 89 ≥ 0.90) | **SHIP** |
 
 Both the pooled figure and the per-frame max median sit well under the SHIP line (< 0.76); no band
-threshold (DISCLOSE 0.76-0.80, DISCLOSE_GAP 0.80-0.90, STRUCK ≥ 0.90) is crossed. `GRIMESFREE_20_2.25`
-ships unchanged.
+threshold (DISCLOSE 0.76-0.80, DISCLOSE_GAP 0.80-0.90, STRUCK ≥ 0.90) is crossed.
 
-Ledger: recorded via `python docs/gate_e_ledger.py record <outputs dir> --measured 2026-12-03` into
-`docs/gate_e_ledger.csv` (row `grimesfree:GRIMESFREE_20_2.25`, verdict SHIP).
+**Why it is owed again:** this review-fix round (2026-12-04) added two disclosure sentences to
+`pandas_ta/volatility/grimesfree.py`'s docstring (the `non_zero_range` epsilon caveat and the
+`ema` SMA-seed `skipna` exception, Decisions 3 and 7 above). The edit changes no computed step —
+`git diff` touches only comment text inside the module docstring, no code path the function
+executes — but it does change the file's sha1, and `docs/gate_e_ledger.py record` pins
+`module_sha1` against the exact file it measured. `tests/test_gate_e_ledger.py::test_row_still_describes_its_module`
+failed the moment this was verified (made the edit, ran the test, confirmed the failure, then
+applied it for real), so the stale row was deleted from `docs/gate_e_ledger.csv` rather than left
+to fail CI — the sanctioned path this repo already used for the same situation in
+`docs/Svdent60Measured.md` ("Finding-fix session"). The launcher/owner re-runs
+`python docs/gate_e_ledger.py record <outputs dir> --measured <date>` to re-record it; the SHIP
+verdict and the numbers above are not expected to change, since the edit is docstring-only, but
+that is a prediction, not a re-measurement, so the row stays absent until one actually happens.
 
 ## Gate F — suites
 
@@ -193,10 +228,17 @@ failed**, the one failure being `test_gate_e_ledger.py::test_every_indicator_tha
 yet) had not landed. Re-measured after recording the ledger row (same command): **2,022 passed, 7
 skipped, 0 failed**. `tests/test_grimesfree.py` alone: **11 passed**.
 
+**Review-fix round, 2026-12-04** (same command, after the module docstring edit and the ledger
+row deletion described in Gate E above): **2,014 passed, 7 skipped, 1 failed** — the same
+expected failure, `test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one`, same
+counts as the pre-ledger-row measurement, confirming the row's absence is the only thing moved.
+`tests/test_grimesfree.py` alone: **11 passed** (unaffected — the module's computed output did
+not change, only its docstring).
+
 CPU-feature variant (`AVX512F AVX512_SKX AVX2 FMA3` disabled, standing in for a GitHub runner
 without AVX-512): `python docs/measure_grimesfree_cpu.py disable pytest` — **11 passed**
 (`tests/test_grimesfree.py` only; the ledger/readme/wiring modules above are not CPU-sensitive and
-are not re-run under this flag).
+are not re-run under this flag). Re-confirmed after the 2026-12-04 edit: still **11 passed**.
 
 Whole suites: run by issue-solver in clean worktrees (see the PR body).
 
@@ -213,6 +255,10 @@ now has `grimesfree`, placed alphabetically between `garman_klass` and `har_park
 
 ## Open
 
-1. Gate E is cleared (SHIP) and its ledger row recorded (above). Nothing further owed on Gate E.
-2. This repo's named test subset is green (re-run below, after the ledger row landed); the whole
+1. **Gate E is owed again.** It was cleared (SHIP) and recorded once (2026-12-03), then the
+   2026-12-04 docstring edit changed the module's sha1, invalidating that row; the row is deleted
+   from `docs/gate_e_ledger.csv` and the launcher/owner needs to re-run and re-record it. The prior
+   measured numbers are kept above for context and are not expected to move.
+2. This repo's named test subset is green except for the one expected failure
+   (`test_every_indicator_that_needs_a_row_has_one`, owed Gate E row — see item 1); the whole
    suites (both repos) remain the launcher's to run.

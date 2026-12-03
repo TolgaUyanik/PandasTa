@@ -37,7 +37,12 @@ min(low_t, close_(t-1))`: for `L <= H` and any `C`, `max(H, C) -
 min(L, C)` equals the three-term max in every case (`L <= C <= H` gives
 `H-L` both ways; `C > H` gives `C-L` both ways; `C < L` gives `H-C` both
 ways). `true_range` is NaN on the first bar (no `close_(t-1)`), matching
-the issue exactly.
+the issue exactly. One caveat: `true_range`'s `high-low` term is actually
+`non_zero_range(high, low)`, which adds `sys.float_info.epsilon` to the
+WHOLE series the moment any single bar is flat (`high == low`) -- the
+identity above is exact only up to that `2.2e-16`, below the ULP of
+`band` at any realistic price (argued from float64 ULP math, not
+separately measured with a flat-bar fixture).
 
 Both comparisons are STRICT, per the issue.
 
@@ -53,9 +58,14 @@ NaN RULES, read directly from the issue's "Definition": NaN until both
 `mid` and `ATR` exist -- bar index 20 (the 21st bar) at the shipped
 default -- and while any input in either window is NaN (`rolling(...,
 min_periods=length)` already enforces "no NaN among the trailing
-`length` TRs"; a NaN `close` poisons `EMA`'s own recursion forward from
-where it occurs, which is `ema`'s existing behaviour, not re-derived
-here).
+`length` TRs"; a NaN `close` after the seed poisons `EMA`'s own
+recursion forward from where it occurs, which is `ema`'s existing
+behaviour, not re-derived here). One exception: a NaN among the first
+`length` closes -- inside the seed window itself -- is skipped by
+`ema`'s SMA seed (`close[0:length].mean()`, pandas default
+`skipna=True`) rather than propagated, so the seed averages fewer than
+`length` closes; the column is still NaN at bar `length - 1` via the
+ATR window regardless.
 
 SCALE-FREE. For any `k > 0`: `EMA(k*close) = k*EMA(close)` (EMA is a
 linear combination of closes); `true_range(k*high, k*low, k*close) =
@@ -156,5 +166,10 @@ Returns:
     pd.Series: GRIMESFREE_{length}_{scalar}, in {-1, 0, +1}, scale-free.
         NaN until both the EMA and the ATR exist (bar index `length`, the
         `length + 1`-th bar, at the shipped default) and while any input
-        in either window is NaN.
+        in either window is NaN -- except a NaN among the first `length`
+        closes, inside the EMA's own seed window, which `ema`'s SMA seed
+        skips (pandas default `skipna=True`) rather than propagates; see
+        pandas_ta/volatility/grimesfree.py's module-level docstring, or
+        docs/GrimesfreeMeasured.md (Decision 7), for the full NaN-rule
+        disclosure.
 """
