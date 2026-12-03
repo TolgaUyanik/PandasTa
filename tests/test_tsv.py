@@ -1,23 +1,24 @@
 # -*- coding: utf-8 -*-
 """Tests for `pandas_ta.volume.tsv` -- Time Segmented Volume (issue #460): a rolling-18-bar
-sum of signed, volume-weighted one-bar close change, shipped as two scale-free ratios.
+sum of signed, volume-weighted one-bar close change, shipped as a bounded flow ratio.
 Source: Worden Brothers TSV, the math read in ta4j's `TimeSegmentedVolumeIndicator` (MIT).
-Measurements and the open gates are in `docs/TsvMeasured.md`.
+Measurements and Gate E (TSVM_18 STRUCK and removed, TSVB_18 DISCLOSE_GAP and shipped) are in
+`docs/TsvMeasured.md`.
 
 What these tests pin, in order of how much it would hurt to lose them:
 
 * CAUSALITY by future-perturbation: rewrite both close and volume from bar `j` onward (x1.37),
-  demand bars `[0:j]` of both output columns bit-identical with matching NaN masks, over 31
-  offsets. Three one-bar look-ahead mutants (the TSV sum, the |diff|*volume sum, or the volume
-  sum fed `.shift(-1)`) are each shown to change the output, then each caught at 31 of 31.
+  demand bars `[0:j]` of the output column bit-identical with matching NaN masks, over 31
+  offsets. Two one-bar look-ahead mutants (the TSV sum or the |diff|*volume sum fed
+  `.shift(-1)`) are each shown to change the output, then each caught at 31 of 31.
 * CORRECTNESS against an independent loop written from the issue's definition (plain Python
   sums, so a NaN anywhere in a window propagates through the sum exactly as the module's
   `rolling(length, min_periods=length)` trick is meant to), a hand-computed 4-bar sequence, the
-  length-18 warm-up (NaN until 19 closes exist), a flat window (TSVB NaN, not inf, when every
-  diff is 0), and a non-positive close or zero volume sum (TSVM NaN).
+  length-18 warm-up (NaN until 19 closes exist), and a flat window (TSVB NaN, not inf, when
+  every diff is 0).
 * SCALE-FREE under close and volume scaled by the SAME factor together (the issue's invariant):
   x8/x64 bit-identical, x10/x3.7 within tolerance, NaN masks matching.
-* Wiring: `Category`, the accessor, the column names `TSVB_18`/`TSVM_18`.
+* Wiring: `Category`, the accessor, the column name `TSVB_18`.
 """
 import importlib
 import types
@@ -49,13 +50,10 @@ def test_hand_computed():
     volume = Series([100.0, 200.0, 300.0, 400.0, 500.0])
     out = tsv(close, volume, length=3)
     # diffs: nan, 1, -2, 0, 3 ; signed = diff*volume: nan, 200, -600, 0, 1500
-    # bar3 window (diffs idx1-3): 200-600+0=-400 ; abs sum 200+600+0=800 ; vol sum 200+300+400=900
-    # bar4 window (diffs idx2-4): -600+0+1500=900 ; abs sum 600+0+1500=2100 ; vol sum 300+400+500=1200
+    # bar3 window (diffs idx1-3): 200-600+0=-400 ; abs sum 200+600+0=800
+    # bar4 window (diffs idx2-4): -600+0+1500=900 ; abs sum 600+0+1500=2100
     assert out["TSVB_3"].isna().tolist() == [True, True, True, False, False]
     assert out["TSVB_3"].iloc[3:].tolist() == pytest.approx([-400 / 800, 900 / 2100])
-    assert out["TSVM_3"].iloc[3:].tolist() == pytest.approx(
-        [-400 / (900 * 9.0), 900 / (1200 * 12.0)]
-    )
 
 
 def test_matches_an_independent_loop():
@@ -63,21 +61,17 @@ def test_matches_an_independent_loop():
     n, length = len(close), 18
     diff = np.concatenate([[np.nan], np.diff(close)])
     ref_b = np.full(n, np.nan)
-    ref_m = np.full(n, np.nan)
     for t in range(length, n):
         w = slice(t - length + 1, t + 1)
         tsv_t = sum(diff[w] * volume[w])        # plain sum: one NaN taints the whole window
         abs_t = sum(np.abs(diff[w]) * volume[w])
-        vol_t = sum(volume[w])
         if not np.isnan(tsv_t):
             ref_b[t] = tsv_t / abs_t if abs_t > 0 else np.nan
-            ref_m[t] = tsv_t / (vol_t * close[t]) if (vol_t > 0 and close[t] > 0) else np.nan
     out = tsv(Series(close), Series(volume), length=length)
-    for col, ref in (("TSVB_18", ref_b), ("TSVM_18", ref_m)):
-        got = out[col].values
-        assert (np.isnan(ref) == np.isnan(got)).all(), col
-        m = ~np.isnan(ref)
-        np.testing.assert_allclose(got[m], ref[m], rtol=1e-12)
+    got = out["TSVB_18"].values
+    assert (np.isnan(ref_b) == np.isnan(got)).all()
+    m = ~np.isnan(ref_b)
+    np.testing.assert_allclose(got[m], ref_b[m], rtol=1e-12)
 
 
 def test_one_nan_bar_blanks_the_window_not_just_itself():
@@ -99,30 +93,6 @@ def test_flat_window_gives_tsvb_nan_not_inf():
     # every diff is 0: TSV = 0, abs_sum = 0 -> TSVB is 0/0 masked to NaN, never inf
     assert out["TSVB_18"].iloc[17:].isna().all()
     assert (~np.isinf(out["TSVB_18"])).all()
-    # TSVM's denominator (vol_sum * close) is still positive, so 0 / positive = 0, not NaN
-    assert (out["TSVM_18"].iloc[18:] == 0.0).all()
-
-
-def test_tsvm_nan_on_nonpositive_close_or_zero_volume():
-    close = Series([1.0] * 18 + [-1.0])  # close_t <= 0 at the last (current) bar only
-    volume = Series([10.0] * 19)
-    out = tsv(close, volume, length=18)
-    assert np.isnan(out["TSVM_18"].iloc[18])          # close_t <= 0 blanks TSVM...
-    assert not np.isnan(out["TSVB_18"].iloc[18])      # ...but not TSVB, which ignores close_t
-
-    zero_vol = Series([0.0] * 20)
-    out2 = tsv(Series(range(1, 21)).astype(float), zero_vol, length=18)
-    assert out2["TSVM_18"].isna().all()               # SUM(volume) == 0
-
-
-def test_tsvm_gate_is_pointwise_on_close_t_not_the_window():
-    # A negative close strictly INSIDE the window, not at the current bar, must NOT
-    # blank TSVM: the issue's "close_t <= 0" gate reads only the current bar's close.
-    close = Series([1.0] * 9 + [-1.0] + [1.0] * 9)
-    volume = Series([10.0] * 19)
-    out = tsv(close, volume, length=18)
-    assert not np.isnan(out["TSVM_18"].iloc[18])
-    assert not np.isnan(out["TSVB_18"].iloc[18])
 
 
 def test_offset_and_fillna():
@@ -164,7 +134,6 @@ MUTANTS = {
     "tsv_raw": ("tsv_raw = signed.rolling(", "tsv_raw = signed.shift(-1).rolling("),
     "abs_sum": ("abs_sum = (diff.abs() * volume).rolling(",
                 "abs_sum = (diff.abs() * volume).shift(-1).rolling("),
-    "vol_sum": ("vol_sum = volume.rolling(", "vol_sum = volume.shift(-1).rolling("),
 }
 
 OFFSETS = range(60, 580, 17)  # 31 offsets, inside the 600-bar frame
@@ -244,7 +213,7 @@ def test_name_registration_and_accessor():
     df = DataFrame({"open": 1.0, "high": 1.0, "low": 1.0, "close": close, "volume": volume})
     assert "tsv" in ta.Category["volume"]
     out = df.ta.tsv()
-    assert list(out.columns) == ["TSVB_18", "TSVM_18"]
+    assert list(out.columns) == ["TSVB_18"]
     pd.testing.assert_frame_equal(out, tsv(close, volume))
     custom = df.ta.tsv(length=10)
-    assert list(custom.columns) == ["TSVB_10", "TSVM_10"]
+    assert list(custom.columns) == ["TSVB_10"]
