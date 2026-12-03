@@ -1441,11 +1441,6 @@ class AnalysisIndicators(BasePandasObject):
         result = rsi_divergence(high=high, low=low, close=close, rsi_length=rsi_length, pivot_left=pivot_left, pivot_right=pivot_right, min_lookback=min_lookback, max_lookback=max_lookback, rsi_oversold=rsi_oversold, rsi_overbought=rsi_overbought, offset=offset, **kwargs)
         return self._post_process(result, **kwargs)
 
-    def rsichg(self, rsi_length=None, stdev_length=None, offset=None, **kwargs):
-        close = self._get_column(kwargs.pop("close", "close"))
-        result = rsichg(close=close, rsi_length=rsi_length, stdev_length=stdev_length, offset=offset, **kwargs)
-        return self._post_process(result, **kwargs)
-
     def rsx(self, length=None, drift=None, offset=None, **kwargs):
         close = self._get_column(kwargs.pop("close", "close"))
         result = rsx(close=close, length=length, drift=drift, offset=offset, **kwargs)

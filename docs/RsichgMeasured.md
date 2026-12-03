@@ -8,13 +8,14 @@ standard-deviation window or its `ddof`. This port's own choices (per the issue)
 clip (a monotone squash a rank-based check does not need), `N = 50`, `ddof = 1`.
 
 **Status: Gates A, B, D cleared on synthetic data; Gate C is the synthetic floor (real-data
-counts owed); Gate E PENDING — run by issue-solver after this session.**
+counts confirmed by the Gate E run); Gate E STRUCK (pooled \|ρ\| 0.9638 vs `log_return`) —
+port REVERTED. This file is the receipt.**
 
-Shipped: `pandas_ta/momentum/rsichg.py`, one column `RSICHG_<rsi_length>_<stdev_length>`
-(default `RSICHG_14_50`), dimensionless, unbounded. Tests: `tests/test_rsichg.py` (16, see
-below). Numbers: `python docs/measure_rsichg.py` (all sections) / `python
-docs/measure_rsichg.py <SECTION>`. Environment: Python 3.11.2, numpy 1.26.4, pandas 2.3.3,
-Linux. Measured 2026-12-03.
+Reverted: `pandas_ta/momentum/rsichg.py` (one column, `RSICHG_<rsi_length>_<stdev_length>`,
+default `RSICHG_14_50`, dimensionless, unbounded), its wiring, `tests/test_rsichg.py` (16
+tests) and `docs/measure_rsichg.py` / `docs/measure_rsichg_cpu.py` — all removed in the commit
+that closes this issue. Numbers below were measured on the code before removal. Environment:
+Python 3.11.2, numpy 1.26.4, pandas 2.3.3, Linux. Measured 2026-12-03.
 
 ## Formula
 
@@ -136,29 +137,46 @@ cancels algebraically in the RSI itself, and `rsichg` divides one RSI quantity (
 
 ## Gate E — Attribution
 
-**PENDING: run by issue-solver after this session, per the task rules.** Nothing in this
-worktree reads `../Backtesting`.
+Measured 2026-12-03 by the launcher's harness (`gate_e_overlap.py run --module
+pandas_ta.momentum.rsichg --name rsichg`), 89 BIST frames, 687 comparators
+(329 `compute_all` + 358 `ml_features` manifest), n = 393153 pooled bars. Run dir:
+`gatee/is462-rsichg-4b15deca`.
+
+| column | max \|ρ\| (pooled) | against | n | per-frame max median \|ρ\| | against (per-frame) | verdict |
+|---|---|---|---|---|---|---|
+| `RSICHG_14_50` | 0.9638 | `log_return` (compute_all) | 393153 | 0.9666 | `log_return` | **STRUCK** |
+
+Band applied (`r3-perframe-0.90`, CLAUDE.md): STRUCK if pooled \|ρ\| ≥ 0.90 or a top-5
+comparator's per-frame median ≥ 0.90. Both hold here (0.9638 pooled, 0.9666 per-frame median,
+100% of 89 frames ≥ 0.90) — `RSICHG_14_50` restates `log_return` (plain one-bar log return),
+not a distinct feature. No waiver exists for this column (`ALLOWED_WAIVERS` only covers `pfe`
+#23 and `kalman_trend`'s `KFT_VEL` #22).
+
+**Outcome: ported column revoked.** The only shipped column (`RSICHG_14_50`) is STRUCK and the
+port ships no other column, so there is nothing left to ship. Per the issue's Done when ("measured
+and reverted... closes this exactly as well as a ship") and CLAUDE.md's Gate E row, the module,
+its wiring and its tests are removed in this commit; this file is kept as the receipt.
 
 ## Gate F — Suites
 
-Commands run this session (never the whole suite — the launcher runs that):
-
-```
-python -m pytest -q tests/test_rsichg.py tests/test_readme_counts.py \
-    tests/test_altport2_ports.py tests/test_wiring_accessors.py \
-    tests/test_ml_companions.py tests/test_gate_e_ledger.py \
-    tests/test_pine_coverage_csv.py tests/test_prose_counts_match_the_csvs.py
-```
-
-Result: 1 failed, 1993 passed, 7 skipped. The 1 failure is
-`tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one` — expected per the
-task rules until the launcher's Gate E run and a receipt session record this port's ledger row,
-not a finding.
-
-`tests/test_rsichg.py` alone: 16 passed. Re-run under numpy's reduced CPU dispatch (`python
+Before the revert, `tests/test_rsichg.py` alone: 16 passed (including the Gate B mutant test
+and the Gate D scale test). Re-run under numpy's reduced CPU dispatch (`python
 docs/measure_rsichg_cpu.py`, which sets `NPY_DISABLE_CPU_FEATURES=AVX512F AVX512_SKX AVX2
 FMA3` before numpy is imported — confirmed still enabled on this machine before the override:
 `AVX512F`, `AVX512_SKX`, `AVX2`, `FMA3` all present; after the override, none of the four are
-in the still-enabled list): 16 passed.
+in the still-enabled list): 16 passed. Both the test module and the CPU wrapper are removed
+with the port.
+
+After the revert (module, wiring and tests removed, Gate E ledger row recorded, this file kept
+as the receipt), the wiring/regression modules the task rules name:
+
+```
+python -m pytest -q tests/test_readme_counts.py tests/test_altport2_ports.py \
+    tests/test_wiring_accessors.py tests/test_ml_companions.py tests/test_gate_e_ledger.py \
+    tests/test_pine_coverage_csv.py tests/test_prose_counts_match_the_csvs.py
+```
+
+Result: 1979 passed, 7 skipped, 0 failed — no `tests/test_rsichg.py` to list, since the revert
+removed it.
 
 Whole suites: run by issue-solver in clean worktrees (see the PR body).
