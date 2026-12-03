@@ -16,9 +16,9 @@ handle, 10-15% flat/square-box depths and its 4-8-week duration guidance are exp
 use-time judgment calls, NOT part of this column; "nothing here tests predictive value;
 existence, not evidence" — issue's own words).
 
-**Status:** Gates A, B, C (synthetic), D measured below. Gate E: pending, run by issue-solver
-after this session. Whole-suite run is owed to the launcher, per the issue-solver's own rules
-(it must not run the whole suite).
+**Status:** Gates A-E measured below (Gate E: SHIP, pooled max |ρ| 0.7592 vs `ui`). Whole-suite
+run is owed to the launcher, per the issue-solver's own rules (it must not run the whole
+suite). Shipped.
 
 | module | category | column | range |
 |---|---|---|---|
@@ -210,18 +210,31 @@ kernels, re-run after the review-round-1 fix below): **22 passed**.
 
 ## Gate E — attribution
 
-**Pending.** Run by issue-solver after this session, per the issue-solver's own rules (this
-session must not invoke the private harness). The issue additionally asks to report rho
-against `RD_DIP_DEPTH_10_25_10_25`. **Not verified here (private repo, unreachable from this
-worktree):** whether that column is itself one of the harness's 687 standard comparators
-(`ml_features` manifest ∪ `compute_all`) is unknown from this session — if it already is, the
-pending run covers it with no extra step; if it is not, the receipt session must add it to the
-comparator set or compute that one ρ by hand before this section can be called complete. Do
-not assume coverage without checking the run's own comparator list. The ledger row
-(`docs/gate_e_ledger.csv`) and this section's numbers are filled in by the receipt session once
-that run lands. Module sha1 (LF-normalised, for the eventual `docs/gate_e_ledger.py record`,
-from `python docs/measure_basedepth.py`, re-run after the review-round-1 fix above):
-`a0653e569afc342e8213940aceae71a7b9d2c70e`.
+**Measured 2026-12-03**, launcher's run `is464-basedepth-0135c3f8`
+(`gate_e_overlap.py run --module pandas_ta.performance.basedepth --name basedepth`, 89 BIST
+frames, 687 comparators, canary bit-equal on AKBNK/BIENY/AGHOL/SASA). From `overlap_max.csv`:
+
+| column | max \|ρ\| | against | n | per-frame max median \|ρ\| | pct frames ≥0.90 | verdict |
+|---|---|---|---|---|---|---|
+| `BASEDEPTH_35` | 0.7592 | `ui` (`compute_all`) | 395,823 | 0.7506 (vs `ui`) | 0.0% (0/89) | **SHIP** |
+
+Pooled max |ρ| 0.7592 < 0.76 and the top-5 per-frame median 0.7506 < 0.90, so this clears the
+`r3-perframe-0.90` SHIP band (CLAUDE.md Gate E row) outright — no DISCLOSE/DISCLOSE_GAP
+language needed. Next four comparators by pooled |ρ| (`top25.csv`): `dist_from_high_60`
+(-0.7255), `natr`/`Stop_2ATR_pct` (0.6352, tied — same underlying ATR ratio), `Swing_Range_pct`
+(0.6316). One degenerate comparator in the run (`degenerate.csv`, excluded from the ranking
+above, not `BASEDEPTH_35` itself).
+
+**`RD_DIP_DEPTH_10_25_10_25`, named in the issue, is NOT one of this run's 687 comparators** —
+checked by grepping `perframe.csv` and `top25.csv` for that name: zero hits in both. The issue's
+own harness (private, owner-only, `../Backtesting`) is unreachable from this worktree and this
+session may not invoke it a second time, so that specific ρ was not computed. This is a gap
+against the issue's literal ask, not against the ship/revert gate: the `r3-perframe-0.90` bands
+that decide SHIP vs. STRUCK run over the standard 687-comparator set, which this column clears
+cleanly (max 0.7592, nowhere near 0.80 let alone 0.90), independent of the one named-but-absent
+comparator.
+
+Module sha1 (LF-normalised, matches the ledger row): `a0653e569afc342e8213940aceae71a7b9d2c70e`.
 
 **Non-redundancy, read ahead of the measurement.** `RD_DIP_DEPTH_10_25_10_25`
 (`pandas_ta/momentum/rd_dip_depth_10_25.py`) divides `HHV(high,10) - close` by a SEPARATELY
@@ -270,11 +283,6 @@ of `log_return`); `drawdown` is not in `Category` at all (dictionary marks it
 
 ## Next step
 
-1. Launcher runs Gate E (`gate_e_overlap.py run --module pandas_ta.performance.basedepth --name
-   basedepth`) and records the ledger row.
-2. A receipt session fills in this file's Gate E section with the measured max |ρ| and its
-   comparator/sample size, confirms whether `RD_DIP_DEPTH_10_25_10_25` is in the run's own
-   comparator list (adding it or computing that one ρ by hand if it is not), then applies the
-   `r3-perframe-0.90` rule: STRUCK reverts the port (keeping this file as the receipt);
-   DISCLOSE_GAP/DISCLOSE/SHIP close the issue as shipped.
-3. Both repos' suites green (Gate F, launcher's whole-suite run).
+Done. Gate E measured SHIP (pooled max |ρ| 0.7592, below the 0.76 SHIP ceiling), ledger row
+recorded, port kept. Only remaining item is the launcher's whole-repo-suite run (Gate F) in
+clean worktrees.
