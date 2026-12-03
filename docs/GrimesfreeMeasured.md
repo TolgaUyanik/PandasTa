@@ -17,8 +17,8 @@ band_t = 2.25 * ATR(20)_t
 free_t = +1 if low_t > mid_t + band_t; -1 if high_t < mid_t - band_t; else 0
 ```
 
-**Status: SHIPPED to `Category`; Gates A-D cleared, Gate F named-subset green. Gate E pending
-(launcher).** `pandas_ta/volatility/grimesfree.py` ships one column, `GRIMESFREE_20_2.25`, in
+**Status: SHIPPED to `Category`; Gates A-E cleared (Gate E: SHIP, max |rho| 0.4551 vs
+`ATR_Bars_Above`), Gate F named-subset green.** `pandas_ta/volatility/grimesfree.py` ships one column, `GRIMESFREE_20_2.25`, in
 `{-1, 0, +1}`, scale-free. Tests: `tests/test_grimesfree.py` (11). Numbers:
 `python docs/measure_grimesfree.py` and `python docs/measure_grimesfree_cpu.py`, run from the
 repo root. Environment: Python 3.11.2, pandas 2.3.3, numpy 1.26.4. Measured 2026-12-03.
@@ -162,7 +162,19 @@ disabled kernels): **11 passed**.
 
 ## Gate E — attribution
 
-Gate E: pending, run by issue-solver after this session.
+Run `is467-grimesfree-282a5b2d`, 89 frames, 687 comparators (329 `compute_all` + 358 `ml_features`
+manifest), pooled n 397,069 bars. Measured 2026-12-03.
+
+| column | max \|rho\| (pooled) | against | n | per-frame max median \|rho\| | verdict |
+|---|---|---|---|---|---|
+| `GRIMESFREE_20_2.25` | 0.4551 | `ATR_Bars_Above` (manifest) | 397,069 | 0.4546 (89 frames, 0 of 89 ≥ 0.90) | **SHIP** |
+
+Both the pooled figure and the per-frame max median sit well under the SHIP line (< 0.76); no band
+threshold (DISCLOSE 0.76-0.80, DISCLOSE_GAP 0.80-0.90, STRUCK ≥ 0.90) is crossed. `GRIMESFREE_20_2.25`
+ships unchanged.
+
+Ledger: recorded via `python docs/gate_e_ledger.py record <outputs dir> --measured 2026-12-03` into
+`docs/gate_e_ledger.csv` (row `grimesfree:GRIMESFREE_20_2.25`, verdict SHIP).
 
 ## Gate F — suites
 
@@ -175,12 +187,11 @@ python -m pytest -q tests/test_grimesfree.py tests/test_readme_counts.py \
     tests/test_pine_coverage_csv.py tests/test_prose_counts_match_the_csvs.py
 ```
 
-Measured 2026-12-03: **2,014 passed, 7 skipped, 1 failed**, the one failure being
-`test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one` — expected, per the
-issue-solver's own rules: `GATE_E_PENDING_OK` is unset locally, so the owed row for `grimesfree`
-(new to `Category`, no ledger row yet) fails here instead of skipping, exactly as CI with
-`GATE_E_PENDING_OK=1` would skip it under "Gate E owed". `tests/test_grimesfree.py` alone: **11
-passed**.
+Measured 2026-12-03 (first run, before the Gate E ledger row): **2,014 passed, 7 skipped, 1
+failed**, the one failure being `test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one`
+— expected at that point, since the owed row for `grimesfree` (new to `Category`, no ledger row
+yet) had not landed. Re-measured after recording the ledger row (same command): **2,022 passed, 7
+skipped, 0 failed**. `tests/test_grimesfree.py` alone: **11 passed**.
 
 CPU-feature variant (`AVX512F AVX512_SKX AVX2 FMA3` disabled, standing in for a GitHub runner
 without AVX-512): `python docs/measure_grimesfree_cpu.py disable pytest` — **11 passed**
@@ -202,7 +213,6 @@ now has `grimesfree`, placed alphabetically between `garman_klass` and `har_park
 
 ## Open
 
-1. Gate E is owed: the launcher runs `gate_e_overlap.py` after this session; the ledger row for
-   `grimesfree:GRIMESFREE_20_2.25` is recorded by the receipt session once that run lands.
-2. This repo's named test subset is green except the expected Gate-E-owed failure above; the whole
-   suites (both repos) and Gate E itself are the launcher's to run.
+1. Gate E is cleared (SHIP) and its ledger row recorded (above). Nothing further owed on Gate E.
+2. This repo's named test subset is green (re-run below, after the ledger row landed); the whole
+   suites (both repos) remain the launcher's to run.
