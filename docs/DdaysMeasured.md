@@ -144,8 +144,8 @@ measured AFTER this fix — the NaN-handling bug never contaminated a reported n
   above happens to land on either extreme at `length=25` -- that is a property of those particular
   random walks, not of the column's own range.
 - **Real-data reachability:** from the launcher's Gate E run (see Gate E below) — 391,459 of
-  396,624 pooled real-data bars (98.7%) are non-zero, so `DDAYS_25` is not a near-constant zero
-  column on the 89 BIST frames.
+  396,624 real-data bars with a defined `DDAYS_25` (98.7%) are non-zero, out of 398,849 pooled
+  bars total, so `DDAYS_25` is not a near-constant zero column on the 89 BIST frames.
 
 ## Gate D — scale-free
 
@@ -169,8 +169,9 @@ through the sign of `ret_t - (-loss)` where `ret_t = close_t/close_(t-1) - 1` is
 rescale factor `k` cancels exactly for ANY `k > 0`, in exact arithmetic, and the measured run found
 no float64 rounding case where it did not), and reads `volume` only through the SIGN of
 `volume_t - volume_(t-1)`, unaffected by multiplying both sides by the same positive `k`.
-`tests/test_ddays.py` asserts `pd.testing.assert_series_equal` (not a tolerance) at all four
-factors, for price and volume separately (8 parametrized tests).
+`tests/test_ddays.py` asserts `pd.testing.assert_series_equal` (bit-identical) at x8/x64 for price
+and volume; `np.testing.assert_allclose(rtol=0, atol=1e-9)` at x10/x3.7 — 8 parametrized tests. The
+measured x10/x3.7 max|diff| was 0.0 (table above), stronger than the test's tolerance demands.
 
 Non-vacuity: 875 of 900 bars fire (Gate C above), 12 distinct values, both strictly inside `[0, 1]`
 confirmed by `((out >= 0.0) & (out <= 1.0)).all()`.
@@ -203,8 +204,8 @@ sign comparison or an exact ratio cancellation). `python docs/measure_ddays_cpu.
 ## Gate E — attribution
 
 **Measured 2026-12-03** (run `is466-ddays-af51bae8`, launcher's Gate E harness, 89 frozen BIST
-frames, 687 comparators = `compute_all` 329 ∪ `ml_features` manifest `1d` 358, pooled 396,624
-bars of which 396,614 co-defined against the max comparator):
+frames, 687 comparators = `compute_all` 329 ∪ `ml_features` manifest `1d` 358, 398,849 pooled bars,
+`DDAYS_25` defined on 396,624 of them, 396,614 co-defined against the max comparator):
 
 - **Pooled max |ρ|: 0.5979386053393249**, against `OBV_Slope_norm` (manifest), n=396,614, sign
   negative (ρ = −0.5979386053393249).
@@ -217,18 +218,20 @@ bars of which 396,614 co-defined against the max comparator):
   per-frame-median).
 - **Degenerate comparators excluded:** 1 of 687 (`squeeze_SQZ_NO`, constant on this universe) —
   harness-reported, not this module's own output.
-- **Non-vacuity on real data:** `non_nan` 396,624 of 396,624 pooled bars defined; `non_zero`
-  391,459 of those (98.7%) — `DDAYS_25` is not a near-constant zero column on real BIST data.
+- **Non-vacuity on real data:** `non_nan` 396,624 of `pooled_bars` 398,849 (99.44%) — the 2,225
+  blank bars are exactly 89 × 25 warm-up; `non_zero` 391,459 of those (98.7%) — `DDAYS_25` is not a
+  near-constant zero column on real BIST data.
 
 **The issue's own named comparators, `G191_040_26` and `VSUMD_20`:** the harness's `top25.csv`
 lists only the 25 strongest of the 687 comparators by pooled |ρ|, and neither name appears in it
-— the weakest listed entry is `WT2` at 0.5193429212880956 (n=396,624). The harness does not emit
-per-comparator numbers outside that top 25, so the exact real-data ρ against these two is not
-available from this run; what is measured is the bound **|ρ| < 0.5193429212880956 for both, on
-real data**. The pre-existing synthetic-only check (`python docs/measure_ddays.py E0`, 1200-bar
-frame, seed 4 close / seed 14 volume) gives a rough prior — `G191_040_26` ρ=−0.663759 (n=1174),
-`VSUMD_20` ρ=0.052151 (n=1175) — but is not a substitute for the real-data bound above; both
-numbers are kept for context only.
+— the weakest listed entry is `WT2` at 0.5193429212880956 (n=396,624). The harness's per-run output
+is max-only, so membership in the 687-comparator set cannot be confirmed from it either. If the set
+contains them, their real-data |ρ| is **≤ 0.5193429212880956 for both**, since neither won a
+top-25 slot; an absent name is equally consistent with "weaker than `WT2`" and "never compared", so
+this is a conditional bound, not a measured value. The pre-existing synthetic-only check (`python
+docs/measure_ddays.py E0`, 1200-bar frame, seed 4 close / seed 14 volume) gives a rough prior —
+`G191_040_26` ρ=−0.663759 (n=1174), `VSUMD_20` ρ=0.052151 (n=1175) — but is not a substitute for the
+real-data bound above; both numbers are kept for context only.
 
 ## Gate F — suites
 
@@ -241,12 +244,15 @@ python -m pytest -q tests/test_ddays.py tests/test_readme_counts.py \
     tests/test_pine_coverage_csv.py tests/test_prose_counts_match_the_csvs.py
 ```
 
-Measured 2026-12-03 (after the review-round fixes below): **2,024 passed, 7 skipped, 1 failed**, the
-one failure being `test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one` — expected,
+First measured 2026-12-03 (after the review-round fixes below, before the ledger row landed):
+**2,024 passed, 7 skipped, 1 failed**, the one failure being
+`test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one` — expected at that point,
 per the issue-solver's own rules: `GATE_E_PENDING_OK` is unset locally, so the owed row for `ddays`
-(new to `Category`, no ledger row yet) fails here instead of skipping, exactly as CI with
-`GATE_E_PENDING_OK=1` would skip it under "Gate E owed". `tests/test_ddays.py` alone: **29 passed**
-(26 at the port session's first green run, +3 added in the review round below).
+(new to `Category`, no ledger row yet) failed here instead of skipping, exactly as CI with
+`GATE_E_PENDING_OK=1` would skip it under "Gate E owed". Re-run at HEAD after the ledger row was
+recorded (commit `32eaf34`, Gate E section above): **2,032 passed, 7 skipped, 0 failed**.
+`tests/test_ddays.py` alone: **29 passed** (26 at the port session's first green run, +3 added in
+the review round below).
 
 CPU-feature variant (`AVX512F AVX512_SKX AVX2 FMA3` disabled, standing in for a GitHub runner
 without AVX-512): `python docs/measure_ddays_cpu.py disable pytest` — **29 passed**
@@ -280,6 +286,31 @@ A fresh reviewer subagent found 4 MAJOR findings, none Gate-E-pending noise:
 
 All four fixes applied in this session, re-verified against the full named test command (above):
 2,024 passed (+3 over the pre-review 2,021, matching the 3 new/renamed tests), 0 new failures.
+
+## Review round 2 (Fletcher, pre-push gate, HEAD `32eaf34`)
+
+A fresh reviewer found 2 MAJOR and 2 MINOR findings, all in this receipt, none in the code or tests:
+
+1. **MAJOR** — Gate C and Gate E both divided `non_nan` (396,624) by itself and called the result
+   "pooled bars", asserting 100% real-data definedness; `meta.json`'s actual `pooled_bars` is
+   398,849, so the true figure is 99.44%, and the 2,225-bar gap is exactly 89 frames × 25 warm-up
+   bars — the module's own warm-up, confirmed on real BIST data. **Fixed:** Gate C and Gate E now
+   state `pooled_bars` (398,849) and `non_nan` (396,624) as distinct numbers, with the 99.44% figure
+   and the 89 × 25 warm-up cross-check spelled out.
+2. **MAJOR** — Gate F reported a live 1-failed result from before the ledger row was recorded, while
+   the same commit (`32eaf34`) had already recorded it, and the "Closed" section two screens below
+   said so. **Fixed:** re-ran the named command at HEAD; Gate F now records both the pre-ledger
+   failure (with its cause) and the post-ledger re-run — **2,032 passed, 7 skipped, 0 failed**.
+3. **MINOR** — Gate D's prose claimed all 8 scale tests use `assert_series_equal`; 4 of the 8
+   (`x10.0`/`x3.7`) use `np.testing.assert_allclose(rtol=0, atol=1e-9)`. **Fixed:** the sentence now
+   names both assertion styles and which factors use which.
+4. **MINOR** — the issue's named comparators (`G191_040_26`, `VSUMD_20`) were bounded with a strict
+   `<` against the top-25 floor, and the bound was stated unconditionally even though nothing in
+   `gatee/` confirms either name is inside the 687-comparator set. **Fixed:** the bound is now `≤`
+   and explicitly conditional on set membership, which the harness's max-only output cannot confirm.
+
+All four fixes applied in this session; re-verified against the full named test command (above):
+**2,032 passed, 7 skipped, 0 failed**, 0 new failures.
 
 Whole suites: run by issue-solver in clean worktrees (see the PR body).
 
