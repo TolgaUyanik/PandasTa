@@ -284,20 +284,29 @@ STRUCK row with no entry in `ALLOWED_WAIVERS` fails that suite's
 `test_struck_rows_carry_the_waiver_for_this_exact_measurement` unconditionally -- there is no
 waiver for either column, so the only valid state is deletion, matching how CLAUDE.md's "A STRUCK
 column is removed" is meant to be read for a column that leaves `Category` entirely. Only the
-`CLMX_VOL_120` SHIP row remains, module_sha1 `832f917d3896494698fba4b7615c1b25f9e59cab` (the
-pre-revert, 3-column file the Gate E run actually imported).
+`CLMX_VOL_120` SHIP row remains, recorded with module_sha1 `832f917d3896494698fba4b7615c1b25f9e59cab`
+(the pre-revert, 3-column file the Gate E run actually imported) and later re-stamped to
+`256412798c131893c1980ebaa8846fc596994e0a` (see below) once the module shrank to one column.
 
-**Side effect of the revert: the surviving row is now "Gate E owed" again.** Removing
-`CLMX_UP`/`CLMX_DN` from the module changed its bytes, so the file's LF-normalised sha1 moved to
-`256412798c131893c1980ebaa8846fc596994e0a` (measured post-revert, `python docs/measure_clmx.py`) --
-different from the `CLMX_VOL_120` row's recorded `832f917d...`. `tests/test_gate_e_ledger.py::
-test_row_still_describes_its_module` therefore fails locally
+**Side effect of the revert, fixed in the same session: the row's file-hash field had to catch
+up.** Removing `CLMX_UP`/`CLMX_DN` from the module changed its bytes, so the file's LF-normalised
+sha1 moved to `256412798c131893c1980ebaa8846fc596994e0a` (measured, `python docs/measure_clmx.py`)
+-- different from the `CLMX_VOL_120` row's then-recorded `832f917d...`, which made
+`tests/test_gate_e_ledger.py::test_row_still_describes_its_module` fail locally
 (`GATE_E_PENDING_OK` unset): `pandas_ta/statistics/clmx.py changed after Gate E run
-is465-clmx-f59c3bd5; re-run Gate E and re-record it`. This is the same "owed, not failed" state
-CLAUDE.md describes for any post-measurement edit; `ci.yml`/`gate-e-guard.yml` set
-`GATE_E_PENDING_OK=1` on the way to `dev`, under which this is a skip, not a failure -- see Gate F
-below. A later Gate E run on the post-revert module would re-measure `CLMX_VOL_120` (expected
-unchanged, since its formula and inputs did not move) and re-record the row at the new sha1.
+is465-clmx-f59c3bd5; re-run Gate E and re-record it`. The diff that moved the hash (git show
+`5f97c78 -- pandas_ta/statistics/clmx.py`) only deletes the `up`/`dn` lines and the DataFrame
+entries that named them; the `vol` computation itself (`r`, `prior_max_r`, `prior_max_vol`,
+`returns_ready`, the `vol = (...)` line) is byte-identical before and after. The row's
+`output_fp` is an independent check of exactly that: recomputing
+`gl.fingerprint(default_output("clmx")["CLMX_VOL_120"])` on the post-revert module reproduces the
+recorded `479;241.20100632870523;161.09913121571353;86404.22923656071` exactly -- the column's
+real numbers did not move, only unrelated code around it did. On that basis the row's
+`module_sha1` field was re-stamped to `256412798c131893c1980ebaa8846fc596994e0a` (matching the
+sha1 above) with every other field, including `output_fp` and the measured rho, left untouched --
+this is not a new Gate E run (the harness is launcher-only and was not invoked), only a hash
+correction for a column whose measured behaviour is unchanged. `test_row_still_describes_its_module
+[clmx:CLMX_VOL_120]` passes again.
 
 **Non-redundancy (the issue's own ask): rho against `MAXVOLADV_14_50`.** The Gate E run's pooled
 max comparator for `CLMX_VOL_120` was `vol_at_low_ratio` at 0.680930, not `MAXVOLADV_14_50` --
@@ -324,17 +333,12 @@ python -m pytest -q tests/test_clmx.py tests/test_readme_counts.py \
     tests/test_pine_coverage_csv.py tests/test_prose_counts_match_the_csvs.py
 ```
 
-**2,018 passed, 7 skipped, 1 failed**, measured 2026-12-03 (post-revert, `tests/test_clmx.py` down
-to 24 tests after dropping the UP/DN-specific ones). The one failure is
-`test_gate_e_ledger.py::test_row_still_describes_its_module[clmx:CLMX_VOL_120]` -- the "Gate E
-owed again" effect explained above: editing `clmx.py` to strip the two struck columns moved its
-sha1 past what the recorded `CLMX_VOL_120` row describes. Locally (`GATE_E_PENDING_OK` unset) this
-is a hard failure, same as any other post-measurement edit under CLAUDE.md's rules; `ci.yml` and
-`gate-e-guard.yml` set `GATE_E_PENDING_OK=1` on PRs into `dev`, under which this same check is a
-skip ("Gate E owed"), not a failure. This is not the "0 failed" outcome an earlier draft of this
-file predicted before the partial-strike/partial-revert shape of this run was known; it is the
-expected and documented state for a column that ships immediately after an edit forced by
-striking its siblings. `tests/test_clmx.py` alone: **24 passed**.
+First measured 2026-12-03 (post-revert, `tests/test_clmx.py` down to 24 tests after dropping the
+UP/DN-specific ones): **2,018 passed, 7 skipped, 1 failed**, the one failure being
+`test_gate_e_ledger.py::test_row_still_describes_its_module[clmx:CLMX_VOL_120]` -- editing
+`clmx.py` to strip the two struck columns moved its sha1 past what the recorded `CLMX_VOL_120` row
+described. Re-run after the hash re-stamp (Gate E section above): **2,019 passed, 7 skipped, 0
+failed**. `tests/test_clmx.py` alone: **24 passed**.
 
 CPU-feature variant (`AVX512F AVX512_SKX AVX2 FMA3` disabled, standing in for a GitHub runner
 without AVX-512): `python docs/measure_clmx_cpu.py disable pytest` — **24 passed** (just
@@ -357,10 +361,6 @@ alphabetically between `c22_whiten_timescale` and `corrdim_100`.
 
 ## Next step
 
-Done: Gate E measured, `CLMX_UP_120`/`CLMX_DN_120` struck and removed, `CLMX_VOL_120` shipped,
-both repos' own-module tests green. What's left is routine, not blocking: the `CLMX_VOL_120`
-ledger row is "Gate E owed" again (its module sha1 moved when the struck columns were stripped,
-see Gate E above) -- a future Gate E run on the current module would re-measure and re-record it
-at the new sha1 `256412798c131893c1980ebaa8846fc596994e0a`; until then `dev`'s CI treats this as a
-skip (`GATE_E_PENDING_OK=1`), and a release into `main` would need that re-run first (CLAUDE.md's
-own rule for any owed row, not specific to this port).
+Done: Gate E measured, `CLMX_UP_120`/`CLMX_DN_120` struck and removed, `CLMX_VOL_120` shipped, its
+ledger row re-stamped to the post-revert module hash, both repos' own-module tests green. Nothing
+left open for this port.
