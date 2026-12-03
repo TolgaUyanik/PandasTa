@@ -17,18 +17,17 @@ band_t = 2.25 * ATR(20)_t
 free_t = +1 if low_t > mid_t + band_t; -1 if high_t < mid_t - band_t; else 0
 ```
 
-**Status: SHIPPED to `Category`; Gates A-D cleared; Gate E owed again.** A review-fix round
-(2026-12-04) added two disclosure sentences to the module docstring (Decisions 3 and 7 below),
-which changes the file's sha1 though not its computed output. Per this repo's `module_sha1`
-pinning, that invalidates the previously-recorded ledger row, so the row was deleted
-(`docs/gate_e_ledger.csv`) and Gate E reverts to "owed" until the launcher/owner re-runs and
-re-records it — the prior measurement (max |rho| 0.4551 vs `ATR_Bars_Above`, verdict SHIP, run
-`is467-grimesfree-282a5b2d`) is kept below for context and is not expected to change, since no
-computed step moved. `pandas_ta/volatility/grimesfree.py` ships one column, `GRIMESFREE_20_2.25`,
+**Status: SHIPPED to `Category`; Gates A-F cleared.** A review-fix round (2026-12-04) added two
+disclosure sentences to the module docstring (Decisions 3 and 7 below), which changed the file's
+sha1 though not its computed output; per this repo's `module_sha1` pinning that briefly invalidated
+the recorded ledger row, so the row was deleted (`docs/gate_e_ledger.csv`) pending a re-run. The
+launcher re-ran Gate E on the post-edit tree (run `is467-grimesfree-a3c01de5`) and the row is
+recorded again: max |rho| 0.4551 vs `ATR_Bars_Above`, verdict SHIP, unchanged from the prior run —
+see Gate E below. `pandas_ta/volatility/grimesfree.py` ships one column, `GRIMESFREE_20_2.25`,
 in `{-1, 0, +1}`, scale-free. Tests: `tests/test_grimesfree.py` (11). Numbers:
 `python docs/measure_grimesfree.py` and `python docs/measure_grimesfree_cpu.py`, run from the
 repo root. Environment: Python 3.11.2, pandas 2.3.3, numpy 1.26.4. Measured 2026-12-03, review-fix
-round re-measured 2026-12-04.
+round re-measured 2026-12-04, Gate E ledger row re-recorded 2026-12-04.
 
 ## Decisions
 
@@ -185,31 +184,21 @@ disabled kernels): **11 passed**.
 
 ## Gate E — attribution
 
-**Owed again as of 2026-12-04.** The numbers below are from the launcher's completed run
-`is467-grimesfree-282a5b2d` (89 frames, 687 comparators: 329 `compute_all` + 358 `ml_features`
-manifest; pooled n 397,069 of 398,849 pooled bars; measured 2026-12-03) and are kept for context,
-not as a live ledger entry:
+**Recorded 2026-12-04**, run `is467-grimesfree-a3c01de5` (89 frames, 687 comparators: 329
+`compute_all` + 358 `ml_features` manifest; pooled n 397,069 of 398,849 pooled bars; measured
+against `pandas_ta_src_sha1` `1fbc6c08f01fac7e4c6cba0d1dc7fcf1841d5d04`, the tree carrying the
+docstring-only disclosure edit from the 2026-12-04 review-fix round):
 
 | column | max \|rho\| (pooled) | against | n | per-frame max median \|rho\| | verdict |
 |---|---|---|---|---|---|
 | `GRIMESFREE_20_2.25` | 0.4551 | `ATR_Bars_Above` (manifest) | 397,069 | 0.4546 (89 frames, 0 of 89 ≥ 0.90) | **SHIP** |
 
 Both the pooled figure and the per-frame max median sit well under the SHIP line (< 0.76); no band
-threshold (DISCLOSE 0.76-0.80, DISCLOSE_GAP 0.80-0.90, STRUCK ≥ 0.90) is crossed.
-
-**Why it is owed again:** this review-fix round (2026-12-04) added two disclosure sentences to
-`pandas_ta/volatility/grimesfree.py`'s docstring (the `non_zero_range` epsilon caveat and the
-`ema` SMA-seed `skipna` exception, Decisions 3 and 7 above). The edit changes no computed step —
-`git diff` touches only comment text inside the module docstring, no code path the function
-executes — but it does change the file's sha1, and `docs/gate_e_ledger.py record` pins
-`module_sha1` against the exact file it measured. `tests/test_gate_e_ledger.py::test_row_still_describes_its_module`
-failed the moment this was verified (made the edit, ran the test, confirmed the failure, then
-applied it for real), so the stale row was deleted from `docs/gate_e_ledger.csv` rather than left
-to fail CI — the sanctioned path this repo already used for the same situation in
-`docs/Svdent60Measured.md` ("Finding-fix session"). The launcher/owner re-runs
-`python docs/gate_e_ledger.py record <outputs dir> --measured <date>` to re-record it; the SHIP
-verdict and the numbers above are not expected to change, since the edit is docstring-only, but
-that is a prediction, not a re-measurement, so the row stays absent until one actually happens.
+threshold (DISCLOSE 0.76-0.80, DISCLOSE_GAP 0.80-0.90, STRUCK ≥ 0.90) is crossed. As predicted in
+the prior (2026-12-03) run `is467-grimesfree-282a5b2d` — invalidated only by a docstring sha1
+change, no computed step moved — the re-measured numbers are unchanged: max |rho| 0.4551 against
+the same comparator, same n, same per-frame median. Ledger row recorded with
+`python docs/gate_e_ledger.py record <outputs dir> --measured 2026-12-04`.
 
 ## Gate F — suites
 
@@ -255,10 +244,5 @@ now has `grimesfree`, placed alphabetically between `garman_klass` and `har_park
 
 ## Open
 
-1. **Gate E is owed again.** It was cleared (SHIP) and recorded once (2026-12-03), then the
-   2026-12-04 docstring edit changed the module's sha1, invalidating that row; the row is deleted
-   from `docs/gate_e_ledger.csv` and the launcher/owner needs to re-run and re-record it. The prior
-   measured numbers are kept above for context and are not expected to move.
-2. This repo's named test subset is green except for the one expected failure
-   (`test_every_indicator_that_needs_a_row_has_one`, owed Gate E row — see item 1); the whole
-   suites (both repos) remain the launcher's to run.
+1. This repo's named test subset is green (ledger row recorded, no owed-row failure remains); the
+   whole suites (both repos) remain the launcher's to run in clean worktrees.
