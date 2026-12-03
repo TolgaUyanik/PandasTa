@@ -45,10 +45,10 @@ the same four lengths (Design checks 4 and 6).
 
 | Gate | Result | Evidence |
 |---|---|---|
-| A Correctness | pass (derivation + three independent checks; no antropy oracle — see above) | module vs. a per-window-anchored `sliding_window_view` oracle: max\|diff\| 4.9e-14 to 7.5e-13 across 4 frames (1,440 of 1,440 bars each), Spearman 1.000000, NaN masks agree; module vs. a plain-Python `math.fsum` scalar loop (per-window anchor, no numpy): max\|diff\| 2.1e-15 on 280 bars; the issue's own trending-window identity, `sd(spread) ≈ \|slope\| · L / √12`, so the column should track `sd(noise-step) / \|slope\|` — measured ratio to the predicted value 0.66–0.71 across three slopes, same order of magnitude, not exact (the issue states an approximation) |
+| A Correctness | pass (derivation + three independent checks; no antropy oracle — see above) | module vs. a per-window-anchored `sliding_window_view` oracle: max\|diff\| 4.9e-14 to 7.5e-13 across 4 frames (1,440 of 1,440 bars each), Spearman 1.000000, NaN masks agree; module vs. a plain-Python `math.fsum` scalar loop (per-window anchor, no numpy): max\|diff\| 2.1e-15 on 280 bars; the issue's own trending-window identity, `sd(spread) ≈ \|slope\| · L / √12`, predicting the column as `sd(noise-step) / (\|slope\| · L / √12)` — measured ratio to that prediction 0.937–1.003 across three slopes (0.001/0.002/0.004), a few percent under 1 at the shallowest slope and rising to ~1 as the slope steepens, which is the random walk's own contribution to `sd(v)` (≈`sigma·√((L+1)/6)` ≈ 0.0127 at this `sigma`, in quadrature with the ramp's own spread) shrinking relative to the ramp as the ramp dominates — not "the issue states an approximation", which was the wrong cause named in an earlier draft of this receipt |
 | B Causality | pass | future-perturbation sweep, 35 offsets × 3 frames: real module 0/35 leaks on every frame; four mutants (write-shift, forward-diff, centered `var_v`, centered `var_dv`), each proven live, then caught 35/35 on all three frames |
-| C Reachability | synthetic only (see "Gate C" below for the real-data counts) | walk 1,440/1,500 fires, median 0.3773; tick-rounded 1,440/1,500, median 0.4106; AR(1) 1,440/1,500, median 0.2009; white noise 1,440/1,500, median 0.3662 |
-| D Scale-free | pass | ×8/×64 bit-identical on 1,440/1,440 bars across 3 frames; ×10/×3.7 within 3.4e-14 to 1.7e-13 (across all three frames and both scale factors), NaN masks matching, Spearman 1.000000; a plain `log(close)` spelling would be bit-equal on 0/1,440 at ×8, against 1,440/1,440 for the anchored spelling (Gate D3); `0 < 1,440 fires < 1,500 bars`, > 100 distinct values pinned in the test module |
+| C Reachability | synthetic only (see "Gate C" below for the real-data counts) | walk 1,440/1,500 fires, median 0.3773; tick-rounded 1,440/1,500, median 0.4106; AR(1) 1,440/1,500, median 0.2009; walk-second-seed ("white noise" below) 1,440/1,500, median 0.3662 |
+| D Scale-free | pass | ×8/×64 bit-identical on 1,440/1,440 bars across 3 frames; ×10/×3.7 within 3.4e-14 to 1.7e-13 (across all three frames and both scale factors), NaN masks matching, Spearman 1.000000; a plain `log(close)` spelling would be bit-equal on 0 or 1 of 1,440 at ×8 (CPU-dependent; see "CPU check"), against 1,440/1,440 for the anchored spelling (Gate D3); `0 < 1,440 fires < 1,500 bars`; `nunique() > 1` pinned at the default length, `> 100` at `length=2` |
 | E Attribution | **SHIP** — max \|ρ\| 0.5948 vs `ADX` (pooled, n=393,509); per-frame max median \|ρ\| 0.6003 vs `ADX` (89 frames, 0% of frames ≥0.90) | launcher's run, `docs/gate_e_ledger.csv` row `hjorthmob_60:HJORTHMOB_60`, measured 2026-12-03 |
 | F Suites | this repo, the module's own tests plus the wiring/ledger/dictionary suite (command below) | 63 passed (`test_hjorthmob_60.py`); see "Gate F" below for the full command and count |
 
@@ -60,17 +60,22 @@ Spearman ρ on four synthetic frames (n = 1,401, the overlap of both columns' fi
 
 | frame | ρ vs `LEAN_HURST_100_20` |
 |---|---|
-| walk (GBM, σ=1.5%/bar) | −0.5902 |
+| walk (GBM, σ=1.5%/bar, seed 11) | −0.5902 |
 | tick-rounded walk | −0.2850 |
 | AR(1) log-return path (φ=0.5) | −0.2272 |
-| white noise (iid log returns) | −0.4737 |
+| walk, second seed (GBM, σ=1.0%/bar, seed 31) | −0.4737 |
 
 Negative on every frame, as the issue's own hypothesis predicts: `LEAN_HURST_100_20` reads HIGH
 when a series is persistent/trending, and a trending window is exactly where `HJORTHMOB_60`'s
 denominator (the spread of the log close level) grows relative to its numerator (the per-bar
-return dispersion), so the ratio falls. Neither trivially 0 nor 1 on any frame; magnitude varies
-with the frame's own autocorrelation structure (strongest on the walk, weakest on the AR(1) path).
-This is a disclosure, not a Gate E measurement: no claim here substitutes for the launcher's run.
+return dispersion), so the ratio falls. Neither trivially 0 nor 1 on any frame. The last two rows
+are NOT two different regimes: `_white_noise` builds `100*exp(cumsum(normal))`, the identical form
+to `_walk` (only the seed and `sigma` differ), and `HJORTHMOB_60` is exactly invariant to a scaling
+of `sigma` (`sqrt(var(dv)/var(v))` is homogeneous of degree 0 in the noise scale). The spread
+between those two rows (−0.5902 vs −0.4737) is sampling noise between two draws of one law, not a
+structural difference; the AR(1) row (−0.2272) is the one genuinely different process here, with
+its own autocorrelation damping the ratio toward 0. This is a disclosure, not a Gate E measurement:
+no claim here substitutes for the launcher's run.
 
 ## Guards
 
@@ -122,10 +127,13 @@ python -m pytest -q tests/test_hjorthmob_60.py tests/test_readme_counts.py \
   tests/test_pine_coverage_csv.py tests/test_prose_counts_match_the_csvs.py
 ```
 
-Result (2026-12-03, after the CPU check above): `1 failed, 2018 passed, 7 skipped`. The one
-failure is `test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one`, EXPECTED until
-the launcher's Gate E run lands and a receipt session records this port's `docs/gate_e_ledger.csv`
-row — not a defect in this port. The 7 skips are the upstream correlation suite (CLAUDE.md: absent
+First run in this session (2026-12-03, before the Gate E ledger row landed): `1 failed, 2018
+passed, 7 skipped`. The one failure was `test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one`,
+EXPECTED at that point -- the launcher's Gate E run had not yet landed a `docs/gate_e_ledger.csv`
+row for this port.
+
+Re-run after the launcher's Gate E run and this receipt's ledger row (below): `2026 passed, 7
+skipped`, zero failures. The 7 skips are the upstream correlation suite (CLAUDE.md: absent
 `data/SPY_D.csv` fixture), unrelated to this port.
 
 Whole suites: run by issue-solver in clean worktrees (see the PR body).

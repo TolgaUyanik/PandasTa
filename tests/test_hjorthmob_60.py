@@ -70,11 +70,9 @@ WHAT THIS FILE PINS, in order of how much it would hurt to lose.
 Every number above comes from `docs/measure_hjorthmob_60.py`, whose run is
 transcribed in `docs/HjorthMob60Measured.md`.
 
-⚠ Gate C in THIS FILE is SYNTHETIC; real-data counts are owed to Gate E
-(the launcher's run, after this porting session). Until that run and the
-receipt record this port's `docs/gate_e_ledger.csv` row,
-`tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one`
-fails for `hjorthmob_60` -- expected, not a bug in this port.
+⚠ Gate C in THIS FILE is SYNTHETIC; real-data counts came from Gate E (the
+launcher's run). That run landed and `docs/gate_e_ledger.csv` carries the
+`hjorthmob_60` row (verdict SHIP) -- see docs/HjorthMob60Measured.md.
 """
 import importlib
 import inspect
@@ -115,6 +113,10 @@ def _ar1(n=1500, seed=7, sigma=0.01, phi=0.5):
 
 
 def _white_noise(n=1500, seed=31, sigma=0.01):
+    """Same law as `_walk` (GBM) at a different seed/sigma, not a distinct
+    regime -- the column is invariant to a scaling of sigma. Kept as a
+    second draw for the parametrized tests below, not as evidence of a
+    second frame type."""
     rng = np.random.default_rng(seed)
     return Series(100.0 * np.exp(np.cumsum(rng.normal(0.0, sigma, n))))
 
@@ -196,13 +198,20 @@ def test_the_module_is_as_accurate_as_an_fsum_loop():
 def test_tracks_the_issues_own_trending_window_identity():
     """The issue's own approximation: in a trending window the log-close
     spread is about `|slope| * L / sqrt(12)`, so the column should behave
-    like `sd(noise-step) / |slope|`, up to that constant -- a ballpark
-    check, since the issue states an approximation, not a worked example."""
+    like `sd(noise-step) / |slope|`, up to that constant. `_ramp_plus_noise`
+    adds its noise CUMULATIVELY (`np.cumsum`), so the per-bar step `dv[t]`
+    is `slope + eps[t]` and `sd(dv) = sigma` exactly -- no extra sqrt(2)
+    factor belongs here (that factor is only for iid noise added to the
+    LEVEL, `eps_t - eps_{t-1}`). The ratio of measured to predicted holds
+    to a few percent on these frames (measured in
+    docs/HjorthMob60Measured.md); the residual gap is the random walk's own
+    contribution to `sd(v)` (~`sigma*sqrt((length+1)/6)`), not an
+    approximation in the issue's identity."""
     close = _ramp_plus_noise()
     col = hjorthmob_60(close).dropna()
     slope, sigma = 0.002, 0.004
-    predicted = (math.sqrt(2.0) * sigma) / (slope * LENGTH / math.sqrt(12.0))
-    assert 0.2 * predicted < float(col.median()) < 5.0 * predicted
+    predicted = sigma / (slope * LENGTH / math.sqrt(12.0))
+    assert 0.8 * predicted < float(col.median()) < 1.2 * predicted
 
 
 def test_a_flatter_ramp_at_the_same_noise_reads_higher():

@@ -56,6 +56,10 @@ def ar1(n=1500, seed=7, sigma=0.01, phi=0.5):
 
 
 def white_noise(n=1500, seed=31, sigma=0.01):
+    """Same law as `walk` (GBM) at a different seed/sigma, not a distinct
+    regime: the column is invariant to a scaling of sigma, so this frame
+    only contributes sampling noise, not a new process -- see
+    docs/HjorthMob60Measured.md's disclosure table."""
     rng = np.random.default_rng(seed)
     return Series(100.0 * np.exp(np.cumsum(rng.normal(0.0, sigma, n))))
 
@@ -137,7 +141,7 @@ def gate_a():
         sigma = 0.004
         close = ramp_plus_noise(slope=slope, sigma=sigma)
         col = hjorthmob_60(close).dropna()
-        predicted = (math.sqrt(2.0) * sigma) / (slope * LENGTH / math.sqrt(12.0))
+        predicted = sigma / (slope * LENGTH / math.sqrt(12.0))
         print(f"  slope={slope} sigma={sigma}: median={float(col.median()):.4f} "
               f"predicted~={predicted:.4f} ratio={float(col.median()) / predicted:.3f}")
 
