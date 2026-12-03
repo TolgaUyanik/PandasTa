@@ -455,6 +455,7 @@ Category = {
         "b2_vol_above_mid_20",
         "bw_mfi",
         "cmf",
+        "ddays",
         "demand",
         "efi",
         "eom",
