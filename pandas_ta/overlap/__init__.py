@@ -3,6 +3,7 @@ from .alma import alma
 from .bpress import bpress
 from .dema import dema
 from .dema2 import dema2
+from .dempivot import dempivot
 from .ema import ema
 from .ema2 import ema2
 from .ema_align import ema_align

@@ -167,6 +167,7 @@ Category = {
         "bpress",
         "dema",
         "dema2",
+        "dempivot",
         "elder_envelope",
         "ema",
         "ema2",
