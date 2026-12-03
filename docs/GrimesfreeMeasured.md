@@ -17,17 +17,22 @@ band_t = 2.25 * ATR(20)_t
 free_t = +1 if low_t > mid_t + band_t; -1 if high_t < mid_t - band_t; else 0
 ```
 
-**Status: SHIPPED to `Category`; Gates A-F cleared.** A review-fix round (2026-12-04) added two
-disclosure sentences to the module docstring (Decisions 3 and 7 below), which changed the file's
-sha1 though not its computed output; per this repo's `module_sha1` pinning that briefly invalidated
-the recorded ledger row, so the row was deleted (`docs/gate_e_ledger.csv`) pending a re-run. The
-launcher re-ran Gate E on the post-edit tree (run `is467-grimesfree-a3c01de5`) and the row is
-recorded again: max |rho| 0.4551 vs `ATR_Bars_Above`, verdict SHIP, unchanged from the prior run —
-see Gate E below. `pandas_ta/volatility/grimesfree.py` ships one column, `GRIMESFREE_20_2.25`,
-in `{-1, 0, +1}`, scale-free. Tests: `tests/test_grimesfree.py` (11). Numbers:
+**Status: ships to `Category`; Gates A-D and F cleared, Gate E owed again.** A review-fix round
+(2026-12-04, round 2 of the pre-push gate) found the NaN rule was not actually implemented for a
+NaN `close`: the module docstring asserted it, backed by two mechanisms this repo had already
+measured to be false (`docs/ElderEnvelopeMeasured.md` on `ewm` holding through a gap; this port's
+own `true_range` call relying on `skipna=True`, which drops the NaN gap term instead of rejecting
+it). Fixed in code (`true_range`'s output is now masked by this module itself before the rolling
+mean, and the output mask adds `close.isna()` directly) rather than only reworded, with a new test
+(`test_a_nan_close_poisons_the_flag_for_the_full_atr_window`). This changed the file's sha1 (and
+hence `module_sha1`), so the previously recorded ledger row (run `is467-grimesfree-a3c01de5`) is
+stale and was deleted (`docs/gate_e_ledger.csv`), per this repo's own `docs/Svdent60Measured.md`
+precedent for the same situation — Gate E is owed again until a receipt session re-runs it against
+this tree. `pandas_ta/volatility/grimesfree.py` ships one column, `GRIMESFREE_20_2.25`,
+in `{-1, 0, +1}`, scale-free. Tests: `tests/test_grimesfree.py` (12). Numbers:
 `python docs/measure_grimesfree.py` and `python docs/measure_grimesfree_cpu.py`, run from the
 repo root. Environment: Python 3.11.2, pandas 2.3.3, numpy 1.26.4. Measured 2026-12-03, review-fix
-round re-measured 2026-12-04, Gate E ledger row re-recorded 2026-12-04.
+round 1 re-measured 2026-12-04, review-fix round 2 (the NaN-close fix) re-measured 2026-12-04.
 
 ## Decisions
 
@@ -69,15 +74,25 @@ round re-measured 2026-12-04, Gate E ledger row re-recorded 2026-12-04.
    `Output: GRIMESFREE_20_2.25`, which already states both numbers at the default. Pinned by
    `tests/test_grimesfree.py::test_naming_encodes_both_parameters`.
 6. **Category: volatility.** The issue states it directly ("Category: volatility").
-7. **NaN rule implemented with no separate NaN-scan**, same approach as other recent ports:
-   `rolling(length, min_periods=length)` on `true_range` already enforces "no NaN among the
-   trailing `length` TRs" for `ATR`; the flag itself is set to NaN wherever `mid.isna() |
-   atr.isna()`, which is exactly "NaN until both EMA and ATR exist, and while any input in either
-   window is NaN" — `EMA`'s own NaN propagation (via `ema()`) is not re-derived. One exception,
-   inherited from `ema()` rather than written here, now disclosed in the module docstring too: a
-   NaN inside the first `length` closes is skipped by `ema`'s SMA seed
+7. **NaN rule needed an explicit mask, not just `min_periods`.** Round 1 claimed
+   `rolling(length, min_periods=length)` on `true_range` alone enforced "no NaN among the trailing
+   `length` TRs", and that `EMA`'s own `ewm` recursion poisoned forward from a NaN close — both
+   false, and the second review round found it: `true_range`'s `concat(...).abs().max(axis=1)` is
+   `skipna=True` by default, so a NaN `prev_close` drops the two gap terms and returns the finite
+   `non_zero_range(high, low)` term, meaning `min_periods` never sees a NaN TR to reject; and
+   pandas' `ewm(adjust=False)` HOLDS the last weighted average through a missing observation and
+   catches up rather than propagating NaN forward (`docs/ElderEnvelopeMeasured.md:35,44`, measured
+   against `pd.Series([1,2,3,nan,5,6]).ewm(span=3, adjust=False).mean()`). Fixed in code: `grimesfree.py`
+   now masks `true_range`'s output itself (`tr.where(high.notna() & low.notna() &
+   close.shift(1).notna())`) before the rolling mean, so a NaN close DOES poison `ATR` forward
+   through its `length`-bar window; and the output mask is `mid.isna() | atr.isna() |
+   close.isna()`, adding the current-bar close directly since `ATR`'s window does not reach it yet.
+   Net effect, measured by the new test: a NaN close at bar `t` NaNs bars `t` through `t + length`
+   inclusive (`length + 1` bars — the bar itself via `close.isna()`, plus `length` more via the
+   `ATR` window), bar `t + length + 1` finite again. One exception, inherited from `ema()` rather
+   than written here: a NaN inside the first `length` closes is skipped by `ema`'s SMA seed
    (`close[0:length].mean()`, pandas default `skipna=True`, `pandas_ta/overlap/ema.py:22`) rather
-   than propagated, so the seed is a mean over fewer closes. The first flag bar is still NaN via
+   than propagated, so the seed is a mean over fewer closes; the first flag bar is still NaN via
    the ATR window either way, so this does not move where the column starts, only what the seed
    averaged.
 
@@ -129,12 +144,16 @@ cuts 100, 125, ..., 575 on a 600-bar synthetic OHLC frame; `high`, `low` and `cl
 - **10 independent 600-bar seeds (100-109):** every seed fires on all 580 non-warm-up bars; +1
   counts range 14-118, -1 counts range 25-75 across the ten seeds — neither sign is a fluke of one
   particular random walk.
-- **Real-data reachability:** from the launcher's Gate E run (`is467-grimesfree-282a5b2d`) --
+- **Real-data reachability:** from the launcher's Gate E run (`is467-grimesfree-a3c01de5`) --
   24,100 of the 397,069 real-data bars with a defined `GRIMESFREE_20_2.25` are non-zero (6.07%),
   out of 398,849 pooled bars, so both-sign firing is not a synthetic artefact. Against Grimes's
   own Table 7.1 mean of 3.4% free bars for 496 US large-cap stocks, 6.07% on 89 BIST frames is
   about 1.8x Table 7.1's figure; different market, different universe size, not a claim either
-  number is wrong.
+  number is wrong. This run predates the review-fix round 2 NaN-close fix (see Gate E below): the
+  pooled NaN count on that run was 1,780 of 398,849 (= exactly 89 x 20, the per-frame warm-up and
+  nothing more), so none of the 89 frames carried a mid-series NaN close for the new masking code
+  to act on, and the counts above cannot move from this fix. A fresh Gate E run is still owed on
+  the current tree to confirm that bit-for-bit, the same way round 1's docstring-only edit was.
 
 ## Gate D — scale-free
 
@@ -180,25 +199,29 @@ runner without AVX-512, not necessarily this machine's full dispatchable set):
 
 Identical in every column between the two kernel configurations.
 `python docs/measure_grimesfree_cpu.py disable pytest` (the module's own test file, under the
-disabled kernels): **11 passed**.
+disabled kernels): **12 passed**.
 
 ## Gate E — attribution
 
-**Recorded 2026-12-04**, run `is467-grimesfree-a3c01de5` (89 frames, 687 comparators: 329
-`compute_all` + 358 `ml_features` manifest; pooled n 397,069 of 398,849 pooled bars; measured
-against `pandas_ta_src_sha1` `1fbc6c08f01fac7e4c6cba0d1dc7fcf1841d5d04`, the tree carrying the
-docstring-only disclosure edit from the 2026-12-04 review-fix round):
+**Owed again, 2026-12-04 (round 2).** Two runs have been recorded and then invalidated, both for
+the same reason (`module_sha1` pinning, not a computed-output change): a round-1 docstring-only
+edit invalidated `is467-grimesfree-282a5b2d`, re-run as `is467-grimesfree-a3c01de5` (89 frames, 687
+comparators: 329 `compute_all` + 358 `ml_features` manifest; pooled n 397,069 of 398,849; measured
+against `pandas_ta_src_sha1` `1fbc6c08f01fac7e4c6cba0d1dc7fcf1841d5d04`) with the same numbers:
 
 | column | max \|rho\| (pooled) | against | n | per-frame max median \|rho\| | verdict |
 |---|---|---|---|---|---|
 | `GRIMESFREE_20_2.25` | 0.4551 | `ATR_Bars_Above` (manifest) | 397,069 | 0.4546 (89 frames, 0 of 89 ≥ 0.90) | **SHIP** |
 
 Both the pooled figure and the per-frame max median sit well under the SHIP line (< 0.76); no band
-threshold (DISCLOSE 0.76-0.80, DISCLOSE_GAP 0.80-0.90, STRUCK ≥ 0.90) is crossed. As predicted in
-the prior (2026-12-03) run `is467-grimesfree-282a5b2d` — invalidated only by a docstring sha1
-change, no computed step moved — the re-measured numbers are unchanged: max |rho| 0.4551 against
-the same comparator, same n, same per-frame median. Ledger row recorded with
-`python docs/gate_e_ledger.py record <outputs dir> --measured 2026-12-04`.
+threshold (DISCLOSE 0.76-0.80, DISCLOSE_GAP 0.80-0.90, STRUCK ≥ 0.90) is crossed. Round 2's
+NaN-close fix (Decision 7) then moved `module_sha1` again, invalidating `is467-grimesfree-a3c01de5`
+in turn; that row is deleted from `docs/gate_e_ledger.csv` in this commit, per the
+`docs/Svdent60Measured.md` precedent for the identical situation (a code fix landing after a Gate E
+run, not merely a docstring edit). Gate C above argues the 89 BIST frames carry no mid-series NaN
+close for the fix to act on (pooled NaN count there was exactly 89 x 20, pure warm-up), so the
+pooled/per-frame numbers are expected to reproduce unchanged — but that is an argument, not a
+re-run, and a receipt session records the actual next run here once the launcher provides it.
 
 ## Gate F — suites
 
@@ -217,17 +240,27 @@ failed**, the one failure being `test_gate_e_ledger.py::test_every_indicator_tha
 yet) had not landed. Re-measured after recording the ledger row (same command): **2,022 passed, 7
 skipped, 0 failed**. `tests/test_grimesfree.py` alone: **11 passed**.
 
-**Review-fix round, 2026-12-04** (same command, after the module docstring edit and the ledger
+**Review-fix round 1, 2026-12-04** (same command, after the module docstring edit and the ledger
 row deletion described in Gate E above): **2,014 passed, 7 skipped, 1 failed** — the same
 expected failure, `test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one`, same
 counts as the pre-ledger-row measurement, confirming the row's absence is the only thing moved.
 `tests/test_grimesfree.py` alone: **11 passed** (unaffected — the module's computed output did
-not change, only its docstring).
+not change, only its docstring). The launcher then re-ran Gate E on that tree (`is467-grimesfree-a3c01de5`)
+and the ledger row was recorded again; same command, re-measured on the post-record tree: **2,022
+passed, 7 skipped, 0 failed** — the named subset was fully green at that point, matching the HEAD
+commit (`6da1218`) this round's pre-push review ran against.
+
+**Review-fix round 2, 2026-12-04** (same command, after the Decision 7 NaN-close fix above moved
+`module_sha1` and the ledger row was deleted again): **2,015 passed, 7 skipped, 1 failed** — one
+more pass than round 1's pre-record count because this round added
+`test_a_nan_close_poisons_the_flag_for_the_full_atr_window`; the one failure is again the expected
+`test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one`, owed until the next Gate E
+run records a row against this tree. `tests/test_grimesfree.py` alone: **12 passed**.
 
 CPU-feature variant (`AVX512F AVX512_SKX AVX2 FMA3` disabled, standing in for a GitHub runner
-without AVX-512): `python docs/measure_grimesfree_cpu.py disable pytest` — **11 passed**
+without AVX-512): `python docs/measure_grimesfree_cpu.py disable pytest` — **12 passed**
 (`tests/test_grimesfree.py` only; the ledger/readme/wiring modules above are not CPU-sensitive and
-are not re-run under this flag). Re-confirmed after the 2026-12-04 edit: still **11 passed**.
+are not re-run under this flag), re-confirmed on the round 2 tree.
 
 Whole suites: run by issue-solver in clean worktrees (see the PR body).
 
@@ -244,5 +277,7 @@ now has `grimesfree`, placed alphabetically between `garman_klass` and `har_park
 
 ## Open
 
-1. This repo's named test subset is green (ledger row recorded, no owed-row failure remains); the
-   whole suites (both repos) remain the launcher's to run in clean worktrees.
+1. **Gate E is owed again.** The round 2 NaN-close fix moved `module_sha1`, so
+   `tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one` fails locally until
+   a receipt session records a fresh ledger row against this tree — expected, not a regression (see
+   Gate E above). The whole suites (both repos) remain the launcher's to run in clean worktrees.

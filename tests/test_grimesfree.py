@@ -231,6 +231,24 @@ def test_strict_comparisons_a_tie_at_the_band_is_zero_not_a_flag():
     assert above_out.iloc[t] == 1.0
 
 
+def test_a_nan_close_poisons_the_flag_for_the_full_atr_window():
+    """Review-fix round 2026-12-04: a NaN `close` at bar 25 must NaN bars
+    25..45 (the bar itself, masked directly, plus every bar whose ATR window
+    still contains the NaN-gap TR at bar 26), with bar 46 finite again --
+    the issue's "while any input in the windows is NaN" rule. Before this
+    round, `true_range`'s default `skipna=True` silently dropped the NaN
+    gap term and `ema`'s `ewm` held its last value through the gap, so
+    neither leg of the formula actually enforced it."""
+    length = 20
+    high, low, close = _ohlc(60, seed=3)
+    close = close.copy()
+    close.iloc[25] = np.nan
+
+    out = grimesfree(high, low, close, length=length)
+    assert out.iloc[25:46].isna().all()
+    assert not np.isnan(out.iloc[46])
+
+
 def test_naming_encodes_both_parameters():
     high, low, close = _ohlc(n=50)
     out = grimesfree(high, low, close)

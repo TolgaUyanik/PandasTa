@@ -52,20 +52,33 @@ CAUSALITY. `mid[t]` is `EMA`'s own seeded recursion, a function of
 step reads an index greater than `t`. `tests/test_grimesfree.py` proves
 this with a future-perturbation probe and a mutant (`.shift(-1)` on the
 named result): the real module leaks 0 bars at every swept cut; the
-mutant leaks at every one.
+mutant leaks 1 bar, the largest distance a `.shift(-1)` mutant can leak,
+at the checkpoints the probe is sensitive to.
 
-NaN RULES, read directly from the issue's "Definition": NaN until both
-`mid` and `ATR` exist -- bar index 20 (the 21st bar) at the shipped
-default -- and while any input in either window is NaN (`rolling(...,
-min_periods=length)` already enforces "no NaN among the trailing
-`length` TRs"; a NaN `close` after the seed poisons `EMA`'s own
-recursion forward from where it occurs, which is `ema`'s existing
-behaviour, not re-derived here). One exception: a NaN among the first
-`length` closes -- inside the seed window itself -- is skipped by
-`ema`'s SMA seed (`close[0:length].mean()`, pandas default
-`skipna=True`) rather than propagated, so the seed averages fewer than
-`length` closes; the column is still NaN at bar `length - 1` via the
-ATR window regardless.
+NaN RULES, per the issue's "Definition": NaN until both `mid` and `ATR`
+exist -- bar index 20 (the 21st bar) at the shipped default -- and while
+any input in either window is NaN. Getting there needs more than
+`rolling(..., min_periods=length)`: `true_range`'s three terms are
+combined with `concat(...).abs().max(axis=1)`, whose default
+`skipna=True` drops a NaN gap term (`high - prev_close` /
+`prev_close - low`) and returns the finite `non_zero_range(high, low)`
+term instead, so a NaN `close` at `t-1` would otherwise leave `TR[t]`
+finite and `min_periods` would never see a NaN to reject. This module
+masks that itself -- `tr.where(high.notna() & low.notna() &
+close.shift(1).notna())` before the rolling mean -- so a NaN `close`
+DOES poison `ATR` forward through its `length`-bar window, as the issue
+requires. `EMA`'s own `close.ewm(..., adjust=False).mean()` does the
+OPPOSITE: pandas holds the last weighted average through a missing
+observation and catches up, rather than propagating NaN forward
+(measured in `docs/ElderEnvelopeMeasured.md`), so `mid` alone cannot
+carry the rule for a NaN close after the seed -- the output mask adds
+`close.isna()` directly, covering the one bar `ATR`'s window does not
+yet reach on its own. One exception, inherited from `ema()` rather than
+written here: a NaN among the first `length` closes -- inside the seed
+window itself -- is skipped by `ema`'s SMA seed
+(`close[0:length].mean()`, pandas default `skipna=True`) rather than
+propagated, so the seed averages fewer than `length` closes; the column
+is still NaN at bar `length - 1` via the ATR window regardless.
 
 SCALE-FREE. For any `k > 0`: `EMA(k*close) = k*EMA(close)` (EMA is a
 linear combination of closes); `true_range(k*high, k*low, k*close) =
@@ -100,13 +113,19 @@ def grimesfree(high, low, close, length=None, scalar=None, offset=None, **kwargs
 
     # Calculate Result
     mid = ema(close, length=length)
-    atr = true_range(high, low, close).rolling(length, min_periods=length).mean()
+    # true_range's concat(...).max(axis=1) is skipna=True, so a NaN prev_close
+    # would otherwise leave TR finite (see the module docstring); force it NaN.
+    tr = true_range(high, low, close)
+    tr = tr.where(high.notna() & low.notna() & close.shift(1).notna())
+    atr = tr.rolling(length, min_periods=length).mean()
     band = scalar * atr
     upper, lower = mid + band, mid - band
 
     free = np.where(low > upper, 1.0, np.where(high < lower, -1.0, 0.0))
     result = pd.Series(free, index=close.index)
-    result[mid.isna() | atr.isna()] = np.nan
+    # ema()'s ewm holds its last value through a NaN close instead of
+    # propagating it forward, so the current bar is masked directly too.
+    result[mid.isna() | atr.isna() | close.isna()] = np.nan
 
     # Offset
     if offset != 0:
@@ -166,10 +185,16 @@ Returns:
     pd.Series: GRIMESFREE_{length}_{scalar}, in {-1, 0, +1}, scale-free.
         NaN until both the EMA and the ATR exist (bar index `length`, the
         `length + 1`-th bar, at the shipped default) and while any input
-        in either window is NaN -- except a NaN among the first `length`
-        closes, inside the EMA's own seed window, which `ema`'s SMA seed
-        skips (pandas default `skipna=True`) rather than propagates; see
-        pandas_ta/volatility/grimesfree.py's module-level docstring, or
-        docs/GrimesfreeMeasured.md (Decision 7), for the full NaN-rule
-        disclosure.
+        in either window is NaN: this module masks `true_range`'s output
+        itself (`high`/`low`/a NaN gap in `close` all poison `ATR` forward
+        through its rolling window) rather than relying on `true_range`'s
+        own default `skipna=True`, and a NaN `close` at the current bar is
+        masked directly, since `ema`'s `ewm` holds its last value through a
+        missing observation instead of propagating NaN forward. One
+        exception, inherited from `ema()` rather than written here: a NaN
+        among the first `length` closes, inside the EMA's own seed window,
+        is skipped by its SMA seed (pandas default `skipna=True`) rather
+        than propagated; see pandas_ta/volatility/grimesfree.py's
+        module-level docstring, or docs/GrimesfreeMeasured.md (Decision 7),
+        for the full NaN-rule disclosure.
 """
