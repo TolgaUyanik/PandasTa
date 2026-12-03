@@ -271,6 +271,18 @@ pytest` (the module's own test file, under the disabled kernels, post-revert): *
 `CLMX_VOL_120`'s manifest-side max: 0.680905 vs `Volume_Ratio_20` (n 388,070). Non-zero/non-NaN:
 `CLMX_UP_120`/`CLMX_DN_120` 353,758/388,080 each; `CLMX_VOL_120` 387,124/388,080.
 
+**Receipt session re-run (2026-12-03, launcher, run `is465-clmx-d6587860`), `CLMX_VOL_120`-only
+module at HEAD.** `overlap_max.csv`: pooled max |rho| 0.6809297009058012 vs `vol_at_low_ratio`
+(`compute_all`), n 388,080, per-frame max median |rho| 0.6885437553051966 (`perframe_median_abs_rho`)
+/ 0.7104024928341639 (`perframe_max_median_abs_rho`) vs `Volume_Pctl`, 0.0% of 89 frames ≥0.90,
+manifest-side max 0.6809050344840532 vs `Volume_Ratio_20` (n 388,070), non_nan 388,080, non_zero
+387,124 — identical to the first run's `CLMX_VOL_120` row above to the last measured digit.
+Verdict **SHIP**, unchanged. `python docs/gate_e_ledger.py record
+/home/tolga/.issue-solver/runs/20261203-153120-465/gatee/is465-clmx-d6587860 --measured 2026-12-03`
+re-recorded the row: only `pandas_ta_src_sha1` (whole-tree hash, `d3ee142bf...`, moved because
+other indicators landed on `dev` since the first run) and `run_id` changed; `module_sha1`
+(`256412798c...`) and every measured number are unchanged.
+
 Bands applied (CLAUDE.md Gate E row): pooled \|rho\| ≥ 0.90 or a top-5 comparator's per-frame
 median ≥ 0.90 → STRUCK. `CLMX_UP_120`/`CLMX_DN_120` clear both triggers (pooled 0.98/0.98,
 per-frame median 0.98/0.98 on 100% of frames) -- struck and removed (decision 7). `CLMX_VOL_120`'s
