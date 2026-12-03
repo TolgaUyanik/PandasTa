@@ -145,6 +145,7 @@ No counts are printed here (#331: a retyped or generated total is a line every p
 | `roc` | C | `length=None` | `ROC_10` SF | 10 | Rate of Change is an indicator is also referred to as Momentum (yeah, confusingly). It is a pure momentum oscillator that measures the percent change… |
 | `rsi` | C | `length=None`, `scalar=None`, `drift=None` | `RSI_14` SF | 14 | The Relative Strength Index is popular momentum oscillator used to measure the velocity as well as the magnitude of directional price movements. |
 | `rsi_divergence` | H/L/C | `rsi_length=None`, `pivot_left=None`, `pivot_right=None`, `min_lookback=None`, `max_lookback=None`, `rsi_oversold=None`, `rsi_overbought=None` | `RSIDIV_BULL_14_4_4` BIN<br>`RSIDIV_BEAR_14_4_4` CONST | 0 | Classic RSI/price divergence: a confirmed price pivot low that undercuts the PRIOR pivot low (a lower low) while RSI at that same pivot bar sits… |
+| `rsichg` | C | `rsi_length=None`, `stdev_length=None` | `RSICHG_14_50` SF | 64 | How large the latest one-bar change of the 14-bar RSI is compared with its own typical change over the last 50 bars. The speaker's illustrative… |
 | `rsx` | C | `length=None`, `drift=None` | `RSX_14` SF | 13 | The Relative Strength Xtra is based on the popular RSI indicator and inspired by the work Jurik Research. The code implemented is based on published… |
 | `rvgi` | O/H/L/C | `length=None`, `swma_length=None` | `RVGI_14_4` SF<br>`RVGIs_14_4` SF | 19 | The Relative Vigor Index attempts to measure the strength of a trend relative to its closing price to its trading range. It is based on the belief… |
 | `sk_fcb_pos` | H/L/C | — | `SK_FCB_POS_2` SF | 10 | Where close sits between the last confirmed fractal low and the last confirmed fractal high: 0 at the lower band, 1 at the upper band. |
@@ -604,6 +605,7 @@ Indicators whose every column is `SF`, `BIN`, or `ORD` — no transformation nee
 - `rd_dip_depth_10_25`
 - `roc`
 - `rsi`
+- `rsichg`
 - `rsx`
 - `rvgi`
 - `sk_fcb_pos`

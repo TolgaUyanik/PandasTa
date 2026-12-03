@@ -65,6 +65,7 @@ from .rd_dip_depth_10_25 import rd_dip_depth_10_25
 from .roc import roc
 from .rsi import rsi
 from .rsi_divergence import rsi_divergence
+from .rsichg import rsichg
 from .rsx import rsx
 from .rvgi import rvgi
 from .sk_fcb_pos import sk_fcb_pos

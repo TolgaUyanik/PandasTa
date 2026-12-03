@@ -137,6 +137,7 @@ Category = {
         "roc",
         "rsi",
         "rsi_divergence",
+        "rsichg",
         "rsx",
         "rvgi",
         "sk_fcb_pos",
