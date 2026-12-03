@@ -3812,6 +3812,12 @@ class AnalysisIndicators(BasePandasObject):
                              offset=offset, **kwargs)
         return self._post_process(result, **kwargs)
 
+    def tsv(self, length=None, offset=None, **kwargs):
+        close = self._get_column(kwargs.pop("close", "close"))
+        volume = self._get_column(kwargs.pop("volume", "volume"))
+        result = tsv(close=close, volume=volume, length=length, offset=offset, **kwargs)
+        return self._post_process(result, **kwargs)
+
     def vcnt_20(self, length=None, offset=None, **kwargs):
         volume = self._get_column(kwargs.pop("volume", "volume"))
         result = vcnt_20(volume=volume, length=length, offset=offset, **kwargs)
