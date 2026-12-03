@@ -1,55 +1,54 @@
 # -*- coding: utf-8 -*-
 """CLMX -- O'Neil Climax Records -- issue #465 (CLMX-120). Source: William J.
 O'Neil, *How to Make Money in Stocks: A Winning System in Good Times and
-Bad* (4th ed., McGraw-Hill, 2009), ch. 11, "Climax Tops" (item 1, the
-largest daily price run-up since the advance began; item 2, the heaviest
-daily volume since the advance began) and "Breaking Support" (item 2, the
-greatest one-day price drop since the move began). O'Neil describes these
-records by eye and gives no window; "since the beginning of the whole move
+Bad* (4th ed., McGraw-Hill, 2009), ch. 11, "Climax Tops" (item 2, the
+heaviest daily volume since the advance began). O'Neil describes this
+record by eye and gives no window; "since the beginning of the whole move
 up" cannot be known to a per-bar column, so the 120-bar window and the
-ratio form are the issue-writer's choices, not O'Neil's. His relative-
-strength and group rules need an index or a cross-section and are not used
-here. Existence, not evidence.
+ratio form are the issue-writer's choices, not O'Neil's. Existence, not
+evidence.
 
-GATE A -- the issue's own formula, read literally:
+GATE E -- `CLMX_UP`/`CLMX_DN` were ported and measured alongside `CLMX_VOL`
+(the issue's full formula, read literally, is reproduced in
+docs/ClmxMeasured.md's history), but the real-data Gate E run (89 BIST
+frames, 687 comparators, 2026-12-03) STRUCK both: pooled |rho| 0.9808 vs
+`log_return` (`compute_all`) and 0.9791 vs the same, per-frame median
+0.9841/0.9822 against `Ret_1d_pct` on 100% of frames -- both over the 0.90
+strike band in CLAUDE.md's Gate E row. Removed here per that rule; the
+full numbers and the reverted formula are kept in docs/ClmxMeasured.md as
+the receipt. `CLMX_VOL` shipped (pooled |rho| 0.6809 vs `vol_at_low_ratio`,
+under the 0.76 ship line) and is what remains below.
+
+GATE A -- the issue's own formula for the surviving column, read literally:
 
     r_t          = close_t / close_(t-1) - 1
-    CLMX_UP_t    = r_t / max(r_(t-120) .. r_(t-1))
-    CLMX_DN_t    = r_t / min(r_(t-120) .. r_(t-1))
     CLMX_VOL_t   = volume_t / max(volume_(t-120) .. volume_(t-1))
 
-All three windows are the 120 bars BEFORE bar t; bar t itself is excluded
-from every window (the issue's own range, `t-120 .. t-1`). This module
-reads that window directly with `Series.shift(1).rolling(length)`: shifting
-by one bar moves `r_(t-1)` to output position `t`, so `rolling(length)`
-ending at position `t` covers exactly `r_(t-120) .. r_(t-1)` -- the same
-window, by construction, for the volume column.
+`r_t` is kept only to gate `CLMX_VOL`'s warm-up (see the NaN rules below),
+not as an output. The window is the 120 bars BEFORE bar t; bar t itself is
+excluded (the issue's own range, `t-120 .. t-1`). This module reads that
+window directly with `Series.shift(1).rolling(length)`: shifting by one bar
+moves `volume_(t-1)` to output position `t`, so `rolling(length)` ending at
+position `t` covers exactly `volume_(t-120) .. volume_(t-1)`.
 
-A value above 1 is a record: `CLMX_UP` above 1 means today is the largest
-up day of the trailing 120-bar window, `CLMX_DN` above 1 means today is the
-largest down day (the window minimum is negative and a down day's `r_t` is
-negative, so the ratio is positive), `CLMX_VOL` above 1 means today is the
-heaviest-volume day. On a day of the OTHER sign, `CLMX_UP` or `CLMX_DN` is
-negative -- the issue states this is intended, so no sign-clamping is
-applied anywhere in this module.
+A value above 1 is a record: `CLMX_VOL` above 1 means today is the
+heaviest-volume day of the trailing 120-bar window.
 
 NaN RULES, read directly from the issue: `r_t` is NaN on the first bar (no
-prior close -- `Series.pct_change()`'s own rule). `CLMX_UP` is NaN when the
-window maximum of `r` is <= 0; `CLMX_DN` is NaN when the window minimum of
-`r` is >= 0; `CLMX_VOL` is NaN when the window maximum volume is 0. All
-three columns are NaN until 120 prior returns exist (bar index 121, the
-122nd bar, 0-based) and whenever today's input or any value in a window is
-NaN -- the last clause falls out of `rolling`'s own default `min_periods`
-(a window containing even one NaN has fewer than `length` finite
-observations, so the reduction itself is NaN) and of dividing by a NaN
-numerator or denominator; nothing extra is coded for it. The issue's "120
-prior returns exist" warm-up is stated for ALL THREE columns, not per
-column: `CLMX_VOL`'s own inputs (`volume` only) would naturally be ready
-one bar earlier than `CLMX_UP`/`CLMX_DN`'s (`r` needs one extra prior
-close than `volume` does), so `CLMX_VOL` is additionally masked by the
-same return-based readiness signal (`prior_max_r` non-NaN) that already
-gates `CLMX_UP`/`CLMX_DN`, instead of being allowed to start a bar early
-on its own.
+prior close -- `Series.pct_change()`'s own rule). `CLMX_VOL` is NaN when
+the window maximum volume is 0. The issue ties the warm-up for all three of
+its columns to "120 prior returns exist" (bar index 121, the 122nd bar,
+0-based), not to each column's own data: `CLMX_VOL`'s own inputs (`volume`
+only) would naturally be ready one bar earlier than that (`r` needs one
+extra prior close than `volume` does), so `CLMX_VOL` is additionally masked
+by the same return-based readiness signal (`prior_max_r` non-NaN) the
+issue states, instead of being allowed to start a bar early on its own --
+this is why `close` and `r` are still read here even though `CLMX_UP`/
+`CLMX_DN` are gone. `CLMX_VOL` is also NaN whenever today's volume or any
+value in its window is NaN -- this falls out of `rolling`'s own default
+`min_periods` (a window containing even one NaN has fewer than `length`
+finite observations, so the reduction itself is NaN) and of dividing by a
+NaN numerator or denominator; nothing extra is coded for it.
 
 CAUSALITY. `r = close.pct_change()` reads only `close_t` and `close_(t-1)`.
 `r.shift(1)` moves every value one bar later, so position `t` there holds
@@ -63,24 +62,19 @@ replaced) and a mutant (`.shift(-1)` inserted on the result DataFrame
 before naming, reading one bar ahead): the real module leaks 0 bars at
 every swept offset; the mutant is live and leaks at every one.
 
-SCALE-FREE. `r_t = close_t/close_(t-1) - 1` is itself a ratio: for an
-exactly-representable positive rescale `k` of `close` (a power of two),
-`(k*close_t)/(k*close_(t-1))` returns a bit-identical quotient to the
-unscaled division (multiplying both operands by the same power of two only
-shifts their exponents), so `r` itself is bit-identical under such a
-rescale, and so is every `CLMX_UP`/`CLMX_DN` value built only from ratios
-of `r`. `CLMX_VOL` is the same argument one level down: `volume_t /
-max(...)` is a ratio of two `volume`-scaled quantities, so it is
-bit-identical under an exact rescale of `volume` alone. Measured
-bit-identical under x8/x64 price and volume rescales, and within a tight
-tolerance under the non-power-of-two x10/x3.7 rescale, in
-`tests/test_clmx.py` and `docs/measure_clmx_cpu.py` (see
+SCALE-FREE. `CLMX_VOL` is a ratio of two `volume`-scaled quantities
+(`volume_t / max(...)`), so it is bit-identical under an exact rescale of
+`volume` alone, and within a tight tolerance under a non-power-of-two
+one. It reads `close` only through `prior_max_r.notna()`, a NaN/not-NaN
+mask, never through `r`'s magnitude, so that mask -- and `CLMX_VOL` itself
+-- is bit-identical under ANY finite positive price rescale, dyadic or
+not. Measured in `tests/test_clmx.py` and `docs/measure_clmx_cpu.py` (see
 docs/ClmxMeasured.md).
 
 NON-REDUNDANCY. The issue asks to also report rho against
-`MAXVOLADV_14_50` for the volume column; that measurement is reported in
-docs/ClmxMeasured.md once the Gate E run (owner-only, private harness)
-lands.
+`MAXVOLADV_14_50` for the volume column; docs/ClmxMeasured.md has a
+synthetic sanity figure plus the bound the real Gate E run implies
+(`vol_at_low_ratio`, not `MAXVOLADV_14_50`, was the pooled max comparator).
 """
 import numpy as np
 from pandas import DataFrame
@@ -103,23 +97,18 @@ def clmx(close, volume, length=None, offset=None, **kwargs):
     # Calculate Result
     r = close.pct_change(fill_method=None)
     prior_max_r = r.shift(1).rolling(length).max()
-    prior_min_r = r.shift(1).rolling(length).min()
     prior_max_vol = volume.shift(1).rolling(length).max()
-    # The issue ties ALL THREE columns' warm-up to "120 prior returns exist",
-    # not to each column's own data: CLMX_VOL's window (volume only) would
-    # otherwise be ready one bar earlier than CLMX_UP/CLMX_DN's (r needs one
-    # extra prior close) -- `returns_ready` holds every column to the same
-    # return-based floor the issue states.
+    # The issue ties the warm-up to "120 prior returns exist", not to
+    # CLMX_VOL's own data: its window (volume only) would otherwise be
+    # ready one bar earlier than that (r needs one extra prior close) --
+    # `returns_ready` holds it to the same return-based floor the issue
+    # states for all three of its original columns.
     returns_ready = prior_max_r.notna()
 
     with np.errstate(divide="ignore", invalid="ignore"):
-        up = (r / prior_max_r).where(prior_max_r > 0)
-        dn = (r / prior_min_r).where(prior_min_r < 0)
         vol = (volume / prior_max_vol).where(prior_max_vol > 0).where(returns_ready)
 
     df = DataFrame({
-        f"CLMX_UP_{length}": up,
-        f"CLMX_DN_{length}": dn,
         f"CLMX_VOL_{length}": vol,
     }, index=close.index)
 
@@ -149,29 +138,26 @@ def clmx(close, volume, length=None, offset=None, **kwargs):
 clmx.__doc__ = \
 """O'Neil Climax Records (CLMX)
 
-Today's close-to-close return against the largest prior up return and the
-largest prior down return, and today's volume against the largest prior
-volume, each over the trailing `length` bars before today (today excluded
-from every window).
+Today's volume against the largest prior volume, over the trailing
+`length` bars before today (today excluded from the window).
 
 Source: William J. O'Neil (2009), *How to Make Money in Stocks*, ch. 11,
-"Climax Tops" (items 1-2) and "Breaking Support" (item 2) -- described by
-eye, with no window of its own; the 120-bar window and the ratio form are
-the issue-writer's choices. PandasTa issue #465 (CLMX-120). See the module
-source above for the full Gate A derivation and the causality/scale-free
-argument; docs/ClmxMeasured.md has the measured numbers.
+"Climax Tops" (item 2) -- described by eye, with no window of its own; the
+120-bar window and the ratio form are the issue-writer's choices. PandasTa
+issue #465 (CLMX-120). The issue's companion price columns, CLMX_UP and
+CLMX_DN, were ported and measured but Gate E STRUCK both on real data
+(pooled |rho| 0.9808 / 0.9791 vs `log_return`) and they were removed; see
+the module source above and docs/ClmxMeasured.md for the full numbers and
+the reverted formula.
 
 Calculation:
     Default Inputs:
         length=120
-    r_t        = close_t / close_(t-1) - 1
-    CLMX_UP    = r_t / max(r_(t-length) .. r_(t-1))
-    CLMX_DN    = r_t / min(r_(t-length) .. r_(t-1))
+    r_t        = close_t / close_(t-1) - 1   (kept only to gate the warm-up)
     CLMX_VOL   = volume_t / max(volume_(t-length) .. volume_(t-1))
 
-    A value above 1 is a record (largest up/down/volume day of the trailing
-    window). CLMX_UP/CLMX_DN read negative on a day of the opposite sign --
-    intended, per the issue, not clamped.
+    A value above 1 is a record (heaviest-volume day of the trailing
+    window).
 
 Args:
     close (pd.Series): Series of 'close's
@@ -184,9 +170,8 @@ Kwargs:
     fill_method (value, optional): 'ffill'/'pad' or 'bfill'/'backfill'
 
 Returns:
-    pd.DataFrame: CLMX_UP_{length}, CLMX_DN_{length}, CLMX_VOL_{length} --
-        real ratios, scale-free, NaN for the first `length + 1` bars and
-        wherever today's input or any value in the relevant window is NaN,
-        the window maximum of r is <= 0 (CLMX_UP), the window minimum of r
-        is >= 0 (CLMX_DN), or the window maximum volume is 0 (CLMX_VOL).
+    pd.DataFrame: CLMX_VOL_{length} -- a real ratio, scale-free, NaN for
+        the first `length + 1` bars and wherever today's volume or any
+        value in the relevant window is NaN, or the window maximum volume
+        is 0.
 """

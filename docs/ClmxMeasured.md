@@ -19,17 +19,24 @@ issue-writer's own choices, not O'Neil's. His relative-strength and group rules 
 cross-section and are not used here. "Nothing here tests predictive value. Existence, not
 evidence." — issue's own words.
 
-**Status:** Gates A-D measured below, wiring and tests done. Gate E: pending, run by issue-solver
-after this session. Whole-suite run is owed to the launcher, per the issue-solver's own rules (it
-must not run the whole suite).
+**Status: SHIPPED, partially.** Gate E's real-data run (2026-12-03, launcher, `is465-clmx-f59c3bd5`)
+STRUCK `CLMX_UP_120` and `CLMX_DN_120` (pooled |rho| 0.9808 / 0.9791 vs `log_return`, both over the
+0.90 strike band) and shipped `CLMX_VOL_120` (pooled |rho| 0.6809 vs `vol_at_low_ratio`, under the
+0.76 ship line). The two struck columns, their tests, and their formula were removed from the
+module per CLAUDE.md's Gate E rule ("A STRUCK column is removed") and the issue-solver's own rule
+2; `CLMX_VOL_120` ships and is what the module computes now. This file keeps the full struck
+numbers below as the receipt.
 
 | module | category | columns | range |
 |---|---|---|---|
-| `pandas_ta/statistics/clmx.py` | statistics | `CLMX_UP_120`, `CLMX_DN_120`, `CLMX_VOL_120` | real ratios, scale-free; measured below on synthetic frames; NaN during the shared 121-bar warm-up, whenever today's input or any value in the relevant window is NaN, when the window max of `r` is <= 0 (`CLMX_UP`), when the window min of `r` is >= 0 (`CLMX_DN`), or when the window max volume is 0 (`CLMX_VOL`) |
+| `pandas_ta/statistics/clmx.py` | statistics | `CLMX_VOL_120` (shipped); `CLMX_UP_120`, `CLMX_DN_120` removed, Gate E STRUCK | real ratio, scale-free; measured below on synthetic frames; NaN during the shared 121-bar warm-up, whenever today's volume or any value in its window is NaN, or when the window max volume is 0 |
 
-Tests: `tests/test_clmx.py` (25 tests). Numbers: `python docs/measure_clmx.py` and
-`python docs/measure_clmx_cpu.py`, run from the repo root. Environment: Python 3.11.2, pandas
-2.3.3, numpy 1.26.4. Measured 2026-12-03.
+Tests: `tests/test_clmx.py` (24 tests, VOL-only after the revert; was 25 with UP/DN). Numbers:
+`python docs/measure_clmx.py` and `python docs/measure_clmx_cpu.py`, run from the repo root (both
+scripts updated post-revert to the VOL-only module shape). Environment: Python 3.11.2, pandas
+2.3.3, numpy 1.26.4. Measured 2026-12-03 (Gates A-D pre-revert numbers below unchanged in value,
+since removing CLMX_UP/CLMX_DN did not change CLMX_VOL's formula or output -- re-measured
+post-revert to confirm: identical).
 
 ## Decisions
 
@@ -50,10 +57,24 @@ Tests: `tests/test_clmx.py` (25 tests). Numbers: `python docs/measure_clmx.py` a
    on a day of the opposite sign, and that this is intended; the module applies the formula as
    written with no `abs()` or clamp.
 5. **Category: statistics.** The issue states it directly ("Category: statistics").
-6. **Column names carry the one parameter**, `CLMX_UP_{length}`, `CLMX_DN_{length}`,
-   `CLMX_VOL_{length}` — e.g. `CLMX_UP_120` at the default, `CLMX_UP_10` at `length=10`.
+6. **Column names carry the one parameter**, `CLMX_VOL_{length}` — e.g. `CLMX_VOL_120` at the
+   default, `CLMX_VOL_10` at `length=10`. (Historical: `CLMX_UP_{length}`/`CLMX_DN_{length}`
+   followed the same convention before Gate E struck and removed them.)
+7. **`CLMX_UP_120`/`CLMX_DN_120` removed post-Gate-E (2026-12-03).** The real-data run STRUCK both
+   (see Gate E below); CLAUDE.md's rule is explicit ("A STRUCK column is removed"), so the module,
+   its docstring and its test file were cut down to `CLMX_VOL_120` only. `r = close.pct_change()`
+   stays in the module -- not as an output, but because decision 3's shared warm-up floor still
+   gates `CLMX_VOL` on return availability, per the issue's literal wording. Removing the two
+   struck columns changed none of `CLMX_VOL`'s own values (re-measured post-revert, identical to
+   the numbers below) or its NaN mask -- it only reads `close` through a NaN/not-NaN gate, never
+   through `r`'s magnitude.
 
 ## Gate A — the formula, read bar-by-bar
+
+**Historical, from the port session, before Gate E struck `CLMX_UP`/`CLMX_DN` (decision 7 above).**
+`CLMX_VOL`'s own numbers below are unaffected by the revert -- re-run post-revert
+(`python docs/measure_clmx.py`) and confirmed identical, since removing the two struck columns
+changed neither `CLMX_VOL`'s formula nor its inputs.
 
 The issue's own formula, read literally in the module's docstring (reproduced above). Checked two
 ways, both before the module's vectorized implementation was trusted:
@@ -96,6 +117,9 @@ issue states.
 
 ## Gate B — causality
 
+**The mutant-splice mechanics below are unchanged by the revert** (same shape of probe, re-run
+post-revert on the `CLMX_VOL`-only module, same 0-of-7 / 7-of-7 result).
+
 - **The real module never reads the future, swept, not spot-checked.** A future-splice probe
   (`tests/test_clmx.py::_leaks`): frame A's tail from offset `J` onward replaced by an unrelated
   frame B, bars before `J` compared. Swept over **7 offsets** (`J` = 200, 260, ..., 560, past the
@@ -108,6 +132,9 @@ issue states.
   exactly that differing value at position `J-1`, inside every probe's compared prefix.
 
 ## Gate C — reachability
+
+**`CLMX_UP_120`/`CLMX_DN_120` entries below are historical** (struck and removed, decision 7).
+`CLMX_VOL_120`'s own figures are unchanged post-revert.
 
 Synthetic, from the port session (`python docs/measure_clmx.py`):
 
@@ -127,9 +154,18 @@ Synthetic, from the port session (`python docs/measure_clmx.py`):
   close at index 150 (poisoning `r[150]` and `r[151]`, which need `close[150]`) poisons exactly
   bars 150-271 of a 300-bar frame (`150..151+120`), verified on `CLMX_UP_120`; recovers from bar
   272 onward.
-- **Real-data reachability:** pending the launcher's Gate E run.
+- **Real-data reachability:** from the Gate E run (see Gate E below), `CLMX_VOL_120` on the 89-frame
+  BIST pool: `non_nan` 388,080, `non_zero` 387,124 of `pooled_bars` 398,849 -- fires on real data,
+  not just the synthetic frames above. `CLMX_UP_120`/`CLMX_DN_120` also fired on real data
+  (`non_nan` 388,080, `non_zero` 353,758 each) before being struck and removed.
 
 ## Gate D — scale-free
+
+**`CLMX_UP_120`/`CLMX_DN_120` rows below are historical** (struck and removed, decision 7); the
+`CLMX_VOL_120` numbers are unchanged post-revert, and the price-scale claim is now even stronger
+(see decision 7: `CLMX_VOL` depends on `close` only through a NaN/not-NaN mask, so it is
+bit-identical under x10/x3.7 too, not just x8/x64 -- re-measured post-revert,
+`test_price_scale_is_bit_identical` now parametrizes all four multipliers).
 
 - **`CLMX_UP`/`CLMX_DN` bit-identical under an exact power-of-two PRICE rescale (x8/x64), tolerance
   under any other (x10/x3.7).** `r_t = close_t/close_(t-1) - 1` is itself a ratio: for an
@@ -174,6 +210,27 @@ Synthetic, from the port session (`python docs/measure_clmx.py`):
   per column; `CLMX_UP_120` range [-1.177308, 1.276698], `CLMX_DN_120` range
   [-1.120947, 1.405337], `CLMX_VOL_120` range [0.011366, 1.128022].
 
+**Post-revert re-measurement (`python docs/measure_clmx.py`, same 600-bar seed-4 frame, 479
+co-finite cells), `CLMX_VOL_120` only:**
+
+| k | scale | exact mismatches | max abs diff |
+|---|---|---|---|
+| 8.0 | price | 0 of 479 | 0.0 |
+| 8.0 | volume | 0 of 479 | 0.0 |
+| 64.0 | price | 0 of 479 | 0.0 |
+| 64.0 | volume | 0 of 479 | 0.0 |
+| 10.0 | price | 0 of 479 | 0.0 |
+| 10.0 | volume | 153 of 479 | 2.220e-16 |
+| 3.7 | price | 0 of 479 | 0.0 |
+| 3.7 | volume | 161 of 479 | 2.220e-16 |
+
+Price-scale is exact-zero at every `k`, including x10/x3.7 -- confirms decision 7's mask-only
+argument (`CLMX_VOL` reads `close` only through `prior_max_r.notna()`, never through `r`'s
+magnitude, so no rescale of `close` can move it). Volume-scale numbers are unchanged from the
+pre-revert table above. `tests/test_clmx.py::test_price_scale_is_bit_identical` now parametrizes
+`k` in `(8.0, 64.0, 10.0, 3.7)`, all asserted exact; `test_volume_scale_stays_within_a_tiny_tolerance`
+keeps the `rtol=1e-9, atol=1e-9` bound for volume's x10/x3.7.
+
 ### CPU-feature variant
 
 `python docs/measure_clmx_cpu.py native` vs. `python docs/measure_clmx_cpu.py disable`
@@ -193,29 +250,68 @@ for a GitHub runner without AVX-512, not necessarily this machine's full dispatc
 | x3.7 CLMX_VOL_120 max\|diff\| | 2.220e-16 | 2.220e-16 |
 
 Identical Gate C reachability and x8/x64 bit-identical results either way; x10/x3.7 move by a few
-ULPs between kernels, well inside the `1e-9` test tolerance. `python docs/measure_clmx_cpu.py
-disable pytest` (the module's own test file, under the disabled kernels): **25 passed**.
+ULPs between kernels, well inside the `1e-9` test tolerance (the `CLMX_UP_120`/`CLMX_DN_120` rows
+are historical, from before the revert). **Post-revert** (`python docs/measure_clmx_cpu.py disable`,
+`CLMX_VOL_120` only): native x10.0/x3.7 max|diff| 2.220e-16, disabled x10.0/x3.7 max|diff|
+2.220e-16 — unchanged from the pre-revert row above. `python docs/measure_clmx_cpu.py disable
+pytest` (the module's own test file, under the disabled kernels, post-revert): **24 passed**.
 
 ## Gate E — attribution
 
-**Pending, run by issue-solver after this session.** Per the issue-solver's own rules, this
-worktree does not have access to the private Backtesting harness (`gate_e_overlap.py`); the
-launcher runs Gate E after this port lands, and a later receipt session records the ledger row
-(`docs/gate_e_ledger.py record ...`) and the real-data figures here.
+**Measured** (launcher, run `is465-clmx-f59c3bd5`, 2026-12-03; 89 BIST frames, 687 comparators,
+`compute_all` 329 + `ml_features` manifest `1d` 358, `r3-perframe-0.90` bands). From
+`overlap_max.csv`:
 
-**Non-redundancy sanity check (NOT Gate E, synthetic only).** The issue asks to also report rho
-against `MAXVOLADV_14_50` (`pandas_ta/volume/maxvol_adv.py`) for the volume column: both measure
-"volume against a trailing peak", but `MAXVOLADV` divides a **short (14-bar) peak** by a
-**separately-averaged 50-bar mean** (two different windows, one a max and one a mean), while
-`CLMX_VOL` divides today's volume by a **single 120-bar trailing max** with no second averaging
-window and no `short`/`long` split. On a 1200-bar synthetic walk (seed 4, `python
-docs/measure_clmx.py`), **1079 co-defined bars, Spearman rho = 0.06150108258541994** — low on this
-synthetic walk, consistent with the two columns' different window shapes, but this is a sanity
-figure on a GBM-style random walk, NOT Gate E and NOT a substitute for it; the real-data run (once
-it lands) is what decides SHIP/DISCLOSE/STRUCK.
+| column | pooled max \|rho\| | against | n | per-frame max median \|rho\| | per-frame % frames ≥0.90 | verdict |
+|---|---|---|---|---|---|---|
+| `CLMX_UP_120` | 0.980751 | `log_return` (`compute_all`) | 388,080 | 0.984063 vs `Ret_1d_pct` | 100.0% | **STRUCK** |
+| `CLMX_DN_120` | 0.979113 | `log_return` (`compute_all`) | 388,080 | 0.982156 vs `Ret_1d_pct` | 100.0% | **STRUCK** |
+| `CLMX_VOL_120` | 0.680930 | `vol_at_low_ratio` (`compute_all`) | 388,080 | 0.710402 vs `Volume_Pctl` | 0.0% | **SHIP** |
 
-Module sha1 (LF-normalised, measured `python docs/measure_clmx.py`):
-`832f917d3896494698fba4b7615c1b25f9e59cab`.
+`CLMX_VOL_120`'s manifest-side max: 0.680905 vs `Volume_Ratio_20` (n 388,070). Non-zero/non-NaN:
+`CLMX_UP_120`/`CLMX_DN_120` 353,758/388,080 each; `CLMX_VOL_120` 387,124/388,080.
+
+Bands applied (CLAUDE.md Gate E row): pooled \|rho\| ≥ 0.90 or a top-5 comparator's per-frame
+median ≥ 0.90 → STRUCK. `CLMX_UP_120`/`CLMX_DN_120` clear both triggers (pooled 0.98/0.98,
+per-frame median 0.98/0.98 on 100% of frames) -- struck and removed (decision 7). `CLMX_VOL_120`'s
+pooled 0.6809 is under the 0.76 ship line -- shipped, no waiver needed.
+
+Ledger: `python docs/gate_e_ledger.py record <run dir> --measured 2026-12-03` wrote all three rows
+to `docs/gate_e_ledger.csv` first. The two STRUCK rows (`CLMX_UP_120`, `CLMX_DN_120`) were then
+**removed from the ledger** rather than kept waived: `clmx` stays registered in `Category` (since
+`CLMX_VOL_120` ships), so its rows are "live" in `tests/test_gate_e_ledger.py`'s terms, and a live
+STRUCK row with no entry in `ALLOWED_WAIVERS` fails that suite's
+`test_struck_rows_carry_the_waiver_for_this_exact_measurement` unconditionally -- there is no
+waiver for either column, so the only valid state is deletion, matching how CLAUDE.md's "A STRUCK
+column is removed" is meant to be read for a column that leaves `Category` entirely. Only the
+`CLMX_VOL_120` SHIP row remains, module_sha1 `832f917d3896494698fba4b7615c1b25f9e59cab` (the
+pre-revert, 3-column file the Gate E run actually imported).
+
+**Side effect of the revert: the surviving row is now "Gate E owed" again.** Removing
+`CLMX_UP`/`CLMX_DN` from the module changed its bytes, so the file's LF-normalised sha1 moved to
+`256412798c131893c1980ebaa8846fc596994e0a` (measured post-revert, `python docs/measure_clmx.py`) --
+different from the `CLMX_VOL_120` row's recorded `832f917d...`. `tests/test_gate_e_ledger.py::
+test_row_still_describes_its_module` therefore fails locally
+(`GATE_E_PENDING_OK` unset): `pandas_ta/statistics/clmx.py changed after Gate E run
+is465-clmx-f59c3bd5; re-run Gate E and re-record it`. This is the same "owed, not failed" state
+CLAUDE.md describes for any post-measurement edit; `ci.yml`/`gate-e-guard.yml` set
+`GATE_E_PENDING_OK=1` on the way to `dev`, under which this is a skip, not a failure -- see Gate F
+below. A later Gate E run on the post-revert module would re-measure `CLMX_VOL_120` (expected
+unchanged, since its formula and inputs did not move) and re-record the row at the new sha1.
+
+**Non-redundancy (the issue's own ask): rho against `MAXVOLADV_14_50`.** The Gate E run's pooled
+max comparator for `CLMX_VOL_120` was `vol_at_low_ratio` at 0.680930, not `MAXVOLADV_14_50` --
+since the reported max is the LARGEST \|rho\| across all 687 comparators and `MAXVOLADV_14_50` did
+not win that spot, its own real-data \|rho\| is bounded above by 0.680930. That is a real-data
+fact from the Gate E run, not a substitute for measuring the pair directly (the harness's per-run
+output is a max-only table, not a full comparator matrix, so the exact `MAXVOLADV_14_50` figure
+was not retrievable from this run). A synthetic sanity figure for the actual pair, measured in the
+port session and unaffected by the revert (`pandas_ta/volume/maxvol_adv.py`, `MAXVOLADV` divides a
+**short 14-bar peak** by a **separately-averaged 50-bar mean**, vs. `CLMX_VOL`'s **single 120-bar
+trailing max** with no averaging window): on a 1200-bar synthetic walk (seed 4, `python
+docs/measure_clmx.py`), **1079 co-defined bars, Spearman rho = 0.06150108258541994** — low,
+consistent with the two columns' different window shapes. Neither figure is Gate E; the bound
+above (≤0.6809, real data) and the sanity figure (0.0615, synthetic) agree on low redundancy.
 
 ## Gate F — suites
 
@@ -228,16 +324,22 @@ python -m pytest -q tests/test_clmx.py tests/test_readme_counts.py \
     tests/test_pine_coverage_csv.py tests/test_prose_counts_match_the_csvs.py
 ```
 
-**2,012 passed, 7 skipped, 1 failed**, measured 2026-12-03: the one failure is
-`test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one`, expected at this point per
-the issue-solver's own rules (Gate E owed, no ledger row yet) — a later receipt session fills in
-the measured Gate E numbers and records the row, after which this same command is expected to show
-0 failed. `tests/test_clmx.py` alone: **25 passed**.
+**2,018 passed, 7 skipped, 1 failed**, measured 2026-12-03 (post-revert, `tests/test_clmx.py` down
+to 24 tests after dropping the UP/DN-specific ones). The one failure is
+`test_gate_e_ledger.py::test_row_still_describes_its_module[clmx:CLMX_VOL_120]` -- the "Gate E
+owed again" effect explained above: editing `clmx.py` to strip the two struck columns moved its
+sha1 past what the recorded `CLMX_VOL_120` row describes. Locally (`GATE_E_PENDING_OK` unset) this
+is a hard failure, same as any other post-measurement edit under CLAUDE.md's rules; `ci.yml` and
+`gate-e-guard.yml` set `GATE_E_PENDING_OK=1` on PRs into `dev`, under which this same check is a
+skip ("Gate E owed"), not a failure. This is not the "0 failed" outcome an earlier draft of this
+file predicted before the partial-strike/partial-revert shape of this run was known; it is the
+expected and documented state for a column that ships immediately after an edit forced by
+striking its siblings. `tests/test_clmx.py` alone: **24 passed**.
 
 CPU-feature variant (`AVX512F AVX512_SKX AVX2 FMA3` disabled, standing in for a GitHub runner
-without AVX-512): `python docs/measure_clmx_cpu.py disable pytest` — **25 passed** (just
-`tests/test_clmx.py`; the ledger/readme/wiring modules above are not CPU-sensitive and are not
-re-run under this flag).
+without AVX-512): `python docs/measure_clmx_cpu.py disable pytest` — **24 passed** (just
+`tests/test_clmx.py`, post-revert; the ledger/readme/wiring modules above are not CPU-sensitive and
+are not re-run under this flag).
 
 Whole suites: run by issue-solver in clean worktrees (see the PR body).
 
@@ -247,13 +349,18 @@ None retyped by hand (#331): the README, `docs/MLCompanionContract.md` and
 `docs/IndicatorDictionary.md` carry no indicator totals, per-category counts, or ML-form counts
 anywhere in this repo any more; `tests/test_readme_counts.py`, `tests/test_ml_companions.py` and
 `tests/test_altport2_ports.py` fail if one comes back. `docs/IndicatorDictionary.md` was
-regenerated (`python docs/gen_indicator_dictionary.py`): it adds one `clmx` row (close/volume
-inputs, `CLMX_UP_120`/`CLMX_DN_120`/`CLMX_VOL_120` all tagged `SF`, warm-up 121) and one line in
-the `SF`-only indicator list; nothing else moved. `Category["statistics"]` gains `clmx`, placed
+regenerated twice (`python docs/gen_indicator_dictionary.py`): once at the port session (one
+`clmx` row, close/volume inputs, `CLMX_UP_120`/`CLMX_DN_120`/`CLMX_VOL_120` all tagged `SF`,
+warm-up 121), once at this receipt session after the revert (same row, now `CLMX_VOL_120` only;
+nothing else moved). `Category["statistics"]` still has `clmx` (it ships `CLMX_VOL_120`), placed
 alphabetically between `c22_whiten_timescale` and `corrdim_100`.
 
 ## Next step
 
-Wait for the launcher's Gate E run, then a receipt session records the ledger row and the
-real-data figures here. Until then, `tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one`
-fails as expected, and this port is otherwise complete (Gates A-D measured, wiring and tests done).
+Done: Gate E measured, `CLMX_UP_120`/`CLMX_DN_120` struck and removed, `CLMX_VOL_120` shipped,
+both repos' own-module tests green. What's left is routine, not blocking: the `CLMX_VOL_120`
+ledger row is "Gate E owed" again (its module sha1 moved when the struck columns were stripped,
+see Gate E above) -- a future Gate E run on the current module would re-measure and re-record it
+at the new sha1 `256412798c131893c1980ebaa8846fc596994e0a`; until then `dev`'s CI treats this as a
+skip (`GATE_E_PENDING_OK=1`), and a release into `main` would need that re-run first (CLAUDE.md's
+own rule for any owed row, not specific to this port).

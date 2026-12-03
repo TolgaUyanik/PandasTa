@@ -1,30 +1,33 @@
 # -*- coding: utf-8 -*-
 """Tests for `pandas_ta.statistics.clmx` -- O'Neil Climax Records: today's
-close-to-close return against the largest prior up and down return, and
-today's volume against the largest prior volume, each over a trailing
-120-bar window (today excluded). Issue #465 (CLMX-120); O'Neil (2009) ch.
-11, "Climax Tops" / "Breaking Support". Measurements in docs/ClmxMeasured.md.
+volume against the largest prior volume, over a trailing 120-bar window
+(today excluded). Issue #465 (CLMX-120); O'Neil (2009) ch. 11, "Climax
+Tops". Measurements in docs/ClmxMeasured.md.
+
+The issue's companion columns, CLMX_UP and CLMX_DN (today's close-to-close
+return against the largest prior up/down return), were ported and measured
+alongside CLMX_VOL, but Gate E's real-data run STRUCK both (pooled |rho|
+0.9808 / 0.9791 vs `log_return`) and they were removed from the module;
+docs/ClmxMeasured.md keeps the full numbers and the reverted formula as
+the receipt. This file now covers CLMX_VOL only.
 
 What these pin, in order of how much it would hurt to lose:
 
-* CORRECTNESS against an independent, literal double loop built straight
-  from the issue's own formula (scanning the trailing 120-bar window by
-  hand for the max/min of `r` and the max of `volume`), not from the
-  module's vectorized `shift(1).rolling(length)` implementation, plus two
-  hand-derived fixtures whose value is known before the module ever ran.
+* CORRECTNESS against an independent, literal loop built straight from the
+  issue's own formula (scanning the trailing 120-bar window by hand for the
+  max of `volume`), not from the module's vectorized
+  `shift(1).rolling(length)` implementation, plus a hand-derived fixture
+  whose value is known before the module ever ran.
 * CAUSALITY by future-splice: bars before a perturbation point stay
   bit-identical whether or not the frame's tail is an unrelated series,
   swept at several offsets, and a mutant (`.shift(-1)` inserted on the
   result DataFrame before naming) is proved live and caught at every one.
-* SCALE-FREE: bit-identical under a price rescale for CLMX_UP/CLMX_DN and
-  under a volume rescale for CLMX_VOL (x8/x64), within a tight tolerance
-  under the non-dyadic x10/x3.7 rescale.
+* SCALE-FREE: bit-identical under a volume rescale (x8/x64), within a
+  tight tolerance under the non-dyadic x10/x3.7 rescale.
 * The NaN rules: warm-up (122 bars), a NaN anywhere in the relevant window,
-  a non-positive window-max of r (CLMX_UP), a non-negative window-min of r
-  (CLMX_DN), and a zero window-max volume (CLMX_VOL).
-* Reachability (non-constant on a random synthetic frame, both signs seen)
-  and the wiring (Category, the accessor, warm-up length, column names,
-  offset, fillna).
+  and a zero window-max volume.
+* Reachability (non-constant on a random synthetic frame) and the wiring
+  (Category, the accessor, warm-up length, column name, offset, fillna).
 """
 import importlib
 import types
@@ -37,7 +40,7 @@ from pandas import Series
 _REAL = importlib.import_module("pandas_ta.statistics.clmx")
 clmx = _REAL.clmx
 
-COLS = ["CLMX_UP_120", "CLMX_DN_120", "CLMX_VOL_120"]
+COLS = ["CLMX_VOL_120"]
 
 
 # ---------------------------------------------------------------------
@@ -56,42 +59,35 @@ def _frame(n=600, seed=11, start=100.0, sigma=0.015):
 # ---------------------------------------------------------------------
 def _oracle(close, volume, length):
     """Literal scan straight from the issue's own formula: for every bar,
-    recompute r, then scan the trailing `length` prior returns/volumes by
-    hand for their max/min -- deliberately not the module's vectorized
-    shift+rolling implementation."""
+    recompute r (to gate the warm-up), then scan the trailing `length`
+    prior volumes by hand for their max -- deliberately not the module's
+    vectorized shift+rolling implementation."""
     c = close.to_numpy(dtype=float)
     v = volume.to_numpy(dtype=float)
     n = len(c)
     r = np.full(n, np.nan)
     for t in range(1, n):
         r[t] = c[t] / c[t - 1] - 1.0
-    up = np.full(n, np.nan)
-    dn = np.full(n, np.nan)
     vol = np.full(n, np.nan)
     for t in range(length + 1, n):
         window_r = r[t - length:t]
         window_v = v[t - length:t]
         if np.any(np.isnan(window_r)) or np.isnan(r[t]):
             continue
-        wmax_r, wmin_r = window_r.max(), window_r.min()
-        if wmax_r > 0:
-            up[t] = r[t] / wmax_r
-        if wmin_r < 0:
-            dn[t] = r[t] / wmin_r
         if np.any(np.isnan(window_v)) or np.isnan(v[t]):
             continue
         wmax_v = window_v.max()
         if wmax_v > 0:
             vol[t] = v[t] / wmax_v
-    return up, dn, vol
+    return vol
 
 
 def test_matches_a_literal_scan_of_the_window():
     close, volume = _frame(n=400, seed=7)
     out = clmx(close, volume, length=120)
-    ref_up, ref_dn, ref_vol = _oracle(close, volume, 120)
+    ref_vol = _oracle(close, volume, 120)
 
-    for col, ref in zip(COLS, (ref_up, ref_dn, ref_vol)):
+    for col, ref in zip(COLS, (ref_vol,)):
         assert (np.isnan(ref) == out[col].isna().values).all(), col
         m = ~np.isnan(ref)
         assert m.sum() > 0, col
@@ -99,40 +95,29 @@ def test_matches_a_literal_scan_of_the_window():
 
 
 def test_hand_derived_value():
-    """A hand-built fixture, length=4: the window's max/min r and max
-    volume are known before the module ever ran.
+    """A hand-built fixture, length=4: the window's max volume is known
+    before the module ever ran.
 
-    close = [100, 110, 90, 100, 130]  -> r = [nan, .10, -.1818..., .1111..., .30]
-    window for t=5 (0-based index 4... use length=4, so first real bar is t=5
-    which is out of range for only 5 closes) -- use t=4 with the window
-    being r[0:4] = [nan, .10, -0.181818..., 0.111111...]; that still has a
-    NaN (r[0]), so instead extend with a 6th close so t=5's window is
-    r[1:5], all defined.
+    close = [100, 110, 90, 100, 130, 120] -- only used to keep the shared
+    return-based warm-up gate satisfied; volume is what CLMX_VOL reads.
     """
     close = Series([100.0, 110.0, 90.0, 100.0, 130.0, 120.0])
     volume = Series([1000.0, 2000.0, 1500.0, 3000.0, 500.0, 2500.0])
     out = clmx(close, volume, length=4)
-    # t=5: r[5] = 120/130 - 1 = -0.0769230769...
-    # window r[1:5] = [0.10, -0.181818..., 0.111111..., 0.30]
-    #   max = 0.30 (r[4]), min = -0.181818... (r[2])
-    # CLMX_UP[5]  = -0.076923.../0.30            = -0.25641025641025639
-    # CLMX_DN[5]  = -0.076923.../-0.181818...    =  0.42307692307692313
     # window volume[1:5] = [2000, 1500, 3000, 500]; max = 3000
     # CLMX_VOL[5] = 2500/3000 = 0.8333333333333334
-    assert out["CLMX_UP_4"].iloc[5] == pytest.approx(-0.25641025641025639, abs=1e-12)
-    assert out["CLMX_DN_4"].iloc[5] == pytest.approx(0.42307692307692313, abs=1e-12)
     assert out["CLMX_VOL_4"].iloc[5] == pytest.approx(0.8333333333333334, abs=1e-12)
 
 
-def test_record_up_day_reads_above_one():
-    """A hand-built record: the final day's up move is bigger than any
-    prior up move in the window -- CLMX_UP must read above 1."""
-    close = Series([100.0] * 5 + [101.0, 102.0, 103.0, 104.0] + [200.0])
-    volume = Series([1000.0] * 10)
+def test_record_volume_day_reads_above_one():
+    """A hand-built record: the final day's volume is bigger than any
+    prior volume in the window -- CLMX_VOL must read above 1."""
+    close = Series([100.0] * 5 + [101.0, 102.0, 103.0, 104.0] + [105.0])
+    volume = Series([1000.0] * 9 + [5000.0])
     out = clmx(close, volume, length=4)
-    # window for the last bar: r[5:9] = [.01, .0099.., .0098.., .0097..], max ~ .01
-    # r[9] = 200/104 - 1 ~ 0.9231 -- far bigger than the window max
-    assert out["CLMX_UP_4"].iloc[9] > 1.0
+    # window for the last bar: volume[5:9] = [1000, 1000, 1000, 1000], max 1000
+    # volume[9] = 5000 -- far bigger than the window max
+    assert out["CLMX_VOL_4"].iloc[9] > 1.0
 
 
 def test_short_input_returns_none():
@@ -201,24 +186,22 @@ def test_lookahead_mutant_is_caught():
 # ---------------------------------------------------------------------
 # Gate D -- scale-free
 # ---------------------------------------------------------------------
-@pytest.mark.parametrize("k", [8.0, 64.0])
+@pytest.mark.parametrize("k", [8.0, 64.0, 10.0, 3.7])
 def test_price_scale_is_bit_identical(k):
-    """CLMX_UP/CLMX_DN are built only from ratios of r, which is itself a
-    ratio of close terms -- bit-identical under an exact power-of-two price
-    rescale."""
+    """CLMX_VOL only reads `close` through a NaN/not-NaN warm-up mask
+    (`prior_max_r.notna()`), never through `r`'s magnitude, so the mask --
+    and therefore CLMX_VOL itself -- is exactly unchanged under ANY finite
+    positive price rescale, not just a power of two."""
     close, volume = _frame(seed=4)
     base = clmx(close, volume, length=120)
     scaled = clmx(close * k, volume, length=120)
-    for col in ("CLMX_UP_120", "CLMX_DN_120"):
-        assert (base[col].isna() == scaled[col].isna()).all(), col
-        m = base[col].notna()
-        assert (base[col][m].to_numpy() == scaled[col][m].to_numpy()).all(), col
-    # volume untouched -> CLMX_VOL must be exactly unchanged too
     pd.testing.assert_series_equal(base["CLMX_VOL_120"], scaled["CLMX_VOL_120"], check_names=False)
 
 
 @pytest.mark.parametrize("k", [8.0, 64.0])
 def test_volume_scale_is_bit_identical(k):
+    """CLMX_VOL is a ratio of two volume-scaled quantities -- bit-identical
+    under an exact power-of-two volume rescale."""
     close, volume = _frame(seed=4)
     base = clmx(close, volume, length=120)
     scaled = clmx(close, volume * k, length=120)
@@ -226,21 +209,6 @@ def test_volume_scale_is_bit_identical(k):
     assert (base[col].isna() == scaled[col].isna()).all()
     m = base[col].notna()
     assert (base[col][m].to_numpy() == scaled[col][m].to_numpy()).all()
-    for other in ("CLMX_UP_120", "CLMX_DN_120"):
-        pd.testing.assert_series_equal(base[other], scaled[other], check_names=False)
-
-
-@pytest.mark.parametrize("k", [10.0, 3.7])
-def test_price_scale_stays_within_a_tiny_tolerance(k):
-    close, volume = _frame(seed=4)
-    base = clmx(close, volume, length=120)
-    scaled = clmx(close * k, volume, length=120)
-    for col in ("CLMX_UP_120", "CLMX_DN_120"):
-        assert (base[col].isna() == scaled[col].isna()).all(), col
-        m = base[col].notna()
-        np.testing.assert_allclose(
-            base[col][m].to_numpy(), scaled[col][m].to_numpy(), rtol=1e-9, atol=1e-9
-        )
 
 
 @pytest.mark.parametrize("k", [10.0, 3.7])
@@ -261,25 +229,15 @@ def test_volume_scale_stays_within_a_tiny_tolerance(k):
 # ---------------------------------------------------------------------
 def test_nan_in_window_propagates_to_the_whole_window():
     close, volume = _frame(n=300, seed=3)
-    close.iloc[150] = np.nan
+    volume.iloc[150] = np.nan
     out = clmx(close, volume, length=120)
-    # bar 150's NaN poisons r[150] and r[151] (pct_change needs both sides),
-    # and every window that contains either -- bars 150..151+120 = 150..271.
-    assert out["CLMX_UP_120"].iloc[150:272].isna().all()
-    assert out["CLMX_UP_120"].iloc[272:].notna().all()
+    # bar 150's NaN poisons bar 150 itself and every window that contains
+    # it -- bars 150..150+120 = 150..270.
+    assert out["CLMX_VOL_120"].iloc[150:271].isna().all()
+    assert out["CLMX_VOL_120"].iloc[271:].notna().all()
 
 
-def test_window_max_r_non_positive_gives_nan_up_only():
-    """A flat run (r == 0 throughout the window) makes the window max of r
-    exactly 0 -- CLMX_UP must be NaN (max <= 0), independent of CLMX_DN."""
-    close = Series([100.0] * 130)
-    volume = Series(np.abs(np.random.default_rng(5).normal(1000.0, 200.0, 130)) + 1.0)
-    out = clmx(close, volume, length=120)
-    assert out["CLMX_UP_120"].iloc[121:].isna().all()
-    assert out["CLMX_DN_120"].iloc[121:].isna().all()  # min is also 0, >= 0 -> NaN too
-
-
-def test_window_max_volume_zero_gives_nan_vol_only():
+def test_window_max_volume_zero_gives_nan():
     close, _ = _frame(n=130, seed=6)
     volume = Series([0.0] * 130)
     out = clmx(close, volume, length=120)
@@ -289,7 +247,7 @@ def test_window_max_volume_zero_gives_nan_vol_only():
 # ---------------------------------------------------------------------
 # Gate C -- reachability
 # ---------------------------------------------------------------------
-def test_fires_and_is_not_constant_and_both_signs_seen():
+def test_fires_and_is_not_constant():
     close, volume = _frame(n=1200, seed=4)
     out = clmx(close, volume, length=120)
     for col in COLS:
@@ -297,11 +255,6 @@ def test_fires_and_is_not_constant_and_both_signs_seen():
         assert 0 < len(fired) < len(out), col
         assert fired.nunique() > 1, col
         assert np.isfinite(fired.to_numpy()).all(), col
-    # UP/DN read both signs across a long random walk
-    assert (out["CLMX_UP_120"].dropna() > 0).any()
-    assert (out["CLMX_UP_120"].dropna() < 0).any()
-    assert (out["CLMX_DN_120"].dropna() > 0).any()
-    assert (out["CLMX_DN_120"].dropna() < 0).any()
     assert (out["CLMX_VOL_120"].dropna() >= 0).all()
 
 
@@ -311,13 +264,13 @@ def test_fires_and_is_not_constant_and_both_signs_seen():
 def test_default_length_in_column_names():
     close, volume = _frame(seed=5)
     out = clmx(close, volume)
-    assert list(out.columns) == ["CLMX_UP_120", "CLMX_DN_120", "CLMX_VOL_120"]
+    assert list(out.columns) == ["CLMX_VOL_120"]
 
 
 def test_custom_length_in_column_names():
     close, volume = _frame(seed=5)
     out = clmx(close, volume, length=10)
-    assert list(out.columns) == ["CLMX_UP_10", "CLMX_DN_10", "CLMX_VOL_10"]
+    assert list(out.columns) == ["CLMX_VOL_10"]
 
 
 def test_warmup_is_length_plus_one_bars():
@@ -356,4 +309,4 @@ def test_registered_in_category_and_has_an_accessor():
     close, volume = _frame(n=300, seed=9)
     df = pd.DataFrame({"close": close, "volume": volume})
     out = df.ta.clmx()
-    assert list(out.columns) == ["CLMX_UP_120", "CLMX_DN_120", "CLMX_VOL_120"]
+    assert list(out.columns) == ["CLMX_VOL_120"]

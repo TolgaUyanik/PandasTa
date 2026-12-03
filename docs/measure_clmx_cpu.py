@@ -44,25 +44,12 @@ for col in T.COLS:
     print(f"Gate C {col}: fires {len(fired)} of {len(close)}; distinct {fired.nunique()}; "
           f"range [{fired.min():.6f}, {fired.max():.6f}]")
 
-for k in (8.0, 64.0):
+for k in (8.0, 64.0, 10.0, 3.7):
     scaled_price = clmx(close * k, volume, length=120)
     scaled_vol = clmx(close, volume * k, length=120)
-    for col in ("CLMX_UP_120", "CLMX_DN_120"):
-        m = base[col].notna()
-        exact = int((base[col][m].to_numpy() == scaled_price[col][m].to_numpy()).sum())
-        print(f"Gate D x{k} {col} (price): bit-identical {exact} of {int(m.sum())}")
     m = base["CLMX_VOL_120"].notna()
-    exact = int((base["CLMX_VOL_120"][m].to_numpy() == scaled_vol["CLMX_VOL_120"][m].to_numpy()).sum())
-    print(f"Gate D x{k} CLMX_VOL_120 (volume): bit-identical {exact} of {int(m.sum())}")
-
-for k in (10.0, 3.7):
-    scaled_price = clmx(close * k, volume, length=120)
-    scaled_vol = clmx(close, volume * k, length=120)
-    for col in ("CLMX_UP_120", "CLMX_DN_120"):
-        m = base[col].notna()
-        diff = (base[col][m] - scaled_price[col][m]).abs()
-        print(f"Gate D x{k} {col} (price): max|diff| {diff.max():.3e}")
-    m = base["CLMX_VOL_120"].notna()
+    exact = int((base["CLMX_VOL_120"][m].to_numpy() == scaled_price["CLMX_VOL_120"][m].to_numpy()).sum())
+    print(f"Gate D x{k} CLMX_VOL_120 (price, mask-only dependency): bit-identical {exact} of {int(m.sum())}")
     diff = (base["CLMX_VOL_120"][m] - scaled_vol["CLMX_VOL_120"][m]).abs()
     print(f"Gate D x{k} CLMX_VOL_120 (volume): max|diff| {diff.max():.3e}")
 
