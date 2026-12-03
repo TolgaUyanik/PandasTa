@@ -17,7 +17,7 @@ band_t = 2.25 * ATR(20)_t
 free_t = +1 if low_t > mid_t + band_t; -1 if high_t < mid_t - band_t; else 0
 ```
 
-**Status: ships to `Category`; Gates A-D and F cleared, Gate E owed again.** A review-fix round
+**Status: ships to `Category`; Gates A-F all cleared.** A review-fix round
 (2026-12-04, round 2 of the pre-push gate) found the NaN rule was not actually implemented for a
 NaN `close`: the module docstring asserted it, backed by two mechanisms this repo had already
 measured to be false (`docs/ElderEnvelopeMeasured.md` on `ewm` holding through a gap; this port's
@@ -144,16 +144,16 @@ cuts 100, 125, ..., 575 on a 600-bar synthetic OHLC frame; `high`, `low` and `cl
 - **10 independent 600-bar seeds (100-109):** every seed fires on all 580 non-warm-up bars; +1
   counts range 14-118, -1 counts range 25-75 across the ten seeds — neither sign is a fluke of one
   particular random walk.
-- **Real-data reachability:** from the launcher's Gate E run (`is467-grimesfree-a3c01de5`) --
-  24,100 of the 397,069 real-data bars with a defined `GRIMESFREE_20_2.25` are non-zero (6.07%),
-  out of 398,849 pooled bars, so both-sign firing is not a synthetic artefact. Against Grimes's
-  own Table 7.1 mean of 3.4% free bars for 496 US large-cap stocks, 6.07% on 89 BIST frames is
-  about 1.8x Table 7.1's figure; different market, different universe size, not a claim either
-  number is wrong. This run predates the review-fix round 2 NaN-close fix (see Gate E below): the
-  pooled NaN count on that run was 1,780 of 398,849 (= exactly 89 x 20, the per-frame warm-up and
-  nothing more), so none of the 89 frames carried a mid-series NaN close for the new masking code
-  to act on, and the counts above cannot move from this fix. A fresh Gate E run is still owed on
-  the current tree to confirm that bit-for-bit, the same way round 1's docstring-only edit was.
+- **Real-data reachability:** from the launcher's Gate E run (`is467-grimesfree-9ff30b1c`, run
+  against the round-2 NaN-close-fix tree) -- 24,100 of the 397,069 real-data bars with a defined
+  `GRIMESFREE_20_2.25` are non-zero (6.07%), out of 398,849 pooled bars, so both-sign firing is not
+  a synthetic artefact. Against Grimes's own Table 7.1 mean of 3.4% free bars for 496 US large-cap
+  stocks, 6.07% on 89 BIST frames is about 1.8x Table 7.1's figure; different market, different
+  universe size, not a claim either number is wrong. This is bit-for-bit the same pooled non-zero
+  count as the earlier, invalidated `is467-grimesfree-a3c01de5` run, confirming the predicted
+  no-op: the pooled NaN count on both runs is 1,780 of 398,849 (= exactly 89 x 20, the per-frame
+  warm-up and nothing more), so none of the 89 frames carried a mid-series NaN close for the
+  round-2 masking code to act on.
 
 ## Gate D — scale-free
 
@@ -203,25 +203,24 @@ disabled kernels): **12 passed**.
 
 ## Gate E — attribution
 
-**Owed again, 2026-12-04 (round 2).** Two runs have been recorded and then invalidated, both for
-the same reason (`module_sha1` pinning, not a computed-output change): a round-1 docstring-only
-edit invalidated `is467-grimesfree-282a5b2d`, re-run as `is467-grimesfree-a3c01de5` (89 frames, 687
-comparators: 329 `compute_all` + 358 `ml_features` manifest; pooled n 397,069 of 398,849; measured
-against `pandas_ta_src_sha1` `1fbc6c08f01fac7e4c6cba0d1dc7fcf1841d5d04`) with the same numbers:
+**Cleared, 2026-12-04.** Two earlier runs were recorded and then invalidated, both for the same
+reason (`module_sha1` pinning, not a computed-output change): a round-1 docstring-only edit
+invalidated `is467-grimesfree-282a5b2d`, re-run as `is467-grimesfree-a3c01de5`, then round 2's
+NaN-close fix (Decision 7) moved `module_sha1` again and invalidated that row too. The launcher
+re-ran Gate E against the round-2 tree (`pandas_ta_src_sha1` `4d25f580948c88ab9ab0668993f49e5e6cb173b6`,
+candidate `grimesfree.py` sha1 `3e80214893b88748a31b53605289a59134c4bb43`) as
+`is467-grimesfree-9ff30b1c`: 89 frames, 687 comparators (329 `compute_all` + 358 `ml_features`
+manifest), pooled n 397,069 of 398,849, confirming Gate C's prediction that the fix would not move
+these numbers (the 89 BIST frames carry no mid-series NaN close for it to act on):
 
 | column | max \|rho\| (pooled) | against | n | per-frame max median \|rho\| | verdict |
 |---|---|---|---|---|---|
 | `GRIMESFREE_20_2.25` | 0.4551 | `ATR_Bars_Above` (manifest) | 397,069 | 0.4546 (89 frames, 0 of 89 ≥ 0.90) | **SHIP** |
 
-Both the pooled figure and the per-frame max median sit well under the SHIP line (< 0.76); no band
-threshold (DISCLOSE 0.76-0.80, DISCLOSE_GAP 0.80-0.90, STRUCK ≥ 0.90) is crossed. Round 2's
-NaN-close fix (Decision 7) then moved `module_sha1` again, invalidating `is467-grimesfree-a3c01de5`
-in turn; that row is deleted from `docs/gate_e_ledger.csv` in this commit, per the
-`docs/Svdent60Measured.md` precedent for the identical situation (a code fix landing after a Gate E
-run, not merely a docstring edit). Gate C above argues the 89 BIST frames carry no mid-series NaN
-close for the fix to act on (pooled NaN count there was exactly 89 x 20, pure warm-up), so the
-pooled/per-frame numbers are expected to reproduce unchanged — but that is an argument, not a
-re-run, and a receipt session records the actual next run here once the launcher provides it.
+Bit-identical to the invalidated `is467-grimesfree-a3c01de5` run's numbers. Both the pooled figure
+and the per-frame max median sit well under the SHIP line (< 0.76); no band threshold (DISCLOSE
+0.76-0.80, DISCLOSE_GAP 0.80-0.90, STRUCK ≥ 0.90) is crossed. Ledger row recorded
+(`docs/gate_e_ledger.csv`, run `is467-grimesfree-9ff30b1c`, measured 2026-12-04).
 
 ## Gate F — suites
 
@@ -262,6 +261,11 @@ without AVX-512): `python docs/measure_grimesfree_cpu.py disable pytest` — **1
 (`tests/test_grimesfree.py` only; the ledger/readme/wiring modules above are not CPU-sensitive and
 are not re-run under this flag), re-confirmed on the round 2 tree.
 
+**Receipt session, 2026-12-04** (same command, after the launcher's Gate E run was recorded as
+`is467-grimesfree-9ff30b1c`): **2,023 passed, 7 skipped, 0 failed** — the named subset is fully
+green with the ledger row in place, one more pass than the round-2 pre-record count (2,015) because
+this run also carries the ledger-record test itself passing instead of the expected "owed" failure.
+
 Whole suites: run by issue-solver in clean worktrees (see the PR body).
 
 ## Counters touched
@@ -277,7 +281,5 @@ now has `grimesfree`, placed alphabetically between `garman_klass` and `har_park
 
 ## Open
 
-1. **Gate E is owed again.** The round 2 NaN-close fix moved `module_sha1`, so
-   `tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one` fails locally until
-   a receipt session records a fresh ledger row against this tree — expected, not a regression (see
-   Gate E above). The whole suites (both repos) remain the launcher's to run in clean worktrees.
+Nothing. All six gates are cleared and the Gate E ledger row is recorded against this tree. The
+whole suites (both repos) remain the launcher's to run in clean worktrees.
