@@ -63,8 +63,10 @@ ahead:
 | `output`-lead mutant (final ratio read one bar ahead) | 15 (live, walk) |
 
 `rsi`, `.diff(1)`, and `.rolling(...).std()` are each causal (trailing-only) by construction;
-no mutation was needed inside `pandas_ta.momentum.rsi` itself — `rsi` is already relied on by
-17+ other indicators in this fork and is not re-audited here.
+no mutation was needed inside `pandas_ta.momentum.rsi` itself — grepping this fork
+(`grep -rl "from pandas_ta.momentum.rsi import rsi\|from \.rsi import rsi" pandas_ta`) finds six
+other modules that already call it as a building block (`crsi`, `kalman_rsi`, `qqe`,
+`rsi_divergence`, `stochrsi`, `trend/bdi4kewl`), so it is not re-audited here.
 
 ## The explicit zero-stdev guard
 

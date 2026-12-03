@@ -328,7 +328,7 @@ def section_G1():
           f"fired {int(col.notna().sum())} of {len(close)}, "
           f"bars with d == 0.0 exactly: {zero_d} of {len(close) - 120}, "
           f"bars with stdev == 0.0: {zero_stdev} "
-          f"(the two independent RMA legs drift apart by ~1e-8 as they "
+          f"(the two independent RMA legs drift apart by ~3e-08 as they "
           f"decay, so the ratio is not bit-identical bar to bar even "
           f"though the underlying close is: last 10 stdev values "
           f"{[round(float(x), 8) for x in stdev.iloc[-10:]]})")

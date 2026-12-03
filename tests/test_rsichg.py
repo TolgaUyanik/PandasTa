@@ -27,7 +27,7 @@ What these tests pin, in order of how much it would hurt to lose:
   crafted series whose diff is exactly 0.0 over a full 50-bar window, so
   the guard is exercised by construction rather than hoped for on floating
   data (measured: a real walk-then-flat frame never hits stdev == 0.0 in
-  380 bars -- the two RMA legs drift apart by ~1e-8 as they decay).
+  380 bars -- the two RMA legs drift apart by ~3e-08 as they decay).
 * SCALE-FREE: bit-identical under x8/x64, within 1e-9 absolute under
   x10/x3.7 with matching NaN masks (RSI's ratio form cancels a price
   rescale algebraically; see docs/RsichgMeasured.md §D1/§D2 for why the
