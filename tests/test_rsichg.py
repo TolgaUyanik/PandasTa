@@ -208,15 +208,19 @@ def test_matches_independent_oracle(name):
 
 
 def test_explicit_zero_stdev_is_nan_not_inf(monkeypatch):
-    """Dependency-inject `rsi` with a series whose one-bar diff is exactly
-    0.0 over a full STDEV_LENGTH window, forcing the guard rather than
-    hoping floating data stumbles into it (it does not, in 380 bars of a
-    real walk-then-flat frame -- docs/RsichgMeasured.md)."""
+    """Dependency-inject `rsi` with a series whose one-bar diff is a
+    CONSTANT NONZERO step over a full STDEV_LENGTH window -- a flat
+    *value* plateau would make `d_t` itself 0 there too (0/0 is already
+    NaN with no guard needed); a constant nonzero *diff* reaches the
+    actual failure mode the guard exists for: a nonzero numerator over an
+    exactly-zero-variance denominator, which plain division turns into
+    +-inf. (A real walk-then-flat frame never reaches stdev == 0 in 380
+    bars either way -- docs/RsichgMeasured.md.)"""
     plateau_len = STDEV_LENGTH + 5
-    varying = Series([10.0, 12.0, 9.0, 14.0, 8.0])
-    fake_rsi_values = pd.concat(
-        [varying, Series([50.0] * plateau_len)], ignore_index=True
-    )
+    step = 2.0
+    lead = [10.0, 12.0, 9.0, 14.0, 8.0]
+    plateau = [lead[-1] + step * (i + 1) for i in range(plateau_len)]
+    fake_rsi_values = Series(lead + plateau)
 
     def fake_rsi(close, length=None):
         return fake_rsi_values.reindex(range(len(close))).astype(float)
@@ -229,6 +233,10 @@ def test_explicit_zero_stdev_is_nan_not_inf(monkeypatch):
     stdev = d.rolling(STDEV_LENGTH).std(ddof=1)
     zero_bars = stdev == 0.0
     assert int(zero_bars.sum()) > 0
+    assert (d[zero_bars] == step).all()  # the nonzero numerator: the real failure mode
+
+    unguarded = d / (2 * stdev)  # what rsichg would ship without its explicit mask
+    assert np.isinf(unguarded[zero_bars].to_numpy()).all()  # proves the guard is load-bearing
     assert out[zero_bars].isna().all()
     assert not np.isinf(out.to_numpy()[~out.isna().to_numpy()]).any()
 

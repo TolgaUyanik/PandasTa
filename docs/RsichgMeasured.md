@@ -78,9 +78,13 @@ exactly `0.0` on 126 of 260 flat bars but never for 50 consecutive ones.
 
 `tests/test_rsichg.py::test_explicit_zero_stdev_is_nan_not_inf` exercises the guard directly
 instead: it monkeypatches the module's `rsi` name (dependency injection — the function the
-module calls, not a copy) to return a crafted series whose one-bar diff is exactly `0.0` over a
-full 50-bar window, then asserts the output is NaN there and that no `+-inf` ever reaches the
-output on that frame.
+module calls, not a copy) to return a crafted series whose one-bar diff is a CONSTANT NONZERO
+step over a full 50-bar window. A flat *value* plateau (round 1 of this port's self-review)
+makes `d_t` itself exactly 0 there too, so `0/0` is already NaN with no guard needed — the test
+would have passed with the guard line deleted. A constant nonzero *diff* instead reaches the
+guard's actual failure mode: the test computes the UNGUARDED ratio (`d / (2*stdev)`) on the same
+bars and asserts it is `+-inf`, then asserts the real module's guarded output is NaN there —
+proving the guard is load-bearing, not merely untriggered.
 
 ## Gate C — reachability (synthetic floor; real-data counts owed)
 
