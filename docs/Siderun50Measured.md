@@ -8,8 +8,9 @@ for the 10-week line, a 45-bar scale (his upper figure of nine weeks, counted in
 signs the run — all three the issue-writer's choices, not O'Neil's. Existence, not evidence:
 nothing here is tested for predictive value.
 
-**Status: Gates A-D, wiring and tests cleared. Gate E: pending, run by issue-solver after this
-session. Gate F: this repo's own test modules only (below); whole suites run by the launcher.**
+**Status: Gates A-D, E, wiring and tests cleared. Gate E verdict: DISCLOSE_GAP (not STRUCK) —
+`SIDERUN_50` ships. Gate F: this repo's own test modules only (below); whole suites run by the
+launcher.**
 
 Shipped: `pandas_ta/trend/siderun_50.py`, one column `SIDERUN_50`, real-valued, scale-free. Takes
 `close` and `offset` (int, default 0) plus the `fillna`/`fill_method` kwargs, same as the rest of
@@ -76,7 +77,7 @@ regardless of which side of the mean it lands on.
 | B Causality | pass | `tests/test_siderun_50.py::test_real_module_never_reads_the_future` (28-offset deterministic sign-flip sweep, 0 leaks) and `test_mutant_is_caught` (an `exec`'d three-bars-ahead mutant of the real module source, caught at all 28 offsets — see "Mutant construction" below) |
 | C Reachability | pass (synthetic) | 1,500-bar GBM walk, no drift (seed 1): 1,451 / 1,500 non-NaN, 512 positive, 939 negative, 0 exact ties, 277 distinct values, range [-4.4000, 1.7556]. 1,500-bar trending walk (positive drift, seed 1): 1,451 / 1,500 non-NaN, 903 positive, 548 negative, 192 distinct values — both signs fire on both frames. 0 exact ties (`close == SMA`) measured on the no-drift walk. Real-data reachability is the launcher's Gate E run |
 | D Scale-free | pass | ×8 / ×64 bit-identical with matching NaN masks; ×10 / ×3.7 max \|diff\| exactly `0.0` (both well under the `1e-9` test tolerance) — `sign(close - SMA)` is invariant under any positive rescale in exact arithmetic (see the module source's SCALE-FREE argument), and 0 measured exact ties means no tie-boundary flip to round away |
-| E Attribution | **pending** — run by issue-solver after this session | — |
+| E Attribution | **DISCLOSE_GAP** (not STRUCK — ships, gap disclosed) | `SIDERUN_50`: max \|rho\| = 0.8851 vs `Dist_to_Cloud_pct` (manifest), n = 391,996; per-frame max median \|rho\| = 0.8828 vs the same comparator, 89 frames, 11.24% of frames at median \|rho\| ≥ 0.90. Run `is474-siderun_50-329b32bd`, 89 frames, 687 comparators (329 compute_all + 358 manifest), pandas 2.3.3 / numpy 1.26.4. Ledger: `docs/gate_e_ledger.csv`, measured 2026-12-04 |
 | F Suites | this repo's own test modules only, this worktree | see below |
 
 ### Mutant construction
@@ -131,5 +132,7 @@ two 1,500-bar frames, 4 scale checks and one NaN-gap probe in well under a secon
 
 ## To close
 
-Gates A-D, wiring and tests cleared locally. Gate E owed — the launcher's run and a follow-up
-receipt session decide SHIP / DISCLOSE / DISCLOSE_GAP / STRUCK and record the ledger row.
+Gates A-F cleared. Gate E verdict DISCLOSE_GAP (pooled max |rho| 0.8851 vs `Dist_to_Cloud_pct`,
+under the 0.90 STRUCK line; per-frame max median 0.8828, also under 0.90) — `SIDERUN_50` ships with
+the gap disclosed here, per the issue's Done-when and the `r3-perframe-0.90` bands in `CLAUDE.md`.
+Ledger row recorded 2026-12-04.
