@@ -125,6 +125,6 @@ Whole suites: run by issue-solver in clean worktrees (see the PR body).
 
 Gate E ran SHIP (0.5745, well under the 0.76 ship line); the module ships as is, no
 revert. Ledger row recorded 2026-12-04 (`python docs/gate_e_ledger.py record
-/home/tolga/.issue-solver/runs/20261204-144554-472/gatee/is472-rachev-884ffb5f --measured
+<run dir>/gatee/is472-rachev-884ffb5f --measured
 2026-12-04`). `docs/IndicatorDictionary.md` is unchanged by this Gate E run (it already
 listed `RACHEV_252_0.05_0.05`).
