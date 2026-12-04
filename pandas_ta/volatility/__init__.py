@@ -16,6 +16,7 @@ from .g191_160 import g191_160
 from .g191_174 import g191_174
 from .g191_188 import g191_188
 from .garman_klass import garman_klass
+from .grimesfree import grimesfree
 from .har_park import har_park
 from .hwc import hwc
 from .inrange_count import inrange_count

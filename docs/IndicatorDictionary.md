@@ -437,6 +437,7 @@ No counts are printed here (#331: a retyped or generated total is a line every p
 | `g191_174` | C | `std_length=None`, `smooth_length=None`, `smooth_weight=None` | `G191_174_20_20_1` SF | 38 | Guotai Junan's (2017, "GTJA191") alpha `#174`, per issue #74. On each day the trailing `std_length`-bar rolling standard deviation of close is routed… |
 | `g191_188` | H/L | `smooth_length=None`, `smooth_weight=None` | `G191_188_11_2` SF | 10 | Guotai Junan's (2017, "GTJA191") alpha `#188`, per issue #83. Today's daily range (`high - low`) as a PERCENT DEVIATION from an EMA of that range --… |
 | `garman_klass` | O/H/L/C | `length=None` | `GKVOL_20` SF | 19 | A range-based volatility estimator using the full OHLC bar, more statistically efficient than a close-to-close standard deviation because it also… |
+| `grimesfree` | H/L/C | `length=None`, `scalar=None` | `GRIMESFREE_20_2.25` BIN | 20 | A bar lying entirely above (+1) or entirely below (-1) a 20-period EMA Keltner channel, 2.25x the simple-mean average true range, 0 otherwise -- Adam… |
 | `har_park` | H/L/C | `short_length=None`, `medium_length=None`, `long_length=None`, `fit_window=None` | `HARPARK_1_5_22_500` SF | 499 | A causal, rolling-refit HAR (Heterogeneous AutoRegressive) regression that forecasts NEXT-bar Parkinson range-based volatility (as a % of price,… |
 | `hwc` | C | `na=None`, `nb=None`, `nc=None`, `nd=None`, `scalar=None`, `channel_eval=None` | `HW-MID` PX<br>`HW-UPPER` PX<br>`HW-LOWER` PX<br>`HW-UPPER_DIST_PCT` SF<br>`HW-LOWER_DIST_PCT` SF | 0 | Channel indicator HWC (Holt-Winters Channel) based on HWMA - a three-parameter moving average calculated by the method of Holt-Winters. |
 | `inrange_count` | H/L | `length=None` | `INRC_20` SF | 20 | A counter that rises by 1 on each bar inside the prior `length`-bar high/low range and falls by 2 on each bar outside it, over `length`. |
@@ -791,6 +792,7 @@ Indicators whose every column is `SF`, `BIN`, or `ORD` — no transformation nee
 - `g191_174`
 - `g191_188`
 - `garman_klass`
+- `grimesfree`
 - `har_park`
 - `inrange_count`
 - `j_damiani`
