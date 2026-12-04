@@ -47,7 +47,8 @@ final result shifted one bar toward the future, `exec`'d in memory).
 
 SCALE-FREE. The up/down read is the SIGN of `close.diff()`, invariant to any
 positive rescale of `close` (a positive scale cannot flip a diff's sign, and
-cannot turn a genuine zero diff into a nonzero one). The heavy read is
+cannot turn a genuine zero diff into a nonzero one or a nonzero diff into
+exactly zero, for any price-realistic magnitude). The heavy read is
 `volume_t > mean(volume window)`: scaling `volume` by any positive constant
 `k` scales both sides of that comparison by the same `k` in REAL arithmetic
 (mean is linear), so the boolean outcome is unchanged for any positive `k`

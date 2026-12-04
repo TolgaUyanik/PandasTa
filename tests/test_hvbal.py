@@ -256,6 +256,8 @@ def test_near_tie_volume_rescale_is_not_bit_exact_by_guarantee():
     assert base.iloc[-1] == pytest.approx(1.0)  # heavy + up day -> +1 / 1 = 1.0
 
     for k in (7.1, 1000.3, 0.37, 3.7, 10.0, 1.3, 2.5, 9.9, 1.1, 5.5):
+        # length=1, so the ratio IS this single day's contribution -- not a claim about
+        # the aggregate 25-bar HVBAL ratio.
         out = hvbal(close, volume * k, length=1, adv=50)
         assert out.iloc[-1] in (pytest.approx(1.0), pytest.approx(0.0)), \
             f"k={k}: a volume-only rescale must never flip an up day to -1.0"
