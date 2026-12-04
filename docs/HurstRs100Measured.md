@@ -32,8 +32,10 @@ NaN when fewer than 2 grid lengths remain.
 Both fixes are in `pandas_ta/statistics/hurstrs_100.py`; no behavioral change to any already
 -measured number above (the `s > 0` guard only excludes sub-series that were already going to
 produce `inf`/`nan`, never reachable at the log-return magnitudes used in any run here). Re-ran
-the full required subset after the fix: unchanged, 157 passed / 7 skipped / 1 failed
-(`test_gate_e_ledger.py`, expected).
+the full required subset after the fix, before the ledger row existed: unchanged,
+2,025 passed / 7 skipped / 1 failed (`test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one`,
+expected -- Gate E owed at that point). Re-measured after the ledger row landed (below, Gate F):
+2,033 passed / 7 skipped / 0 failed.
 
 Shipped: `pandas_ta/statistics/hurstrs_100.py`, one column `HURSTRS_100`. Tests:
 `tests/test_hurstrs_100.py` (14). Numbers below: `python docs/measure_hurstrs_100.py`, run from
@@ -91,11 +93,18 @@ a diff against the library's own code.
 module returns 0 (no bar before a perturbation cut moves); `_reach` on a mutant that reads the
 result one bar ahead returns >= 1.
 
-## Gate C — synthetic reachability (real-data Gate C is the launcher's Gate E run)
+## Gate C — synthetic + real-data reachability
 
 `python docs/measure_hurstrs_100.py` (`gate_c`), 1,200-bar iid-normal-return synthetic path:
 1,100 finite values of 1,100 possible bars (first valid bar index 100, i.e. after 101 closes),
 1,100 distinct values, range [0.2371, 0.7519].
+
+Real data, from the launcher's Gate E run (`gatee/is468-hurstrs_100-da21d9e4`,
+`overlap_max.csv`/`meta.json`, same numbers recorded in `docs/gate_e_ledger.csv`): 389,949 of
+398,849 pooled bars non-NaN (97.77%) over the 89 frozen ALTPORT-1 BIST frames, all 389,949
+non-zero. The 8,900-bar gap is exactly 89 x 100 -- the 100-bar warm-up this column needs (101
+closes), with zero unexplained NaN. `degenerate.csv`'s single flagged row (`squeeze_SQZ_NO`,
+constant) is an excluded comparator, not this column.
 
 ## Gate D — scale-free
 
@@ -163,14 +172,16 @@ cumulative sum and one range per sub-series, vectorised with `numpy.lib.stride_t
 
 ## Gate E
 
-Run `is468-hurstrs_100-da21d9e4`, 89 frozen ALTPORT-1 BIST frames, 687 comparators, n=383,799
-pooled bars:
+Run `is468-hurstrs_100-da21d9e4`, 89 frozen ALTPORT-1 BIST frames, 687 comparators over 398,849
+pooled bars; the max \|rho\| is measured on n = 383,799 overlapping bars:
 
-| column | max \|rho\| | against | n | per-frame max median \|rho\| | verdict |
-|---|---|---|---|---|---|
-| HURSTRS_100 | 0.1293 | BB_Squeeze_Age | 383,799 | 0.1363 | SHIP |
+| column | max \|rho\| | against | n | per-frame max median \|rho\| | frames >= 0.90 | verdict |
+|---|---|---|---|---|---|---|
+| HURSTRS_100 | 0.1293 | BB_Squeeze_Age | 383,799 | 0.1363 | 0 / 89 | SHIP |
 
 Well under the 0.76 SHIP line (CLAUDE.md Gate E bands). Recorded in `docs/gate_e_ledger.csv`.
+Zero frames reach the 0.90 per-frame threshold either; `compute_all`-only pooled max is 0.1262 vs
+`BB_BWidth`, n = 389,949 (from the launcher's Gate E run output, not carried in the ledger CSV).
 
 ## Gate F
 
@@ -183,9 +194,12 @@ python -m pytest -q tests/test_hurstrs_100.py tests/test_readme_counts.py \
   tests/test_gate_e_ledger.py tests/test_pine_coverage_csv.py tests/test_prose_counts_match_the_csvs.py
 ```
 
-Result: 157 passed, 7 skipped, 1 failed
+Result before the ledger row existed: 2,025 passed, 7 skipped, 1 failed
 (`tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one`) -- expected per the
-"Gate E owed" convention, not a finding: this indicator has no ledger row yet.
+"Gate E owed" convention, not a finding: this indicator had no ledger row yet at that point.
+Re-run after `docs/gate_e_ledger.csv` recorded the `hurstrs_100` row (this tree, HEAD): **2,033
+passed, 7 skipped, 0 failed** -- the row now resolves that failure, matching the ship commit's own
+message.
 
 CPU-variant check (CLAUDE.md / issue-solver rule: CI's GitHub runner lacks AVX-512 and this
 machine's wider SIMD kernels): `python docs/measure_hurstrs_100_cpu.py` reports this machine has
