@@ -171,7 +171,10 @@ def _flip_sign_at(close, j):
     real probe. Forcing the opposite sign makes bar j's own value differ deterministically."""
     sma_j = close.rolling(LENGTH).mean().iloc[j]
     diff0 = close.iloc[j] - sma_j
-    bump = abs(diff0) + 1000.0
+    # Scaled to the series' own level (not a fixed constant) so the forced flip survives the
+    # window's own 1/LENGTH feedback (replacing close[j] moves sma_j' by diff/LENGTH, shrinking
+    # the gap) regardless of what price scale `_close()` happens to generate.
+    bump = abs(diff0) + 10 * close.abs().max()
     pert = close.copy()
     pert.iloc[j] = sma_j - bump if diff0 >= 0 else sma_j + bump
     return pert
