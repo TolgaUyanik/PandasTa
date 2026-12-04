@@ -499,6 +499,7 @@ No counts are printed here (#331: a retyped or generated total is a line every p
 | `g191_144` | H/L/C/V | `length=None` | `G191_144_20` SF | 20 | Guotai Junan's (2017, "GTJA191") alpha `#144`, per issue #57. The average illiquidity (absolute one-bar return per unit of traded value, `TP * V`) on… |
 | `g191_145` | V | `fast=None`, `slow=None`, `norm=None` | `G191_145_9_26_12` SF | 25 | Guotai Junan's (2017, "GTJA191") alpha `#145`, per issue #78. The spread between a fast and a slow SIMPLE moving average of volume, expressed as a… |
 | `g191_191` | H/L/C/V | `mean_length=None`, `corr_length=None` | `G191_191_20_5` SF | 23 | Guotai Junan's (2017, "GTJA191") alpha `#191`, per issue #53. A rolling Pearson correlation between the 20-bar mean of volume and the low price,… |
+| `hvbal` | C/V | `length=None`, `adv=None` | `HVBAL_25_50` SF | 74 | Over the last `length` (default 25) bars, the count of up-closing days on above-average volume minus the count of down-closing days on above-average… |
 | `kvo` | H/L/C/V | `fast=None`, `slow=None`, `signal=None`, `mamode=None`, `drift=None` | `KVO_34_55_13` SF<br>`KVOs_34_55_13` SF | 66 | This indicator was developed by Stephen J. Klinger. It is designed to predict price reversals in a market by comparing volume to price. |
 | `maxvol_adv` | V | `short=None`, `long=None` | `MAXVOLADV_14_50` SF | 49 | The largest single-bar volume of the last `short` bars, divided by the average volume of the last `long` bars (ADV). 1 means the peak bar was an… |
 | `mfi` | H/L/C/V | `length=None`, `drift=None` | `MFI_14` SF | 13 | Money Flow Index is an oscillator indicator that is used to measure buying and selling pressure by utilizing both price and volume. |
@@ -842,6 +843,7 @@ Indicators whose every column is `SF`, `BIN`, or `ORD` — no transformation nee
 - `g191_144`
 - `g191_145`
 - `g191_191`
+- `hvbal`
 - `kvo`
 - `maxvol_adv`
 - `mfi`
