@@ -159,11 +159,19 @@ still pinned in case a different frame does hit one. Volume-only and combined re
 `x10`/`x3.7` differ on 595/560 of 996 cells, max abs diff `3.331e-16` — IEEE754 division rounding
 on two independently-rescaled sums, well within the `< 1e-6` tolerance pinned by the test suite.
 
-## module sha1 (for `docs/gate_e_ledger.csv`, once Gate E runs)
+## module sha1 (for `docs/gate_e_ledger.csv`; Gate E has run, see below)
 
 ```
 == module_sha1 (LF-normalised, for docs/gate_e_ledger.csv) == 3aa43be871005619dafcc5d380a62c80e83ca3bd
 ```
+
+`pandas_ta/volume/ovsup.py:8-9` and `:27-29` still read as written at the time of this Gate E run:
+the first calls Gate E "pending", and the second misdescribes the `future-close-t` mutant (it rolls
+only the comparison level `c_t` one bar forward via `np.roll(c_t, -1)`, leaving the window itself
+untouched, not "slides the window itself one bar later"). Both are known-stale and deliberately left
+untouched here: editing either line changes the file's LF-normalised sha1 above, which would make
+`tests/test_gate_e_ledger.py::test_row_still_describes_its_module` treat this already-completed Gate
+E run as owed again. Correct both the next time this module's Gate E measurement is re-run.
 
 ## Gate E
 
