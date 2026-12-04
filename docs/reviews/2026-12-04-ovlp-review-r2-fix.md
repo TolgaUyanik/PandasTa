@@ -20,7 +20,7 @@ Snapshot before fixes: commit a92d760 (round-2 PASS). These edits are new, so th
 - BLOCKED (owner, optional): narrow CLAUDE.md:200 "on every local run". Not touched; CLAUDE.md is outside the target.
 
 ## Verification (this session, after the edits)
-- `python docs/measure_ovlp.py`: exit 0. The neighbours section is as above, and the ρ and counts match the table at OvlpMeasured.md:128-130.
+- `python docs/measure_ovlp.py`: exit 0. The neighbours section is as above, and the ρ and counts match the table at OvlpMeasured.md:130-132.
 - `python -m pytest tests/test_ovlp.py tests/test_wiring_accessors.py -q`: 84 passed.
 - `GATE_E_PENDING_OK=1 python -m pytest tests/test_gate_e_ledger.py -q`: 1884 passed, 1 skipped.
 - `python docs/gen_indicator_dictionary.py <scratchpad>`: byte-identical to docs/IndicatorDictionary.md.

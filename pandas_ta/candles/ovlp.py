@@ -29,8 +29,11 @@ TWO DELIBERATE DEVIATIONS from the source (issue #514's choices):
     1. Scale 0..1, not a percentage (the source's value divided by 100).
     2. A flat bar (high == low) is NaN, not 0: 0 means "no shared range",
        and a bar with no range has no fraction to report. A malformed bar
-       with high < low is NaN too (the source would divide by a negative
-       range); `bar_range.where(bar_range > 0)` covers both.
+       with high < low is NaN too (the source gives -0.0 there: the overlap
+       clips to 0 at L204 and L212 divides it by the negative range; read
+       from the source, not run in Pine); `bar_range.where(bar_range > 0)`
+       covers both. The high < low case is the contributor's choice, not
+       the issue's (docs/OvlpMeasured.md, decision 3).
 The first bar is NaN (no prior bar).
 
 CAUSALITY. Bar t reads high/low at t and t-1 only (`.shift(1)`).

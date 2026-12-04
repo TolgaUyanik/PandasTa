@@ -31,7 +31,8 @@ pandas 2.3.3, numpy 1.26.4, macOS arm64. Measured 2026-12-04.
    means "no shared range", and a bar with no range has no fraction to report (issue
    #514's choice).
 3. **A malformed bar with `high < low` is NaN too.** Not in the issue and not in the
-   source (which would divide by a negative range). The module's one guard,
+   source, which gives -0.0 there: the overlap clips to 0 (L204) and L212 divides it by
+   the negative range (read from the source, not run in Pine). The module's one guard,
    `bar_range.where(bar_range > 0)`, covers decisions 2 and 3 together. Contributor's
    choice, open to the owner.
 4. **Column `OVLP_1`, no parameters**, as the issue fixes it. The comparison is always
@@ -135,8 +136,8 @@ On the two unrounded walks, `OVLP_1 == 1` and the strict inside bar are the same
 the tick-rounded frame every strict inside bar has `OVLP_1 == 1`, plus 249 bars that are
 not strict inside bars, and all 249 have an equal high or an equal low with the prior bar
 (same section, "OVLP==1 and not strict inside with equal high or low 249"; Pine's
-`isIB()`, L167–171, counts such bars as inside bars; `cdl_inside` does not). These are synthetic frames only; Gate E on real BIST bars
-decides redundancy.
+`isIB()`, L167–171, counts such bars as inside bars; `cdl_inside` does not). These are
+synthetic frames only; Gate E on real BIST bars decides redundancy.
 
 ## Gate C — reachability
 
@@ -160,5 +161,5 @@ before any change); this branch touches none of those files. The 33rd is the owe
 row for `ovlp`: a failure on a local run without `GATE_E_PENDING_OK=1` (observed:
 `tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one`), and a
 "Gate E owed" skip when it is set, as CI does on the way to `dev` (CLAUDE.md, "Owed, not
-failed"). CI on `dev` decides this repo's half of Gate F. The
-private repo's suite is owner-only.
+failed"). CI on `dev` decides this repo's half of Gate F. The private repo's suite is
+owner-only.
