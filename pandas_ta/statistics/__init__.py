@@ -50,6 +50,7 @@ from .mfhurst_dh_100 import mfhurst_dh_100
 from .nm_mmi_250 import nm_mmi_250
 from .osap_retskew_21 import osap_retskew_21
 from .quantile import quantile
+from .rachev import rachev
 from .rank import rank
 from .rd_gap_fill_rate_60 import rd_gap_fill_rate_60
 from .rd_knot_dslope_40 import rd_knot_dslope_40
