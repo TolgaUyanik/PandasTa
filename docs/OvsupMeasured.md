@@ -125,7 +125,11 @@ On the 1,500-bar synthetic frame at the default `length=504`:
 `996 = 1500 - 504`, matching the stated warm-up exactly. The column reaches both bounds (`0.0` and
 `1.0`) and 969 distinct values on this frame — not a constant.
 
-Real-data reachability on BIST frames is owner-only (Gate E, pending).
+Real-data reachability on BIST frames (Gate E run `is471-ovsup-89a04fd3`, 89 BIST frames): `OVSUP_504`
+is non-NaN on 353,993 of 398,849 pooled bars (88.8%), non-zero on 337,003 of those — 16,990 bars sit
+at exactly `0.0` (today's close at or above every one of the prior 504 closes). `398,849 - 353,993 =
+44,856 = 89 x 504`: the entire real-data gap is the module's own 504-bar warm-up, one per frame,
+confirmed on BIST data.
 
 ## Gate D — scale-free
 
@@ -163,20 +167,29 @@ on two independently-rescaled sums, well within the `< 1e-6` tolerance pinned by
 
 ## Gate E
 
-Run by issue-solver, outputs `is471-ovsup-89a04fd3` (89 BIST frames, 353,993 pooled bars, 687
+Run by issue-solver, outputs `is471-ovsup-89a04fd3` (89 BIST frames, 398,849 pooled bars, 687
 comparators: 329 `compute_all` + 358 `ml_features` manifest). Measured 2026-12-04.
 
-| column | max \|rho\| | against | n | per-frame max median \|rho\| | against (per-frame) | verdict |
-|---|---|---|---|---|---|---|
-| `OVSUP_504` | 0.8826 | `Range_Pos_252` (manifest) | 353,993 | 0.8786 | `Range_Pos_252` | DISCLOSE_GAP |
+| column | max \|rho\| | against | n | per-frame max median \|rho\| | against (per-frame) | non-NaN / non-zero bars | verdict |
+|---|---|---|---|---|---|---|---|
+| `OVSUP_504` | 0.8826 | `Range_Pos_252` (manifest) | 353,993 | 0.8786 | `Range_Pos_252` | 353,993 / 337,003 | DISCLOSE_GAP |
+
+Pooled bars 398,849; non-NaN 353,993 (88.8%) — the gap, 44,856 bars, is exactly `89 x 504`, the
+module's own warm-up on every frame, nothing else. `n` above is the overlap sample, the non-NaN
+count, not the pooled bar count.
 
 Pooled 0.8826 and per-frame max median 0.8786 both sit in `[0.80, 0.90)` — DISCLOSE_GAP per
-`r3-perframe-0.90`, below the 0.90 STRUCK line on both the pooled and per-frame-median tests.
-`OVSUP_504` ships, disclosed: it correlates with `Range_Pos_252` (close's position in its 252-bar
-high/low range) because both are monotonic in where today's close sits relative to a trailing
-window of prior closes, but neither is a linear transform of the other — `OVSUP_504` is a
+`r3-perframe-0.90`, below the 0.90 STRUCK line on both the pooled and per-frame-median tests. That
+schema tests the pooled value and the per-frame median, not every frame individually: 20 of 89
+frames (22.47%) sit at or above the 0.90 line against `Range_Pos_252` taken alone, per-frame max
+0.9732, per-frame min 0.5027; one comparator (`squeeze_SQZ_NO`) is degenerate (constant) on this
+universe. `OVSUP_504` ships, disclosed: it correlates with `Range_Pos_252` (close's position in its
+252-bar high/low range) because both are monotonic in where today's close sits relative to a
+trailing window of prior closes, but neither is a linear transform of the other — `OVSUP_504` is a
 volume-weighted count of strictly-higher closes over 504 bars, `Range_Pos_252` a min/max
-normalisation over 252 bars with no volume term. Recorded in `docs/gate_e_ledger.csv`.
+normalisation over 252 bars with no volume term. The pair clears the schema on both the pooled and
+per-frame-median tests despite a fifth of frames individually breaching 0.90. Recorded in
+`docs/gate_e_ledger.csv`.
 
 `tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one` now passes: `ovsup`
 has its ledger row.

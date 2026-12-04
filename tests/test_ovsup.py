@@ -4,8 +4,9 @@ volume traded over the previous `length` bars at closes above today's close.
 O'Neil (2009, ch. 2) states the idea, not a formula; the 504-bar window
 (252/year x 2), the volume weighting, using close as each bar's price, and
 the strict `>` comparison are the issue's own choices. Existence, not
-evidence: nothing here tests predictive value. Gate E: pending, run by
-issue-solver after this session.
+evidence: nothing here tests predictive value. Gate E (89 BIST frames,
+2026-12-04): DISCLOSE_GAP, max |rho| 0.8826 vs `Range_Pos_252` (manifest),
+n=353,993; see docs/OvsupMeasured.md.
 
 WHAT THIS FILE PINS, in order of how much it would hurt to lose.
 
