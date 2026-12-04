@@ -8,10 +8,12 @@ existence, not evidence.
 2026-03-26), exported functions `overlapRange` and `overlapPct`,
 https://www.tradingview.com/script/WmzTjacw-BH-Lib/, MPL-2.0. The module carries the
 source's licence header (its line 1), the author line (its line 2) and the URL. The Pine
-source is not committed.
+source is not committed: a local copy for checking Gate A goes to
+`docs/pine/WmzTjacw-BH-Lib.pine`, which `.gitignore` (`docs/pine/*`) keeps out of the repo.
 
-**Status:** Gates A, B, D and this repo's half of F done by the contributor on synthetic
-frames. Gate C on real data, Gate E and the private repo's suite are owed to the owner.
+**Status:** Gates A, B and D done by the contributor on synthetic frames. Gate F is not green
+locally (see Gate F). Gate C on real data, Gate E and the private repo's suite are owed to
+the owner.
 
 | module | category | column | range |
 |---|---|---|---|
@@ -72,15 +74,17 @@ loop"; `test_gate_a_bit_equal_to_an_independent_loop`).
 ## Gate B — causality
 
 `_reach` multiplies every bar from a cut onwards by 1.37, at cuts 100, 125, …, and
-reports how many bars before the cut moved. The mutant is the real module's source with
-`result = result.shift(-1)` inserted before the final write, built by `exec`
-(`test_no_look_ahead_and_the_mutant_is_caught`; section "Gate B"):
+reports how many bars before the cut moved. Two mutants, each the real module's source
+edited and built by `exec` (`test_no_look_ahead_and_the_mutants_are_caught`; section
+"Gate B"): the *result-shift* mutant inserts `result = result.shift(-1)` before the final
+write; the *prior-bar* mutant turns `high.shift(1)` / `low.shift(1)` into `shift(-1)`, so
+the "previous" bar is read from the next one.
 
-| frame | real module reach | mutant reach |
-|---|---|---|
-| tick-rounded | 0 | 1 |
-| walk | 0 | 1 |
-| walk-2 | 0 | 1 |
+| frame | real module reach | result-shift mutant reach | prior-bar mutant reach |
+|---|---|---|---|
+| tick-rounded | 0 | 1 | 1 |
+| walk | 0 | 1 | 1 |
+| walk-2 | 0 | 1 | 1 |
 
 ## Gate D — scale-free
 
@@ -93,15 +97,10 @@ High and low multiplied by the factor (`test_scale_free`; section "Gate D"):
 | walk-2 | 1,499 / 1,500 | bit-identical | 5.288e-12 | 3.579e-12 |
 
 NaN masks are equal at ×10 and ×3.7 on all three frames. The test's bound is the
-scaffold's `rtol=1e-9`; a first try at `1e-12` failed on `walk` and `walk-2` (worst
-5.29e-12, measured on Linux x86_64). Max \|abs diff\| at ×10 / ×3.7 is at most 3.664e-14.
+scaffold's `rtol=1e-9`; a bound of `1e-12` would fail on `walk-2`, whose ×10 difference
+is 5.288e-12 (this machine; `python docs/measure_ovlp.py`, section "Gate D"). Max \|abs diff\| at ×10 / ×3.7 is at most 3.664e-14.
 Guess, not measured: the relative error is largest where the overlap is a small
 difference of two close prices.
-
-Cross-platform note: the same script on Linux x86_64 (Python 3.13.18, same pandas and
-numpy) gives identical Gate A, B and tie numbers; the ×10 / ×3.7 differences differ in
-their last digits (e.g. `walk` ×10: 3.286e-12 there, 6.651e-13 here). Both are far under
-the bound.
 
 ## Ties — for Gate E
 
@@ -119,6 +118,24 @@ Every valued bar is in `[0, 1]` on all three frames. The share of both ties is
 higher on the tick-rounded frame than on the two unrounded walks; the shares on real BIST
 bars are not measured here (owner-only data).
 
+## Nearest neighbours — synthetic, not Gate E
+
+Spearman ρ of `OVLP_1` against the strict inside-bar flag `cdl_inside(asbool=True)` and
+`RD_OUTSIDE_BAR`, on the bars where all three have a value (section "Nearest neighbours"):
+
+| frame | bars | ρ vs CDL_INSIDE | ρ vs RD_OUTSIDE_BAR | OVLP==1 | strict inside | OVLP==1, not strict inside | strict inside, OVLP≠1 |
+|---|---|---|---|---|---|---|---|
+| tick-rounded | 1,494 | 0.4276 | -0.2972 | 398 | 149 | 249 | 0 |
+| walk | 1,499 | 0.6575 | -0.2269 | 260 | 260 | 0 | 0 |
+| walk-2 | 1,499 | 0.6734 | -0.2310 | 276 | 276 | 0 | 0 |
+
+On the two unrounded walks, `OVLP_1 == 1` and the strict inside bar are the same bars. On
+the tick-rounded frame every strict inside bar has `OVLP_1 == 1`, plus 249 bars that are
+not strict inside bars; read from the definitions, not measured bar by bar, those are bars
+with an equal high or an equal low (Pine's `isIB()`, L167–171, counts them as inside
+bars; `cdl_inside` does not). These are synthetic frames only; Gate E on real BIST bars
+decides redundancy.
+
 ## Gate C — reachability
 
 Owner-only on real data. On synthetic frames the column fires on 1,494–1,499 of 1,500
@@ -133,5 +150,11 @@ stays as the receipt.
 
 ## Gate F — suites
 
-This repo: `python -m pytest -q` on the branch — result recorded in the PR body.
-Private repo: owner-only.
+This repo, full suite on commit 6dc14c4 (run by the round-1 review,
+`docs/reviews/2026-12-04-ovlp-review-r1.md`, `python -m pytest -q` without
+`GATE_E_PENDING_OK`): **33 failed, 18057 passed, 128 skipped.** 32 of the failures are the
+baseline that a clean `dev` @ 78de823 checkout gives on this arm64 Mac (posted on #514
+before any change); this branch touches none of those files. The 33rd is the owed Gate E
+row for `ovlp`, a failure on every local run and a "Gate E owed" skip on the way to `dev`
+(CLAUDE.md, "Owed, not failed"). CI on `dev` decides this repo's half of Gate F. The
+private repo's suite is owner-only.

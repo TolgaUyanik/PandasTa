@@ -909,7 +909,7 @@ class AnalysisIndicators(BasePandasObject):
         result = ha(open_=open_, high=high, low=low, close=close, offset=offset, **kwargs)
         return self._post_process(result, **kwargs)
 
-    def ovlp(self, length=None, offset=None, **kwargs):
+    def ovlp(self, offset=None, **kwargs):
         high = self._get_column(kwargs.pop("high", "high"))
         low = self._get_column(kwargs.pop("low", "low"))
         result = ovlp(high=high, low=low, offset=offset, **kwargs)

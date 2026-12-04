@@ -17,7 +17,10 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
 from pandas_ta.candles.ovlp import ovlp  # noqa: E402
-from tests.test_ovlp import FRAMES, _hl, _loop, _mutant, _reach, _same  # noqa: E402
+from pandas_ta.candles.cdl_inside import cdl_inside  # noqa: E402
+from pandas_ta.candles.rd_outside_bar import rd_outside_bar  # noqa: E402
+from tests.test_ovlp import (FRAMES, _hl, _loop, _mutant, _prior_mutant,  # noqa: E402
+                             _reach, _same)
 
 
 def section(title):
@@ -46,7 +49,8 @@ def main():
     for name in sorted(FRAMES):
         high, low = FRAMES[name]()
         print(f"{name:13s} real module reach {_reach(ovlp, high, low)}, "
-              f"one-bar-ahead mutant reach {_reach(_mutant(), high, low)}")
+              f"result-shift mutant reach {_reach(_mutant(), high, low)}, "
+              f"prior-bar mutant reach {_reach(_prior_mutant(), high, low)}")
 
     section("Gate D: scale-free")
     for name in sorted(FRAMES):
@@ -74,6 +78,22 @@ def main():
               f"min {v.min()!r}, max {v.max()!r}, "
               f"exact 0: {z} ({z / len(v):.2%}), exact 1: {o} ({o / len(v):.2%}), "
               f"distinct values {v.nunique()}")
+
+
+    section("Nearest neighbours (synthetic frames, NOT Gate E)")
+    for name in sorted(FRAMES):
+        high, low = FRAMES[name]()
+        o = ovlp(high, low)
+        inside = cdl_inside(high, high, low, low, asbool=True).astype(float)
+        outside = rd_outside_bar(high, low)
+        x = pd.concat({"ovlp": o, "inside": inside, "outside": outside}, axis=1).dropna()
+        rho = x.corr(method="spearman")
+        one, ins = x["ovlp"] == 1.0, x["inside"] == 1.0
+        print(f"{name:13s} bars {len(x)}, spearman rho vs CDL_INSIDE {rho.loc['ovlp', 'inside']:.4f}, "
+              f"vs RD_OUTSIDE_BAR {rho.loc['ovlp', 'outside']:.4f}; "
+              f"OVLP==1 {int(one.sum())}, strict inside {int(ins.sum())}, "
+              f"OVLP==1 and not strict inside {int((one & ~ins).sum())}, "
+              f"strict inside and OVLP!=1 {int((ins & ~one).sum())}")
 
 
 if __name__ == "__main__":

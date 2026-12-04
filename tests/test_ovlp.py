@@ -12,8 +12,9 @@ What these pin, in order of how much it would hurt to lose:
   NaN. Plus an independent per-bar Python loop over plain floats, bit-equal
   to the module on every frame.
 * GATE B, CAUSALITY: changing only bars >= a cut moves no bar before it, and
-  a mutant (the module's final result read one bar ahead, built by exec of
-  the real source) is caught.
+  two mutants built by exec of the real source are caught with reach 1 on
+  every frame: the final result read one bar ahead, and the prior bar's
+  high/low read from the next bar (`shift(1)` -> `shift(-1)`).
 * GATE D, SCALE-FREE: bit-identical under x8 / x64; under x10 / x3.7 the NaN
   masks match and values agree within 1e-9 relative (the scaffold's bound); 0 < fires < n.
 * RANGE AND TIES: every value is in [0, 1]; the shares of exact 0s and
@@ -141,22 +142,36 @@ def _reach(fn, high, low):
     return worst
 
 
-def _mutant():
-    """The real module source with its result read one bar AHEAD."""
-    src = inspect.getsource(_REAL)
-    line = "    result.name = "
-    assert src.count(line) == 1, "update the mutant: the module's final write moved"
-    src = src.replace(line, "    result = result.shift(-1)\n" + line)
+def _exec(src):
     ns = {"__name__": "ovlp_mutant"}
     exec(compile(src, "ovlp_mutant", "exec"), ns)
     return ns["ovlp"]
 
 
+def _mutant():
+    """The real module source with its result read one bar AHEAD."""
+    src = inspect.getsource(_REAL)
+    line = "    result.name = "
+    assert src.count(line) == 1, "update the mutant: the module's final write moved"
+    return _exec(src.replace(line, "    result = result.shift(-1)\n" + line))
+
+
+def _prior_mutant():
+    """The real module source with the PRIOR bar read from the NEXT bar:
+    `high.shift(1)` / `low.shift(1)` become `shift(-1)`."""
+    src = inspect.getsource(_REAL)
+    for old in ("high.shift(1)", "low.shift(1)"):
+        assert src.count(old) == 1, f"update the mutant: {old} moved"
+        src = src.replace(old, old.replace("(1)", "(-1)"))
+    return _exec(src)
+
+
 @pytest.mark.parametrize("name", sorted(FRAMES))
-def test_no_look_ahead_and_the_mutant_is_caught(name):
+def test_no_look_ahead_and_the_mutants_are_caught(name):
     high, low = FRAMES[name]()
     assert _reach(ovlp, high, low) == 0
-    assert _reach(_mutant(), high, low) >= 1
+    assert _reach(_mutant(), high, low) == 1
+    assert _reach(_prior_mutant(), high, low) == 1
 
 
 # ---------------------------------------------------------------------
