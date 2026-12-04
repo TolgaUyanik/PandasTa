@@ -292,6 +292,7 @@ Category = {
         "rd_knot_pos_40",
         "rd_quadfit_resid_20",
         "rolling_sum",
+        "sampen_60",
         "skew",
         "smt",
         "stability",
