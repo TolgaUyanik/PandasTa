@@ -282,6 +282,7 @@ No counts are printed here (#331: a retyped or generated total is a line every p
 | `hjorthcx_60` | C | `length=None` | `HJORTHCX_60` SF | 60 | How much the SHAPE of the last `length` log returns changes from step to step, relative to its own change rate -- Hjorth's (1970) complexity, as… |
 | `hjorthmob_60` | C | `length=None` | `HJORTHMOB_60` SF | 60 | How choppy the last `length` log closes are around their own trend line, relative to how much that trend line itself has moved -- Hjorth's (1970)… |
 | `hlz_100` | C | — | `HLZ_100` SF | 99 | The z-score of price against its own moving average, where the averaging length is re-fit every bar as the rounded half-life of mean reversion. |
+| `hurstrs_100` | C | `length=None` | `HURSTRS_100` SF | 100 | The persistence exponent of log returns over a trailing window: how fast the range of cumulated mean-adjusted deviations grows with the sub-series… |
 | `ie_asym` | C | `length=None`, `mult=None` | `IEASYM_260_2.0` SF | 260 | The empirical form of Jiang, Wu, Zhu and Chen's distribution-based return asymmetry measure (as described in Quantpedia strategy #0664, "Return… |
 | `kpss` | C | `length=None` | `KPSS_100` SF | 99 | The Kwiatkowski-Phillips-Schmidt-Shin statistic of log price over a rolling window, under the trend-stationary null: regress log price on a constant… |
 | `kurtosis` | C | `length=None` | `KURT_30` SF | 29 | Sources: |
@@ -680,6 +681,7 @@ Indicators whose every column is `SF`, `BIN`, or `ORD` — no transformation nee
 - `hjorthcx_60`
 - `hjorthmob_60`
 - `hlz_100`
+- `hurstrs_100`
 - `ie_asym`
 - `kpss`
 - `kurtosis`
