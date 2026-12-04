@@ -11,7 +11,7 @@ fixed as a constant; the line fit is ordinary least squares (the library's `fit=
 default RANSAC); sub-series with a zero range are dropped as the library does, and the column is
 NaN when fewer than 2 grid lengths remain.
 
-**Status: Gates A-D cleared here. Gate E: pending, run by issue-solver after this session.**
+**Status: Gates A-E cleared, SHIP (max \|rho\| 0.1293). Shipped.**
 
 ## Review round 1 (Fletcher, verdict PASS: 2 MINOR) — fixed here
 
@@ -163,7 +163,14 @@ cumulative sum and one range per sub-series, vectorised with `numpy.lib.stride_t
 
 ## Gate E
 
-Pending, run by issue-solver after this session.
+Run `is468-hurstrs_100-da21d9e4`, 89 frozen ALTPORT-1 BIST frames, 687 comparators, n=383,799
+pooled bars:
+
+| column | max \|rho\| | against | n | per-frame max median \|rho\| | verdict |
+|---|---|---|---|---|---|
+| HURSTRS_100 | 0.1293 | BB_Squeeze_Age | 383,799 | 0.1363 | SHIP |
+
+Well under the 0.76 SHIP line (CLAUDE.md Gate E bands). Recorded in `docs/gate_e_ledger.csv`.
 
 ## Gate F
 
