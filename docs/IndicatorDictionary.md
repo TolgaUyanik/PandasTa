@@ -399,6 +399,7 @@ No counts are printed here (#331: a retyped or generated total is a line every p
 | `rounding_cup` | C | `length=None`, `handle=None`, `curv_min=None`, `sym_tol=None`, `min_depth=None` | `CUP_CONF_BULL_40_10_0.6_0.1_0.05` BIN<br>`CUP_CONF_BEAR_40_10_0.6_0.1_0.05` BIN<br>`CUP_DEPTH_40_10_0.6_0.1_0.05` ??<br>`CUP_CURV_40_10_0.6_0.1_0.05` ??<br>`CUP_AGE_40_10_0.6_0.1_0.05` SF | 49 | The one member of this fork's chart-pattern family that is a CURVATURE statement rather than a pivot-sequence statement, which is exactly why… |
 | `sd_zone_pro` | H/L/C/V | `pivot_length=None`, `group=None`, `max_bar_dist=None`, `merge_tol_mult=None`, `atr_length=None`, `box_atr_mult=None`, `max_boxes=None`, `vol_length=None`, `merge_cross_side=None` | `SDZ_MASS_IMBALANCE_5_3` SF<br>`SDZ_NEAR_MASS_5_3` SF | 55 | Confirmed swing pivots are batched `group` at a time; each batch's summed volume is attached to a price shelf anchored at the batch's extreme pivot.… |
 | `short_run` | — | `fast`, `slow`, `length=None` | `SR_2` BIN | 0 | Indicator: Short Run |
+| `siderun_50` | C | — | `SIDERUN_50` SF | 49 | How many consecutive bars the close has stayed on the same side of its own 50-bar simple mean, signed positive above and negative below, scaled into… |
 | `smc_sweep` | O/H/L/C | `length=None`, `wick_mult=None` | `SMC_SWEEP_15_1.5` BIN | 0 | Price pokes through a rolling `length`-bar extreme, is rejected inside the same bar leaving a wick longer than `wick_mult` x the body, and closes… |
 | `sphinx_unicorn` | H/L/C | `swing=None`, `fvg_look=None`, `strict=None`, `need_disp=None`, `need_bpr=None`, `bpr_look=None`, `disp_min_pct=None`, `disp_ratio=None` | `SPHINX_ARM_BULL_2` BIN<br>`SPHINX_ARM_BEAR_2` BIN<br>`SPHINX_FIRE_BULL_2` BIN<br>`SPHINX_FIRE_BEAR_2` BIN<br>`SPHINX_DIST_BULL_2` SF<br>`SPHINX_DIST_BEAR_2` SF | 53 | An SMC/ICT "unicorn" setup detector: a confirmed swing pivot nested inside an OPPOSING-polarity Fair Value Gap (a swing LOW inside a bullish FVG for… |
 | `sr_corridor` | H/L/C | `pivot_left=None`, `pivot_right=None`, `atr_length=None`, `zone_atr=None`, `invalidation_atr=None`, `max_zones=None`, `max_edge_atr=None` | `SRCOR_WIDTH_ATR_8_5_0.6` SF | 38 | The signed gap between the nearest active resistance zone's BOTTOM edge and the nearest active support zone's TOP edge, expressed in ATR units.… |
@@ -776,6 +777,7 @@ Indicators whose every column is `SF`, `BIN`, or `ORD` — no transformation nee
 - `ribbon_concordance`
 - `sd_zone_pro`
 - `short_run`
+- `siderun_50`
 - `smc_sweep`
 - `sphinx_unicorn`
 - `sr_corridor`
