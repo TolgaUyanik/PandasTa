@@ -3046,6 +3046,11 @@ class AnalysisIndicators(BasePandasObject):
             result = short_run(fast=fast, slow=slow, length=length, offset=offset, **kwargs)
             return self._post_process(result, **kwargs)
 
+    def siderun_50(self, offset=None, **kwargs):
+        close = self._get_column(kwargs.pop("close", "close"))
+        result = siderun_50(close=close, offset=offset, **kwargs)
+        return self._post_process(result, **kwargs)
+
     # NOTE: a second `supertrend` accessor used to live here, taking `period=`
     # and forwarding it to overlap/supertrend.py, whose signature is `length=`.
     # `period` landed in **kwargs and was silently discarded, so

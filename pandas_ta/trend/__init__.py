@@ -49,6 +49,7 @@ from .ribbon_concordance import ribbon_concordance
 from .rounding_cup import rounding_cup
 from .sd_zone_pro import sd_zone_pro
 from .short_run import short_run
+from .siderun_50 import siderun_50
 from .sphinx_unicorn import sphinx_unicorn
 from .sr_corridor import sr_corridor
 from .sr_decay import sr_decay

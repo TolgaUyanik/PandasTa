@@ -378,6 +378,7 @@ Category = {
         "rounding_cup",
         "sd_zone_pro",
         "short_run",
+        "siderun_50",
         "smc_sweep",
         "sphinx_unicorn",
         "sr_corridor",
