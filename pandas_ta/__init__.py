@@ -218,6 +218,7 @@ Category = {
         "basedepth",
         "log_return",
         "max_return",
+        "maxk",
         "mtd_ret",
         "percent_return",
         "qtd_ret",

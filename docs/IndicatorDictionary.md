@@ -233,6 +233,7 @@ No counts are printed here (#331: a retyped or generated total is a line every p
 | `drawdown` *(standalone)* | C | — | `DD` PX<br>`DD_PCT` SF<br>`DD_LOG` SF | 0 | Drawdown is a peak-to-trough decline during a specific period for an investment, trading account, or fund. It is usually quoted as the percentage… |
 | `log_return` | C | `length=None`, `cumulative=False` | `LOGRET_1` SF | 1 | Calculates the logarithmic return of a Series. See also: help(df.ta.log_return) for additional **kwargs a valid 'df'. |
 | `max_return` | C | `length=None` | `MAXRET_21` SF | 21 | The largest one-bar simple return over the last `length` bars, the current bar included. Stocks with a recent extreme up-day (lottery-like payoffs)… |
+| `maxk` | C | `length=None`, `k=None` | `MAXK_21_5` SF | 21 | The average of the `k` largest one-bar simple returns over the last `length` bars, the current bar included: one outlier day no longer sets the whole… |
 | `mtd_ret` | O/C | — | `MTD_RET` SF | 0 | The return from the open of the month's first bar to this bar's close, as a fraction. Resets on each month's first bar, so on an ascending index the… |
 | `percent_return` | C | `length=None`, `cumulative=False` | `PCTRET_1` SF | 1 | Calculates the percent return of a Series. See also: help(df.ta.percent_return) for additional **kwargs a valid 'df'. |
 | `qtd_ret` | O/C | — | `QTD_RET` SF | 0 | The return from the open of the quarter's first bar to this bar's close, as a fraction. Resets on each quarter's first bar, so on an ascending index… |
@@ -639,6 +640,7 @@ Indicators whose every column is `SF`, `BIN`, or `ORD` — no transformation nee
 - `basedepth`
 - `log_return`
 - `max_return`
+- `maxk`
 - `mtd_ret`
 - `percent_return`
 - `qtd_ret`

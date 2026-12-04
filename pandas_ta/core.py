@@ -1969,6 +1969,11 @@ class AnalysisIndicators(BasePandasObject):
         result = log_return(close=close, length=length, cumulative=cumulative, percent=percent, offset=offset, **kwargs)
         return self._post_process(result, **kwargs)
 
+    def maxk(self, length=None, k=None, offset=None, **kwargs):
+        close = self._get_column(kwargs.pop("close", "close"))
+        result = maxk(close=close, length=length, k=k, offset=offset, **kwargs)
+        return self._post_process(result, **kwargs)
+
     def mtd_ret(self, offset=None, **kwargs):
         open_ = self._get_column(kwargs.pop("open", "open"))
         close = self._get_column(kwargs.pop("close", "close"))
