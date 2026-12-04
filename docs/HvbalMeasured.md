@@ -8,7 +8,7 @@ it on weekly bars with no averaging length. The daily version, the 50-bar averag
 25-bar count window and the division by 25 are the issue writer's choices. The issue's own words:
 "Nothing here tests predictive value. Existence, not evidence."
 
-**Status: Gates A–D measured (this session). Gate E and the ledger row are owed to the launcher.**
+**Status: Gates A–F measured. SHIP. Ledger row recorded.**
 `hvbal` is wired into `Category["volume"]`.
 
 Shipped: `pandas_ta/volume/hvbal.py`, one column `HVBAL_{length}_{adv}` (default `HVBAL_25_50`).
@@ -37,7 +37,7 @@ counts as neither up nor down — all three read directly from the issue body, n
 | B Causality | pass | 14-cut future-perturbation sweep (bars from each cut onward rewritten to an unrelated close/volume walk, volume additionally rescaled x50): real module leaks at 0 of 14 cuts. A mutant (`inspect.getsource`, the final result shifted one bar toward the future with `.shift(-1)`, `exec`'d in memory) is live and leaks at 10 of 14 (`python docs/measure_hvbal.py`'s causality_sweep; `tests/test_hvbal.py::test_real_module_never_reads_the_future` / `::test_mutant_is_caught`). |
 | C Reachability | pass (synthetic here; real-data count is the launcher's Gate E run) | Synthetic: 900-bar close/volume walk (seeds 0/1): 826 of 900 finite bars (74-bar warm-up = `adv + length - 1` = `50 + 25 - 1`, matching the issue's own worked number — bar index 74, the 75th bar), 20 distinct values, range [-0.400000, 0.360000]. First non-NaN bar index measured at exactly 74. Ten independent 900-bar seed pairs: 826 non-NaN of 900 on every seed, 15–20 distinct values each. `tests/test_hvbal.py::test_first_valid_bar_is_index_74` pins the 74-bar warm-up directly; `test_nan_volume_propagates_through_the_rolling_sum` pins that a single NaN volume inside the window reaches forward into later bars' output. Real data: owed to the launcher's Gate E run. |
 | D Scale-free | pass | In REAL arithmetic both halves are exactly invariant to any positive rescale: the up/down read is only the SIGN of `close.diff()` (unaffected by any positive `k`), and the heavy test `volume_t > mean(volume window)` has `mean(k·x) = k·mean(x)` by linearity, so the comparison's truth value is unchanged for any positive `k`. In FLOATING POINT this is guaranteed bit-exact only for a power-of-two `k` (an exponent shift, no mantissa rounding); for an arbitrary `k` the 50-term sum behind the mean is not bit-associative with scaling the sum, so a `volume_t` within roughly one ULP of its own trailing mean could in principle flip under a non-power-of-two rescale — the same rounding risk `rd_obv_dev5.py` documents for its own SMA-linearity claim. Measured (`python docs/measure_hvbal.py`'s scale_tolerance): price-only and volume-only rescale (x8/x64/x10/x3.7) both bit-identical on all 826 fired bars at every tested factor, max\|diff\| = 0.0 — including x10/x3.7, which is NOT a mathematical guarantee, only this test data's outcome (no `volume_t` landed near enough to its own 50-bar mean to flip). `tests/test_hvbal.py` only asserts bit-identity at x8/x64 (power of two, exact by construction) and tolerance (`rtol=1e-9`) at x10/x3.7, matching house convention — it does not claim or rely on exact bit-identity at non-power-of-two factors. `0 < 826 < 900` fires, 20 distinct values (non-constant). The near-tie is not merely theoretical: `python docs/measure_hvbal.py`'s `near_tie_probe()`, a deliberately crafted flat 50-bar volume window with `volume_t` one ULP above its own mean, flips from heavy to not-heavy under k=7.1, 1000.3 and 0.37 (on this machine; the exact flipping set is a CPU/numpy-kernel sum-order artifact, not pinned) and stays heavy under k=3.7, 10.0, 1.3, 2.5, 9.9, 1.1, 5.5. `tests/test_hvbal.py::test_near_tie_volume_rescale_is_not_bit_exact_by_guarantee` pins the one thing that must hold regardless of which factors flip: a volume-only rescale can move a day's contribution only between `{+1, 0}` or `{-1, 0}`, never directly between `+1` and `-1` (direction comes solely from `close`). Re-run clean with `NPY_DISABLE_CPU_FEATURES="AVX512F AVX512_SKX AVX2 FMA3"` (`docs/measure_hvbal_cpu.py`): same 16/16 tests pass — no exact bit-count or digit beyond a stated tolerance is pinned, so CPU-variant kernels on a GitHub runner cannot break this suite. |
-| E Attribution | **pending, run by issue-solver after this session** | Comparators named by the issue: `VSUMD_20`, `G191_040_26`, `RD_OBV_DEV5_5_20`, plus the full 687-comparator sweep (329 `compute_all` + 358 `ml_features` manifest) over the 89 frozen ALTPORT-1 BIST frames. Not run in this session (no access to the private harness). |
+| E Attribution | **SHIP** | Launcher's `gate_e_overlap.py` run (`is469-hvbal-ee3abdfd`, measured 2026-12-04), 89 frozen ALTPORT-1 BIST frames, 687 comparators (329 `compute_all` + 358 `ml_features` manifest), pooled n = 392,253–392,263 bars. `HVBAL_25_50` max \|ρ\| = 0.7044423375994548 against `OBV_Slope_norm` (manifest set); per-frame max median \|ρ\| = 0.7017877568645429, also against `OBV_Slope_norm`, 0 of 89 frames ≥ 0.90. Both pooled and per-frame-median are below the 0.76 SHIP line — verdict `SHIP`. The run's own top-25 table (`top25.csv`) does not surface the three comparators the issue names by name (`VSUMD_20`, `G191_040_26`, `RD_OBV_DEV5_5_20`): none of them reached the top-25 \|ρ\|, so their individual values are not in this run's output; the pooled max against the full 687-comparator set (0.7044, well under any band) stands regardless. Ledger row recorded: `python docs/gate_e_ledger.py record <run dir> --measured 2026-12-04`. |
 | F Suites | this repo only (per the porting rules, the launcher runs both whole suites) | See "Suite run" below. Whole suites: run by issue-solver in clean worktrees (see the PR body). |
 
 ## Wiring
@@ -88,10 +88,20 @@ The 1 failure in both rounds is
 `tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one`, expected per this
 session's rules: `hvbal` has no ledger row until the launcher's Gate E run records it.
 
+Round 3 (receipt session, after the launcher's Gate E run and `docs/gate_e_ledger.py record`), same
+command: `python -m pytest -q tests/test_hvbal.py tests/test_readme_counts.py
+tests/test_altport2_ports.py tests/test_wiring_accessors.py tests/test_ml_companions.py
+tests/test_gate_e_ledger.py tests/test_pine_coverage_csv.py tests/test_prose_counts_match_the_csvs.py`
+— 2,043 passed, 7 skipped, 0 failed, measured 2026-12-04. The ledger test now passes: `hvbal`'s row is
+recorded.
+Whole suites: run by issue-solver in clean worktrees (see the PR body).
+
 Re-run under `NPY_DISABLE_CPU_FEATURES="AVX512F AVX512_SKX AVX2 FMA3"` via
 `python docs/measure_hvbal_cpu.py` (this module alone, after the fix): 16 passed, measured
 2026-12-04 — no CPU-variant finding; see Gate D above for the exact feature string disabled and what
 remained enabled (`SSSE3, SSE41, POPCNT, SSE42, AVX, F16C, AVX512CD, AVX512_CLX, AVX512_CNL,
 AVX512_ICL`).
 
-Gate E: pending, run by issue-solver after this session.
+Gate E: measured. `HVBAL_25_50` max \|ρ\| = 0.7044423375994548 against `OBV_Slope_norm` (manifest),
+n = 392,253, per-frame max median \|ρ\| = 0.7017877568645429 (89 frames, 0% ≥ 0.90) — verdict `SHIP`.
+Ledger row recorded 2026-12-04 (`is469-hvbal-ee3abdfd`).
