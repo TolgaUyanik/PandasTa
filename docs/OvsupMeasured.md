@@ -8,9 +8,9 @@ than two years old create less resistance. O'Neil gives no formula. The 504-bar 
 are the issue-writer's choices, not O'Neil's. Existence, not evidence: nothing here tests
 predictive value.
 
-**Status:** Gates A-D measured here. Gate E: pending, run by issue-solver after this session.
-Whole-suite run is owed to the launcher, per the issue-solver's own rules (it must not run the
-whole suite).
+**Status:** Gates A-E measured. Gate E verdict DISCLOSE_GAP (0.80 <= max|rho| < 0.90): disclosed,
+not STRUCK, so `OVSUP_504` ships. Whole-suite run is owed to the launcher, per the issue-solver's
+own rules (it must not run the whole suite).
 
 | module | category | column | range |
 |---|---|---|---|
@@ -163,13 +163,23 @@ on two independently-rescaled sums, well within the `< 1e-6` tolerance pinned by
 
 ## Gate E
 
-Gate E: pending, run by issue-solver after this session. The harness lives in the private
-Backtesting repo and is owner-only; this worktree does not run it. The ledger row for `ovsup`
-will be recorded by a later receipt session once that run lands.
+Run by issue-solver, outputs `is471-ovsup-89a04fd3` (89 BIST frames, 353,993 pooled bars, 687
+comparators: 329 `compute_all` + 358 `ml_features` manifest). Measured 2026-12-04.
 
-`tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one` fails until then —
-expected, not a defect: `ovsup` is wired into `Category["volume"]` as usual and is not held out
-to silence the test.
+| column | max \|rho\| | against | n | per-frame max median \|rho\| | against (per-frame) | verdict |
+|---|---|---|---|---|---|---|
+| `OVSUP_504` | 0.8826 | `Range_Pos_252` (manifest) | 353,993 | 0.8786 | `Range_Pos_252` | DISCLOSE_GAP |
+
+Pooled 0.8826 and per-frame max median 0.8786 both sit in `[0.80, 0.90)` — DISCLOSE_GAP per
+`r3-perframe-0.90`, below the 0.90 STRUCK line on both the pooled and per-frame-median tests.
+`OVSUP_504` ships, disclosed: it correlates with `Range_Pos_252` (close's position in its 252-bar
+high/low range) because both are monotonic in where today's close sits relative to a trailing
+window of prior closes, but neither is a linear transform of the other — `OVSUP_504` is a
+volume-weighted count of strictly-higher closes over 504 bars, `Range_Pos_252` a min/max
+normalisation over 252 bars with no volume term. Recorded in `docs/gate_e_ledger.csv`.
+
+`tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one` now passes: `ovsup`
+has its ledger row.
 
 ## Gate F — suites
 
@@ -181,8 +191,8 @@ python -m pytest -q tests/test_ovsup.py tests/test_readme_counts.py tests/test_a
     tests/test_pine_coverage_csv.py tests/test_prose_counts_match_the_csvs.py
 ```
 
-Result: 2073 passed, 1 failed (`test_every_indicator_that_needs_a_row_has_one`, the expected Gate
-E ledger gap above), 7 skipped.
+Result: 2081 passed, 7 skipped (re-run after the Gate E ledger row landed; the earlier
+`test_every_indicator_that_needs_a_row_has_one` failure above is gone).
 
 Whole suites: run by issue-solver in clean worktrees (see the PR body).
 
