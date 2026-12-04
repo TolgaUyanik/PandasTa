@@ -51,6 +51,7 @@ No counts are printed here (#331: a retyped or generated total is a line every p
 | `cdl_z` | O/H/L/C | `length=None`, `full=None`, `ddof=None` | `open_Z_30_1` SF<br>`high_Z_30_1` SF<br>`low_Z_30_1` SF<br>`close_Z_30_1` SF | 29 | Normalizes OHLC Candles with a rolling Z Score. |
 | `clv_abs` | H/L/C | `length=None` | `CLVABS_14` SF | 13 | The trailing simple mean of the absolute close location value: how far, on average, each bar's close sat from the middle of its own range, ignoring… |
 | `ha` | O/H/L/C | — | `HA_open` PX<br>`HA_high` PX<br>`HA_low` PX<br>`HA_close` PX<br>`HA_high_DIST_PCT` SF | 0 | The Heikin-Ashi technique averages price data to create a Japanese candlestick chart that filters out market noise. Heikin-Ashi charts, developed by… |
+| `ovlp` | H/L | — | `OVLP_1` SF | 1 | The share of the current bar's high-low range that lies inside the previous bar's high-low range. 1 = the bar sits fully inside the previous bar… |
 | `rd_gap_fill` | O/H/L/C | `min_gap=None` | `RD_GAP_FILL_0.3` BIN | 1 | Per-bar signed flag for an overnight gap -- `open` vs the prior `close`, at least `min_gap` in magnitude -- whose own bar's high/low touches back to… |
 | `rd_horseshoe` | O/H/L/C | — | `RD_HORSESHOE` BIN | 3 | A 4-bar signed formation from a Reddit post (r/Daytrading, tier 4, untested by the poster): bullish is Red-Green-Red-Green with the two middle bars'… |
 | `rd_outside_bar` | H/L | — | `RD_OUTSIDE_BAR` BIN | 1 | An Outside Bar is a bar whose range engulfs the prior bar's range on both sides: its high exceeds the prior high AND its low undercuts the prior low.… |
@@ -538,6 +539,7 @@ Indicators whose every column is `SF`, `BIN`, or `ORD` — no transformation nee
 - `cdl_inside`
 - `cdl_z`
 - `clv_abs`
+- `ovlp`
 - `rd_gap_fill`
 - `rd_horseshoe`
 - `rd_outside_bar`

@@ -49,6 +49,7 @@ Category = {
         "cdl_z",
         "clv_abs",
         "ha",
+        "ovlp",
         "rd_gap_fill",
         "rd_horseshoe",
         "rd_outside_bar",
