@@ -9,15 +9,16 @@ issue was written). That post uses `alpha = beta = 0.5` on 200 days and reports 
 correlation between that signal and `RSI(200)`; this port instead ships the issue's own
 `alpha = beta = 0.05` on 252 bars to get a real tail ratio.
 
-**Status: Gates A, B, D cleared on this machine. Gate C synthetic only (real-data counts
-owed). Gate E: SHIP, measured 2026-12-04 (max |ρ| 0.5745 vs `Ret_252d_pct`, n=376,421, well
-under the 0.76 ship line) — see below.** `rachev` is in `Category`, so any `df.ta.strategy()`
-sweep in the parent repo picks it up.
+**Status: Gates A–D cleared; Gate E: SHIP, measured 2026-12-04 (max |ρ| 0.5745 vs
+`Ret_252d_pct`, n=376,421, well under the 0.76 ship line) — see below.** `rachev` is in
+`Category`, so any `df.ta.strategy()` sweep in the parent repo picks it up.
 
 Shipped: `pandas_ta/statistics/rachev.py`, one column `RACHEV_{length}_{alpha}_{beta}`
 (default `RACHEV_252_0.05_0.05`), dimensionless. Tests: `tests/test_rachev.py` (13).
-Every number below is printed by `python docs/measure_rachev.py`, except the suite counts in
-Gate F and the ledger row, which is recorded once the launcher's Gate E run lands.
+Every number below is printed by `python docs/measure_rachev.py`, except the Gate A
+`rtol=1e-12`, the Gate B "13 cuts (`range(260, 580, 25)`)" and the 13 test count, which come
+from `tests/test_rachev.py`, and the Gate E figures plus the ledger row, from the launcher's
+run of 2026-12-04.
 Environment: pandas 2.3.3, numpy 1.26.4, Python 3.11.2. Measured 2026-12-04.
 
 ## Reading the formula
@@ -42,8 +43,8 @@ denominator).
 |---|---|---|
 | A Correctness | pass (math source, no Pine/TA-Lib oracle) | `test_matches_an_independent_sort_based_loop`: a plain Python/numpy `sorted(...)[:n]`/`[-n:]` loop over raw closes, not pandas' `.rolling`, agrees with the module to `rtol=1e-12` on every fired bar of a 400-bar walk. Two hand-built windows pin the tail split and the non-losing-lower-tail NaN rule by hand (`test_hand_built_window`, `test_hand_built_window_with_a_real_loss`). |
 | B Causality | pass | `importlib`-read, `exec`'d-in-memory mutant with its final write shifted one bar ahead (`_mutant`); the real module reaches 0 bars back on any of 13 cuts (`range(260, 580, 25)`) across a 600-bar walk, the mutant at least 1. |
-| C Reachability | synthetic only | 1,500-bar GBM walk (seed 11, σ=0.02): 1,248 of 1,500 bars fire (first fired bar 252, as required by "needs 253 closes"), 228 distinct values, range [0.844469, 1.321794], 801 of 1,248 fired bars read RR > 1 (heavier right tail). **Real-data counts owed.** |
-| D Scale-free | pass | ×8/×64 bit-identical with matching NaN masks (both legs of the return ratio rescale by the same power of two, so the quotient of means is unchanged to the last bit); ×10/×3.7 within 1.78e-15 / 2.44e-15 with matching NaN masks; `test_produces_values_and_is_not_constant` pins `0 < fires < n` and `nunique() > 1`. |
+| C Reachability | pass (synthetic + real, from the Gate E run) | 1,500-bar GBM walk (seed 11, σ=0.02): 1,248 of 1,500 bars fire (first fired bar 252, as required by "needs 253 closes"), 228 distinct values, range [0.844469, 1.321794], 801 of 1,248 fired bars read RR > 1 (heavier right tail). Real data (Gate E run, 89 frozen BIST frames): 376,421 of 398,849 pooled bars non-NaN, 376,421 of those non-zero (`overlap_max.csv` `non_nan`/`non_zero`, identical to the `rachev` ledger row, `docs/gate_e_ledger.csv:153`). |
+| D Scale-free | pass | ×8/×64 bit-identical with matching NaN masks (both legs of the return ratio rescale by the same power of two, so the quotient of means is unchanged to the last bit); ×10/×3.7 within 1.78e-15 / 2.44e-15 with matching NaN masks; `test_produces_values_and_is_not_constant` pins `fires > 0` and `nunique() > 1`, `test_needs_length_plus_one_closes` pins `fires < n` (252 leading NaNs). |
 | E Attribution | **SHIP** | `../Backtesting/Backtesting/scripts/analysis/gate_e_overlap.py` against the engine's `compute_all` ∪ `ml_features` manifest (687 comparators) over the 89 frozen BIST frames. `RACHEV_252_0.05_0.05`: max \|ρ\| 0.5744690261662523 vs `Ret_252d_pct` (manifest), n=376,421; per-frame max median \|ρ\| 0.6271621009797552 (0.0% of 89 frames ≥ 0.90). Both under the 0.76 ship line. Run dir `is472-rachev-884ffb5f`, measured 2026-12-04, recorded in `docs/gate_e_ledger.csv`. |
 | F Suites | this repo only | see below |
 
@@ -107,10 +108,10 @@ python -m pytest -q tests/test_rachev.py tests/test_readme_counts.py tests/test_
     tests/test_wiring_accessors.py tests/test_ml_companions.py tests/test_gate_e_ledger.py \
     tests/test_pine_coverage_csv.py tests/test_prose_counts_match_the_csvs.py
 ```
-2056 passed, 1 failed, 7 skipped. The one failure is
-`tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one`, expected per
-this session's rules until the launcher's Gate E run and a later receipt session record
-`rachev`'s ledger row — not a defect in this port.
+2056 passed, 1 failed, 7 skipped, taken at `7aea916` (before the ledger row landed). The one
+failure was `tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one`,
+expected per this session's rules at that commit — not a defect in this port. The ledger row
+is now recorded (`docs/gate_e_ledger.csv:153`), so that test no longer fails at this HEAD.
 
 ```
 python docs/measure_rachev_cpu.py
@@ -128,3 +129,12 @@ revert. Ledger row recorded 2026-12-04 (`python docs/gate_e_ledger.py record
 <run dir>/gatee/is472-rachev-884ffb5f --measured
 2026-12-04`). `docs/IndicatorDictionary.md` is unchanged by this Gate E run (it already
 listed `RACHEV_252_0.05_0.05`).
+
+**Known gap, kept open on purpose:** `rachev.py`'s public `__doc__` Returns clause says NaN
+"on any window holding a missing return (NaN, zero or negative close)", which understates the
+real rule (also NaN on non-finite/subnormal closes and on an overflowing ratio — the full rule
+is above under "Reading the formula"). Not fixed here: any edit to `pandas_ta/statistics/rachev.py`
+changes its sha1, and `tests/test_gate_e_ledger.py::test_row_still_describes_its_module` then
+fails this run's already-recorded row (module changed after the Gate E run) rather than
+skipping as "owed" — confirmed by trying the edit and reverting it. Fixing the docstring
+needs a new Gate E run first.

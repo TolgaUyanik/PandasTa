@@ -142,11 +142,12 @@ def test_needs_length_plus_one_closes():
 
 
 def test_a_bad_close_in_the_window_is_nan():
-    close = _close(n=400).copy()
-    close.iloc[300] = -5.0  # negative close: no return out of it or into it
+    close = _close(n=600).copy()
+    close.iloc[300] = -5.0  # negative close: destroys both r[300] and r[301]
     out = rachev(close, length=252)
-    # bars 300..300+251 all read a window containing the bad close
-    assert out.iloc[300:300 + 252].isna().all()
+    # every window holding r[300] or r[301] is NaN: bars 300..300+252
+    assert out.iloc[300:300 + 253].isna().all()
+    assert not pd.isna(out.iloc[300 + 253])
 
 
 # ------------------------------------------------------------ causality
