@@ -10,10 +10,9 @@ correlation between that signal and `RSI(200)`; this port instead ships the issu
 `alpha = beta = 0.05` on 252 bars to get a real tail ratio.
 
 **Status: Gates A, B, D cleared on this machine. Gate C synthetic only (real-data counts
-owed). Gate E: pending, run by issue-solver after this session.** `rachev` is in `Category`,
-so any `df.ta.strategy()` sweep in the parent repo picks it up once this merges; per
-CLAUDE.md's "Owed, not failed" rule, `ci.yml`/`gate-e-guard.yml` treat the missing ledger row
-as owed (not failed) on the way to `dev`.
+owed). Gate E: SHIP, measured 2026-12-04 (max |ρ| 0.5745 vs `Ret_252d_pct`, n=376,421, well
+under the 0.76 ship line) — see below.** `rachev` is in `Category`, so any `df.ta.strategy()`
+sweep in the parent repo picks it up.
 
 Shipped: `pandas_ta/statistics/rachev.py`, one column `RACHEV_{length}_{alpha}_{beta}`
 (default `RACHEV_252_0.05_0.05`), dimensionless. Tests: `tests/test_rachev.py` (13).
@@ -45,7 +44,7 @@ denominator).
 | B Causality | pass | `importlib`-read, `exec`'d-in-memory mutant with its final write shifted one bar ahead (`_mutant`); the real module reaches 0 bars back on any of 13 cuts (`range(260, 580, 25)`) across a 600-bar walk, the mutant at least 1. |
 | C Reachability | synthetic only | 1,500-bar GBM walk (seed 11, σ=0.02): 1,248 of 1,500 bars fire (first fired bar 252, as required by "needs 253 closes"), 228 distinct values, range [0.844469, 1.321794], 801 of 1,248 fired bars read RR > 1 (heavier right tail). **Real-data counts owed.** |
 | D Scale-free | pass | ×8/×64 bit-identical with matching NaN masks (both legs of the return ratio rescale by the same power of two, so the quotient of means is unchanged to the last bit); ×10/×3.7 within 1.78e-15 / 2.44e-15 with matching NaN masks; `test_produces_values_and_is_not_constant` pins `0 < fires < n` and `nunique() > 1`. |
-| E Attribution | **pending, run by issue-solver after this session** | `../Backtesting/Backtesting/scripts/analysis/gate_e_overlap.py` against the engine's `compute_all` ∪ `ml_features` manifest (687 comparators) over the 89 frozen BIST frames. Not run here: the harness is private and this session does not have it. |
+| E Attribution | **SHIP** | `../Backtesting/Backtesting/scripts/analysis/gate_e_overlap.py` against the engine's `compute_all` ∪ `ml_features` manifest (687 comparators) over the 89 frozen BIST frames. `RACHEV_252_0.05_0.05`: max \|ρ\| 0.5744690261662523 vs `Ret_252d_pct` (manifest), n=376,421; per-frame max median \|ρ\| 0.6271621009797552 (0.0% of 89 frames ≥ 0.90). Both under the 0.76 ship line. Run dir `is472-rachev-884ffb5f`, measured 2026-12-04, recorded in `docs/gate_e_ledger.csv`. |
 | F Suites | this repo only | see below |
 
 ## Proxy correlation (NOT Gate E) — the issue's three named comparators, plus RSI
@@ -122,13 +121,10 @@ AVX512CD, AVX512_CLX, AVX512_CNL, AVX512_ICL` — none of the four target featur
 
 Whole suites: run by issue-solver in clean worktrees (see the PR body).
 
-## To close
+## Closed
 
-1. The launcher runs Gate E (`gate_e_overlap.py`) and records the result.
-2. A receipt session records the ledger row (`python docs/gate_e_ledger.py record <run dir>
-   --measured YYYY-MM-DD`) and fills in the real max |ρ|, its comparator and its sample size
-   above, replacing the "pending" status.
-3. On SHIP/DISCLOSE/DISCLOSE_GAP, regenerate `docs/IndicatorDictionary.md` if the Gate E run
-   changed anything observable (it should not) and leave the module as is.
-4. On STRUCK with no waiver, delete the module, its wiring, its tests and this file's
-   "Shipped" claim, and keep this file as the receipt of a measured revert.
+Gate E ran SHIP (0.5745, well under the 0.76 ship line); the module ships as is, no
+revert. Ledger row recorded 2026-12-04 (`python docs/gate_e_ledger.py record
+/home/tolga/.issue-solver/runs/20261204-144554-472/gatee/is472-rachev-884ffb5f --measured
+2026-12-04`). `docs/IndicatorDictionary.md` is unchanged by this Gate E run (it already
+listed `RACHEV_252_0.05_0.05`).
