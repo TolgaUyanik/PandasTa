@@ -1,0 +1,116 @@
+# -*- coding: utf-8 -*-
+"""Reproduce the numbers in docs/HvbalMeasured.md.
+
+    python docs/measure_hvbal.py
+
+Run from the repo root. Uses tests/test_hvbal.py's synthetic generators; no
+real-data cache is available in this worktree, so Gate C here is
+synthetic-only -- the launcher's Gate E run supplies the real-data
+reachability count for the receipt session.
+"""
+import os
+import sys
+
+import numpy as np
+import pandas as pd
+
+sys.path.insert(0, os.getcwd())
+import tests.test_hvbal as T  # noqa: E402
+
+hvbal = T.hvbal
+
+
+def gate_a():
+    print("== Gate A: independent per-bar loop, 700-bar synthetic walk ==")
+    close, volume = T._close(700).values, T._volume(700).values
+    length, adv = 25, 50
+    n = len(close)
+    contrib = np.full(n, np.nan)
+    for t in range(n):
+        if t < 1 or t - adv < 0:
+            continue
+        window = volume[t - adv:t]
+        if np.isnan(window).any() or np.isnan(volume[t]) or np.isnan(close[t]) or np.isnan(close[t - 1]):
+            continue
+        avg = window.mean()
+        heavy = volume[t] > avg
+        d = close[t] - close[t - 1]
+        contrib[t] = 1.0 if (heavy and d > 0) else (-1.0 if (heavy and d < 0) else 0.0)
+    ref = np.full(n, np.nan)
+    for t in range(length - 1, n):
+        w = contrib[t - length + 1:t + 1]
+        if np.isnan(w).any():
+            continue
+        ref[t] = w.sum() / length
+
+    out = hvbal(T._close(700), T._volume(700))
+    nan_match = (np.isnan(ref) == out.isna().values).all()
+    m = ~np.isnan(ref)
+    max_diff = np.nanmax(np.abs(out.values[m] - ref[m]))
+    print(f"  {int(m.sum())} compared bars; NaN masks match: {nan_match}; max|diff| = {max_diff:.3e}")
+
+
+def reachability():
+    print("== Gate C: reachability on a 900-bar synthetic frame (seed 0/1) ==")
+    close, volume = T._close(900), T._volume(900)
+    out = hvbal(close, volume)
+    fired = out.dropna()
+    print(f"  fires {len(fired)} of {len(close)} (warm-up {len(close) - len(fired)}); "
+          f"distinct values {fired.nunique()}; range [{fired.min():.6f}, {fired.max():.6f}]")
+    print(f"  first non-NaN bar index: {out.notna().idxmax()}")
+
+    print("== Gate C: reachability across 10 independent 900-bar seeds ==")
+    for seed in range(10):
+        close = T._close(900, seed=seed + 100)
+        volume = T._volume(900, seed=seed + 200)
+        out = hvbal(close, volume)
+        fired = out.dropna()
+        print(f"  seed {seed + 100}/{seed + 200}: {len(fired)} non-NaN of {len(close)}, "
+              f"{fired.nunique()} distinct values")
+
+
+def scale_tolerance():
+    print("== Gate D: price-only rescale of close (x8/x64/x10/x3.7) ==")
+    close, volume = T._close(900), T._volume(900)
+    base = hvbal(close, volume)
+    for k in (8.0, 64.0, 10.0, 3.7):
+        scaled = hvbal(close * k, volume)
+        m = base.notna()
+        max_diff = (base[m] - scaled[m]).abs().max()
+        print(f"  x{k}: NaN masks equal {(base.isna() == scaled.isna()).all()}; "
+              f"max|diff| on {int(m.sum())} co-finite cells: {max_diff:.3e}")
+
+    print("== Gate D: volume-only rescale (x8/x64/x10/x3.7) ==")
+    for k in (8.0, 64.0, 10.0, 3.7):
+        scaled = hvbal(close, volume * k)
+        m = base.notna()
+        max_diff = (base[m] - scaled[m]).abs().max()
+        print(f"  x{k}: NaN masks equal {(base.isna() == scaled.isna()).all()}; "
+              f"max|diff| on {int(m.sum())} co-finite cells: {max_diff:.3e}")
+
+
+def causality_sweep():
+    print("== Gate B: future-perturbation sweep ==")
+    real_leaks = T._leaks(hvbal)
+    mutant_leaks = T._leaks(T._mutant())
+    cuts = len(range(100, T.N - 20, 35))
+    print(f"  real module leaked at {real_leaks} of {cuts} cuts; "
+          f"mutant leaked at {mutant_leaks} of {cuts} cuts")
+
+
+def module_sha1():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("gate_e_ledger", "docs/gate_e_ledger.py")
+    gl = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(gl)
+    path = gl.module_path("pandas_ta.volume.hvbal")
+    print(f"== module_sha1 (LF-normalised, for docs/gate_e_ledger.csv) == {gl.lf_sha1(path)}")
+
+
+if __name__ == "__main__":
+    gate_a()
+    reachability()
+    scale_tolerance()
+    causality_sweep()
+    module_sha1()
+    print("python", sys.version.split()[0], "pandas", pd.__version__, "numpy", np.__version__)

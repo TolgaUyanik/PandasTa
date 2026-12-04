@@ -1,0 +1,69 @@
+# Heavy-Volume Balance — measured (`hvbal`)
+
+PandasTa issue #469. Source: William J. O'Neil, *How to Make Money in Stocks: A Winning System in
+Good Times and Bad* (4th ed., McGraw-Hill, 2009), ch. 2, "Big Volume Clues Are Valuable": it is
+constructive when the number of weeks closing up on above-average weekly volume outnumbers the
+number of weeks closing down on above-average volume while the stock is in its base. O'Neil states
+it on weekly bars with no averaging length. The daily version, the 50-bar average volume, the
+25-bar count window and the division by 25 are the issue writer's choices. The issue's own words:
+"Nothing here tests predictive value. Existence, not evidence."
+
+**Status: Gates A–D measured (this session). Gate E and the ledger row are owed to the launcher.**
+`hvbal` is wired into `Category["volume"]`.
+
+Shipped: `pandas_ta/volume/hvbal.py`, one column `HVBAL_{length}_{adv}` (default `HVBAL_25_50`).
+Tests: `tests/test_hvbal.py` (15). Numbers: `python docs/measure_hvbal.py` and
+`python docs/measure_hvbal_cpu.py`. Environment: Python 3.11.2, pandas 2.3.3, numpy 1.26.4.
+Measured 2026-12-04.
+
+## Gate A — the formula, read literally from the issue's own "What" line
+
+    heavy_t  = volume_t > mean(volume_(t-50) .. volume_(t-1))
+    HVBAL_t  = (sum(heavy_i and close_i > close_(i-1))
+                - sum(heavy_i and close_i < close_(i-1))) / 25
+               over i in t-24..t
+
+`length=25` and `adv=50` are the issue's own stated parameters, shipped as keyword arguments with
+those defaults rather than hard constants (this fork's convention for a fixed-suffix port, e.g.
+`rd_obv_dev5`, `osap_retskew_21`). The average volume excludes bar `t` itself
+(`volume.shift(1).rolling(adv).mean()`), the comparison is strict (`>`), and an unchanged close
+counts as neither up nor down — all three read directly from the issue body, not inferred.
+
+## Gates
+
+| Gate | Result | Evidence |
+|---|---|---|
+| A Correctness | pass | An independent per-bar Python loop built straight from the issue's formula (plain NumPy, never the module's own vectorised code) matches the shipped column on 626 of 626 compared bars of a 700-bar synthetic close/volume walk, max\|diff\| = 0.0 (`python docs/measure_hvbal.py`). A hand-computed 8-bar window with `length=4, adv=3` checked by hand in `tests/test_hvbal.py::test_hand_computed_window` matches to `abs=1e-12`. Two further unit tests pin the literal reading: an always-flat close (every `diff` is exactly 0) produces `HVBAL == 0.0` on every fired bar regardless of volume (`test_strict_comparison_and_unchanged_close_counts_for_nothing`), and constant volume (never strictly above its own trailing mean) produces `HVBAL == 0.0` on every fired bar regardless of close direction (`test_equal_to_average_is_not_heavy`) — pinning that the comparison is strict, not `>=`. |
+| B Causality | pass | 14-cut future-perturbation sweep (bars from each cut onward rewritten to an unrelated close/volume walk, volume additionally rescaled x50): real module leaks at 0 of 14 cuts. A mutant (`inspect.getsource`, the final result shifted one bar toward the future with `.shift(-1)`, `exec`'d in memory) is live and leaks at 10 of 14 (`python docs/measure_hvbal.py`'s causality_sweep; `tests/test_hvbal.py::test_real_module_never_reads_the_future` / `::test_mutant_is_caught`). |
+| C Reachability | pass (synthetic here; real-data count is the launcher's Gate E run) | Synthetic: 900-bar close/volume walk (seeds 0/1): 826 of 900 finite bars (74-bar warm-up = `adv + length - 1` = `50 + 25 - 1`, matching the issue's own worked number — bar index 74, the 75th bar), 20 distinct values, range [-0.400000, 0.360000]. First non-NaN bar index measured at exactly 74. Ten independent 900-bar seed pairs: 826 non-NaN of 900 on every seed, 15–20 distinct values each. `tests/test_hvbal.py::test_first_valid_bar_is_index_74` pins the 74-bar warm-up directly; `test_nan_volume_propagates_through_the_rolling_sum` pins that a single NaN volume inside the window reaches forward into later bars' output. Real data: owed to the launcher's Gate E run. |
+| D Scale-free | pass | Price-only rescale of `close` (x8/x64/x10/x3.7): bit-identical on all 826 fired bars at EVERY factor including the non-power-of-two ones, max\|diff\| = 0.0 (`python docs/measure_hvbal.py`'s scale_tolerance) — the up/down read is only the SIGN of `close.diff()`, which a positive rescale cannot flip or create. Volume-only rescale (x8/x64/x10/x3.7): also bit-identical at every factor, max\|diff\| = 0.0 — the heavy test is `volume_t > mean(volume window)`, and SMA linearity (`mean(k·x) = k·mean(x)`) keeps the strict inequality's truth value unchanged for any positive `k`. Stronger than the house pattern (vsumd / rd_obv_dev5 keep only power-of-two bit-identity, due to an `+1e-12` floor or multi-term SMA roundoff this formula has neither of). `0 < 826 < 900` fires, 20 distinct values (non-constant). Re-run clean with `NPY_DISABLE_CPU_FEATURES="AVX512F AVX512_SKX AVX2 FMA3"` (`docs/measure_hvbal_cpu.py`): same 15/15 tests pass — no exact bit-count or digit beyond a stated tolerance is pinned, so CPU-variant kernels on a GitHub runner cannot break this suite. |
+| E Attribution | **pending, run by issue-solver after this session** | Comparators named by the issue: `VSUMD_20`, `G191_040_26`, `RD_OBV_DEV5_5_20`, plus the full 687-comparator sweep (329 `compute_all` + 358 `ml_features` manifest) over the 89 frozen ALTPORT-1 BIST frames. Not run in this session (no access to the private harness). |
+| F Suites | this repo only (per the porting rules, the launcher runs both whole suites) | See "Suite run" below. Whole suites: run by issue-solver in clean worktrees (see the PR body). |
+
+## Wiring
+
+`hvbal` added to `Category["volume"]` (sorted, one line). Accessor `df.ta.hvbal(length=None,
+adv=None, offset=None)` forwards `close` and `volume` under their own names — pinned by
+`tests/test_hvbal.py::test_accessor_forwards_volume_under_its_own_name`, the `supertrend` failure
+mode a plain `hasattr` check cannot see. `docs/IndicatorDictionary.md` regenerated: `hvbal` row
+added (`C/V`, `length=None, adv=None`, `HVBAL_25_50 SF`, warm-up 74), diff is additive only (2
+inserted lines, 0 deletions — `git diff --numstat docs/IndicatorDictionary.md`). No
+count anywhere needed a bump (#331): README's "400+" headline, `docs/MLCompanionContract.md` and
+`tests/test_altport2_ports.py`'s `test_category_lists_are_sorted_unique_and_complete` all read the
+package directly, not a retyped number.
+
+## Suite run
+
+`python -m pytest -q tests/test_hvbal.py tests/test_readme_counts.py tests/test_altport2_ports.py
+tests/test_wiring_accessors.py tests/test_ml_companions.py tests/test_gate_e_ledger.py
+tests/test_pine_coverage_csv.py tests/test_prose_counts_match_the_csvs.py` — 2,034 passed, 7
+skipped, 1 failed, measured 2026-12-04. The 1 failure is
+`tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one`, expected per this
+session's rules: `hvbal` has no ledger row until the launcher's Gate E run records it.
+
+Re-run under `NPY_DISABLE_CPU_FEATURES="AVX512F AVX512_SKX AVX2 FMA3"` via
+`python docs/measure_hvbal_cpu.py` (this module alone): 15 passed, measured 2026-12-04 — no
+CPU-variant finding; see Gate D above for the exact feature string disabled and what remained
+enabled (`SSSE3, SSE41, POPCNT, SSE42, AVX, F16C, AVX512CD, AVX512_CLX, AVX512_CNL, AVX512_ICL`).
+
+Gate E: pending, run by issue-solver after this session.

@@ -3729,6 +3729,12 @@ class AnalysisIndicators(BasePandasObject):
                            corr_length=corr_length, offset=offset, **kwargs)
         return self._post_process(result, **kwargs)
 
+    def hvbal(self, length=None, adv=None, offset=None, **kwargs):
+        close = self._get_column(kwargs.pop("close", "close"))
+        volume = self._get_column(kwargs.pop("volume", "volume"))
+        result = hvbal(close=close, volume=volume, length=length, adv=adv, offset=offset, **kwargs)
+        return self._post_process(result, **kwargs)
+
     def kvo(self, fast=None, slow=None, signal=None, mamode=None, offset=None, **kwargs):
         high = self._get_column(kwargs.pop("high", "high"))
         low = self._get_column(kwargs.pop("low", "low"))
