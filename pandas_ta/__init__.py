@@ -264,6 +264,7 @@ Category = {
         "hjorthcx_60",
         "hjorthmob_60",
         "hlz_100",
+        "hurstrs_100",
         "ie_asym",
         "kpss",
         "kurtosis",
