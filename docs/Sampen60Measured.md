@@ -52,9 +52,9 @@ is not bounded above in general.
 |---|---|---|
 | A Correctness | pass -- a from-the-paper fixture, the **weakest of the four Gate A kinds** (no antropy/nolds read, no prototype) | two independent re-derivations, neither sharing code with `_sampen_rows`: (1) `tests/test_sampen_60.py::test_hand_built_periodic_window_is_zero` -- a 60-return alternating `0, 0.01` window whose 58 templates of each length collapse to exactly two shapes, so `A = B = 2 * C(29, 2) = 812` and `SAMPEN_60 = -ln(1) = 0` exactly, matched at `abs=1e-12`; (2) `test_oracle_matches_the_module_over_several_bars` -- a brute-force double loop over template pairs (no `sliding_window_view`, no `np.triu_indices`), matched bar-by-bar over 18 bars of a 250-bar frame at `abs=1e-9` |
 | B Causality | pass | `tests/test_sampen_60.py::test_real_module_never_reads_the_future` (29-offset future-perturbation sweep, 0 leaks) and `test_mutant_is_caught` (an `exec`'d three-bars-ahead mutant of the real module source, caught at all 29 offsets -- see "Mutant depth" below) |
-| C Reachability | pass (synthetic only; real data is the launcher's Gate E run) | 1,500-bar GBM walk (seed 1): 1,192 / 1,500 non-NaN (first 60 bars are the warm-up, the rest NaN on `A = 0` or `B = 0` windows), 102 distinct values, range [1.0296, 3.1781], median 2.2513 |
+| C Reachability | pass (synthetic + real) | 1,500-bar GBM walk (seed 1): 1,192 / 1,500 non-NaN (first 60 bars are the warm-up, the rest NaN on `A = 0` or `B = 0` windows), 102 distinct values, range [1.0296, 3.1781], median 2.2513. Real data, from the launcher's Gate E run (`gatee/is473-sampen_60-89730eed`, `overlap_max.csv`/`meta.json`): 364,721 of 398,849 pooled bars non-NaN (91.44%) over the 89 frozen ALTPORT-1 BIST frames, all 364,721 non-zero. Of the 34,128-bar gap, 89 x 60 = 5,340 is the warm-up; the remaining 28,788 (7.3% of post-warm-up bars) is the `A = 0` / `B = 0` NaN rule firing on real BIST returns -- lower than the ~17% it fires at on the iid-gaussian synthetic frame |
 | D Scale-free | pass | ×8 / ×64 bit-identical with matching NaN masks; ×10 / ×3.7 max \|diff\| exactly 0.0 (both < the 1e-9 test tolerance); `test_column_is_not_constant` pins >1 distinct value |
-| E Attribution | pass -- SHIP | measured 2026-12-04, 89 frozen ALTPORT-1 BIST frames, 364,721 pooled bars, 687 comparators: `SAMPEN_60` max \|ρ\| 0.1266 vs `Pct_Up_Days_63` (manifest), per-frame max median \|ρ\| 0.1162 vs `mcgd`, 0% of frames ≥ 0.90 -- well under the 0.76 SHIP line. Ledger row recorded in `docs/gate_e_ledger.csv` (run `is473-sampen_60-89730eed`) |
+| E Attribution | pass -- SHIP | measured 2026-12-04, 89 frozen ALTPORT-1 BIST frames, 687 comparators over 398,849 pooled bars; the max \|ρ\| is measured on n = 364,721 overlapping bars: `SAMPEN_60` max \|ρ\| 0.1266 vs `Pct_Up_Days_63` (manifest), per-frame max median \|ρ\| 0.1162 vs `mcgd`, 0% of frames ≥ 0.90 -- well under the 0.76 SHIP line. `degenerate.csv`'s single flagged row (`squeeze_SQZ_NO`, constant) is an excluded comparator, not this column. Ledger row recorded in `docs/gate_e_ledger.csv` (run `is473-sampen_60-89730eed`) |
 | F Suites | this repo only, this worktree | see below |
 
 ### Mutant depth
@@ -77,10 +77,12 @@ python -m pytest -q tests/test_sampen_60.py tests/test_readme_counts.py \
   tests/test_pine_coverage_csv.py tests/test_prose_counts_match_the_csvs.py
 ```
 Result: 2067 passed, 1 failed, 7 skipped. The one failure is
-`tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one`, expected per this
-session's instructions: `sampen_60` is new to `Category["statistics"]` with no ledger row yet,
-and `GATE_E_PENDING_OK` is not set in this local run (it is set on CI's PRs into `dev`), so the
-"Gate E owed" condition fails here instead of skipping. Not a defect in this port.
+`tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one`, measured before the
+ledger row landed (Gate E owed at that point): `sampen_60` was new to `Category["statistics"]`
+with no ledger row yet, and `GATE_E_PENDING_OK` is not set in this local run (it is set on CI's
+PRs into `dev`), so the "Gate E owed" condition failed here instead of skipping. After the row
+landed (commits `80cf06e`, `cd0b629`) that test passes -- whole-suite evidence is the launcher's
+run, 0 regressions. Not a defect in this port.
 
 ```
 python docs/measure_sampen_60_cpu.py

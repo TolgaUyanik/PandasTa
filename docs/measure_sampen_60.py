@@ -86,7 +86,7 @@ def main():
     print(f"  rho vs TS_PERMENT_20_3 = {rho(noise_out, perment)}")
     print(f"  rho vs TS_KURT_60      = {rho(noise_out, kurt60)}")
 
-    # Hand-built periodic (alternating 0/1 return) toy fixture: templates of
+    # Hand-built periodic (alternating 0 / 0.01 return) toy fixture: templates of
     # each length collapse to exactly two shapes, so A == B and SAMPEN_60 == 0.
     print("\n[Hand-built periodic fixture]")
     toy_returns = np.tile([0.0, 0.01], 30)  # 60 returns, alternating
