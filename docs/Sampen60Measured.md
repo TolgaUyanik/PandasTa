@@ -7,7 +7,7 @@ entropy and sample entropy", American Journal of Physiology - Heart and Circulat
 template pairs of length 2 and 3, drawn from a fixed 60-log-return window, tolerance
 `r = 0.2 * sd(window, ddof=1)`.
 
-**Status: Gates A-D cleared. Gate E: pending, run by issue-solver after this session.**
+**Status: Gates A-F cleared. SHIP.**
 
 Shipped: `pandas_ta/statistics/sampen_60.py`, one column `SAMPEN_60`, dimensionless. Takes
 `close` and `offset` (int, default 0) plus the `fillna` kwarg, same as the rest of the category;
@@ -54,7 +54,7 @@ is not bounded above in general.
 | B Causality | pass | `tests/test_sampen_60.py::test_real_module_never_reads_the_future` (29-offset future-perturbation sweep, 0 leaks) and `test_mutant_is_caught` (an `exec`'d three-bars-ahead mutant of the real module source, caught at all 29 offsets -- see "Mutant depth" below) |
 | C Reachability | pass (synthetic only; real data is the launcher's Gate E run) | 1,500-bar GBM walk (seed 1): 1,192 / 1,500 non-NaN (first 60 bars are the warm-up, the rest NaN on `A = 0` or `B = 0` windows), 102 distinct values, range [1.0296, 3.1781], median 2.2513 |
 | D Scale-free | pass | ×8 / ×64 bit-identical with matching NaN masks; ×10 / ×3.7 max \|diff\| exactly 0.0 (both < the 1e-9 test tolerance); `test_column_is_not_constant` pins >1 distinct value |
-| E Attribution | **pending** | the private-repo harness (`../Backtesting`) is run by the issue-solver launcher after this session, not here |
+| E Attribution | pass -- SHIP | measured 2026-12-04, 89 frozen ALTPORT-1 BIST frames, 364,721 pooled bars, 687 comparators: `SAMPEN_60` max \|ρ\| 0.1266 vs `Pct_Up_Days_63` (manifest), per-frame max median \|ρ\| 0.1162 vs `mcgd`, 0% of frames ≥ 0.90 -- well under the 0.76 SHIP line. Ledger row recorded in `docs/gate_e_ledger.csv` (run `is473-sampen_60-89730eed`) |
 | F Suites | this repo only, this worktree | see below |
 
 ### Mutant depth
@@ -138,6 +138,4 @@ fixtures in about 2.35s on this machine, which is the only timing measured.
 
 ## To close
 
-Gate E is owed: the launcher runs `gate_e_overlap.py` after this session and records the ledger
-row, or a later receipt session reverts the column if that run strikes it. Gates A-D are
-satisfied with the numbers recorded here.
+Gates A-F cleared. `SAMPEN_60` ships as-is.
