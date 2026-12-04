@@ -3785,6 +3785,12 @@ class AnalysisIndicators(BasePandasObject):
         result = osap_voltrend_60(volume=volume, length=length, offset=offset, **kwargs)
         return self._post_process(result, **kwargs)
 
+    def ovsup(self, length=None, offset=None, **kwargs):
+        close = self._get_column(kwargs.pop("close", "close"))
+        volume = self._get_column(kwargs.pop("volume", "volume"))
+        result = ovsup(close=close, volume=volume, length=length, offset=offset, **kwargs)
+        return self._post_process(result, **kwargs)
+
     def pocket_pivot(self, length=None, max_offset_pct=None, lookback=None, offset=None, **kwargs):
         close = self._get_column(kwargs.pop("close", "close"))
         open_ = self._get_column(kwargs.pop("open", "open"))
