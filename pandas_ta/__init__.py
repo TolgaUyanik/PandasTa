@@ -481,6 +481,7 @@ Category = {
         "nvi",
         "obv",
         "osap_voltrend_60",
+        "ovsup",
         "pocket_pivot",
         "pvcorr",
         "pvi",

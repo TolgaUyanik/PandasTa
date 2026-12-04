@@ -33,6 +33,7 @@ from .nm_effort_result_20 import nm_effort_result_20
 from .nvi import nvi
 from .obv import obv
 from .osap_voltrend_60 import osap_voltrend_60
+from .ovsup import ovsup
 from .pocket_pivot import pocket_pivot
 from .pvcorr import pvcorr
 from .pvi import pvi
