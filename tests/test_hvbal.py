@@ -15,7 +15,11 @@ What these tests pin, in order of how much it would hurt to lose them:
   read is a diff SIGN) and of `volume` alone (the heavy read is a strict
   comparison against a linear mean) -- bit-identical at x8/x64, within
   tolerance at x10/x3.7 for each factor applied independently. Not constant,
-  `0 < fires < n`.
+  `0 < fires < n`. A deliberately crafted near-tie (`volume_t` one ULP above
+  a flat 50-bar window) shows the comparison is NOT bit-exact-guaranteed at
+  a non-power-of-two factor -- it can flip a bar's contribution between
+  `{+1, 0}` or `{-1, 0}`, but a volume rescale alone can never flip `+1` to
+  `-1` directly, since direction comes only from `close`.
 * CORRECTNESS against an independent per-bar loop built straight from the
   issue's formula, plus a hand-computed short window.
 * NaN placement: NaN before bar index 74 (`adv + length - 1` at the
@@ -222,6 +226,39 @@ def test_scale_free_volume_only():
         out = hvbal(close, volume * f)
         assert out.isna().equals(base.isna()), f
         np.testing.assert_allclose(out.dropna(), base.dropna(), rtol=1e-9, atol=0)
+
+
+def test_near_tie_volume_rescale_is_not_bit_exact_by_guarantee():
+    """`heavy_t = volume_t > mean(window)` is linear in REAL arithmetic under
+    any positive volume rescale, but the 50-term sum behind the mean is NOT
+    bit-associative with scaling the sum in FLOATING POINT -- the module
+    docstring's SCALE-FREE paragraph documents this, it is not something this
+    formula is exempt from (same rounding risk `rd_obv_dev5.py` carries for
+    its own SMA-linearity claim). This constructs the sharpest possible
+    near-tie -- a flat 50-bar window with `volume_t` exactly one ULP above
+    its own mean -- directly, rather than relying on a random walk where such
+    a tie would essentially never occur by chance.
+
+    `docs/measure_hvbal.py`'s `near_tie_probe()` shows this near-tie actually
+    DOES flip from heavy to not-heavy under several non-power-of-two factors
+    (k=7.1, 1000.3, 0.37) on this machine -- not merely a theoretical risk.
+    That exact set of flipping factors is a CPU/numpy-kernel artifact (sum
+    order), not pinned here. What IS pinned, and holds regardless of which
+    factors flip: a volume-rescale-induced change can only move a day's
+    contribution between {+1, 0} or between {-1, 0} -- it can NEVER flip a
+    day directly from +1 to -1, because the up/down direction comes from
+    `close.diff()`'s sign alone and a volume rescale never touches `close`.
+    """
+    close = pd.Series([100.0] * 50 + [101.0])  # an up day at the final bar
+    flat = 1234.0
+    volume = pd.Series([flat] * 50 + [np.nextafter(flat, np.inf)])
+    base = hvbal(close, volume, length=1, adv=50)
+    assert base.iloc[-1] == pytest.approx(1.0)  # heavy + up day -> +1 / 1 = 1.0
+
+    for k in (7.1, 1000.3, 0.37, 3.7, 10.0, 1.3, 2.5, 9.9, 1.1, 5.5):
+        out = hvbal(close, volume * k, length=1, adv=50)
+        assert out.iloc[-1] in (pytest.approx(1.0), pytest.approx(0.0)), \
+            f"k={k}: a volume-only rescale must never flip an up day to -1.0"
 
 
 # -------------------------------------------------------------------- wiring

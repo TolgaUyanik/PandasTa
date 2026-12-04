@@ -89,6 +89,19 @@ def scale_tolerance():
               f"max|diff| on {int(m.sum())} co-finite cells: {max_diff:.3e}")
 
 
+def near_tie_probe():
+    print("== Gate D (probe, not pinned): near-tie volume vs a non-power-of-two rescale ==")
+    flat = 1234.0
+    window = np.full(50, flat)
+    vt = np.nextafter(flat, np.inf)
+    mean = window.mean()
+    print(f"  base: volume_t - mean = {vt - mean!r}, heavy = {bool(vt > mean)}")
+    for k in (3.7, 10.0, 1.3, 7.1, 2.5, 9.9, 1.1, 1000.3, 0.37, 5.5):
+        sm = (window * k).mean()
+        svt = vt * k
+        print(f"  k={k}: heavy = {bool(svt > sm)}, scaled diff = {svt - sm!r}")
+
+
 def causality_sweep():
     print("== Gate B: future-perturbation sweep ==")
     real_leaks = T._leaks(hvbal)
@@ -111,6 +124,7 @@ if __name__ == "__main__":
     gate_a()
     reachability()
     scale_tolerance()
+    near_tie_probe()
     causality_sweep()
     module_sha1()
     print("python", sys.version.split()[0], "pandas", pd.__version__, "numpy", np.__version__)

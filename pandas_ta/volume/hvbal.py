@@ -47,14 +47,23 @@ final result shifted one bar toward the future, `exec`'d in memory).
 
 SCALE-FREE. The up/down read is the SIGN of `close.diff()`, invariant to any
 positive rescale of `close` (a positive scale cannot flip a diff's sign, and
-cannot turn a genuine zero diff into a nonzero one or vice versa). The heavy
-read is `volume_t > mean(volume window)`: scaling `volume` by any positive
-constant `k` scales both sides of that comparison by the same `k` (mean is
-linear), so the boolean outcome is unchanged for ANY positive `k`, not
-merely a power of two. `HVBAL` is therefore a count ratio bounded in
-`[-1, 1]` with no price or volume magnitude in it at all --
-`tests/test_hvbal.py` measures price-only and volume-only rescales
-(x8/x64/x10/x3.7) separately.
+cannot turn a genuine zero diff into a nonzero one). The heavy read is
+`volume_t > mean(volume window)`: scaling `volume` by any positive constant
+`k` scales both sides of that comparison by the same `k` in REAL arithmetic
+(mean is linear), so the boolean outcome is unchanged for any positive `k`
+mathematically. In FLOATING POINT this is exact only for a power-of-two `k`
+(an exponent shift, no mantissa rounding, for every term of the sum behind
+the mean, and for the comparison itself); for an arbitrary `k` the 50-term
+sum behind the mean is not bit-associative with scaling the sum
+(`sum(k*x_i) != k*sum(x_i)` in general float arithmetic), so a `volume_t`
+sitting within roughly one ULP of its own 50-bar mean could in principle
+flip the strict `>` under a non-power-of-two rescale -- the same
+rounding risk `rd_obv_dev5.py` documents for its own SMA-linearity scale
+claim, not something this formula is exempt from. `HVBAL` is therefore a
+count ratio bounded in `[-1, 1]` with no price or volume magnitude in it at
+all. `tests/test_hvbal.py` measures price-only and volume-only rescales
+separately: bit-identical at x8/x64 (power of two, exact), within tolerance
+at x10/x3.7 (not bit-exact by construction, matching house convention).
 
 Gate E (comparators `VSUMD_20`, `G191_040_26`, `RD_OBV_DEV5_5_20`, named by
 the issue) and the fork's own Gate E ledger run are owed; see
