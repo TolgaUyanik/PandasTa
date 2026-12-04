@@ -8,8 +8,9 @@ What these pin, in order of how much it would hurt to lose:
 * GATE A, CORRECTNESS: one hand-built bar per case of the issue's definition
   -- inside bar -> 1, gap up -> 0, gap down -> 0, engulfing -> the exact
   fraction, partial overlap -> the exact fraction, touching ranges -> 0,
-  flat bar -> NaN (the source returns 0; issue #514 chose NaN), first bar ->
-  NaN. Plus an independent per-bar Python loop over plain floats, bit-equal
+  flat bar -> NaN (the source returns 0; issue #514 chose NaN), malformed
+  bar with high < low -> NaN (decision 3, the contributor's choice), first
+  bar -> NaN. Plus an independent per-bar Python loop over plain floats, bit-equal
   to the module on every frame.
 * GATE B, CAUSALITY: changing only bars >= a cut moves no bar before it, and
   two mutants built by exec of the real source are caught with reach 1 on
@@ -100,6 +101,14 @@ def test_gate_a_flat_bar_is_nan_not_zero():
     # The bar AFTER a flat bar still has a value: it reads the flat bar as its
     # prior range, and (9, 9) lies inside (9.5, 8.5) -> zero-width overlap -> 0.
     assert out.iloc[2] == 0.0
+
+
+def test_gate_a_malformed_bar_is_nan():
+    """Decision 3: a bar with high < low is NaN (the source gives -0.0 when the
+    prior bar has a value). No synthetic frame has such a bar, so only this
+    hand-built case pins the `bar_range > 0` guard."""
+    high, low = _hl([(10.0, 8.0), (5.0, 6.0)])
+    assert pd.isna(ovlp(high, low).iloc[1])
 
 
 def _loop(high, low):

@@ -19,7 +19,7 @@ the owner.
 |---|---|---|---|
 | `pandas_ta/candles/ovlp.py` | candles | `OVLP_1` | `[0, 1]` or NaN |
 
-Tests: `tests/test_ovlp.py` (20 tests). Numbers: `python docs/measure_ovlp.py`, run from
+Tests: `tests/test_ovlp.py` (21 tests). Numbers: `python docs/measure_ovlp.py`, run from
 the repo root, which reuses the test module's frames. Environment: Python 3.11.18,
 pandas 2.3.3, numpy 1.26.4, macOS arm64. Measured 2026-12-04.
 
@@ -31,10 +31,11 @@ pandas 2.3.3, numpy 1.26.4, macOS arm64. Measured 2026-12-04.
    means "no shared range", and a bar with no range has no fraction to report (issue
    #514's choice).
 3. **A malformed bar with `high < low` is NaN too.** Not in the issue and not in the
-   source, which gives -0.0 there: the overlap clips to 0 (L204) and L212 divides it by
-   the negative range (read from the source, not run in Pine). The module's one guard,
-   `bar_range.where(bar_range > 0)`, covers decisions 2 and 3 together. Contributor's
-   choice, open to the owner.
+   source, which gives -0.0 there when the prior bar has a value: the overlap clips to 0
+   (L204) and L212 divides it by the negative range (read from the source, not run in
+   Pine). The module's one guard, `bar_range.where(bar_range > 0)`, covers decisions 2
+   and 3 together (pinned by `test_gate_a_malformed_bar_is_nan`). Contributor's choice,
+   open to the owner.
 4. **Column `OVLP_1`, no parameters**, as the issue fixes it. The comparison is always
    with the one prior bar.
 5. **No loop.** `high.shift(1)` / `low.shift(1)`, then `np.minimum` / `np.maximum`,

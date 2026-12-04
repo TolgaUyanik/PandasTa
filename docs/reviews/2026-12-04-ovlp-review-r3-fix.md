@@ -9,7 +9,7 @@ Snapshot before fixes: commit ba61cdf (round-3 PASS). These edits are new, so th
 - NIT docs/reviews/2026-12-04-ovlp-review-r2-fix.md:23: "128-130" → "130-132".
 
 ## Adjusted
-- docs/OvlpMeasured.md decision 3 (lines 33-36): the same "would divide by a negative range" wording, rewritten to match the -0.0 statement (grep `negative range` over the target found ovlp.py and OvlpMeasured.md:34).
+- docs/OvlpMeasured.md decision 3 (lines 33-36): the same "would divide by a negative range" wording, rewritten to match the -0.0 statement (grep `negative range` over the target found OvlpMeasured.md:34; ovlp.py:32-33 (at ba61cdf) has the same phrase across a line break).
 - r2-fix.md:23 cite: "130-132" is the table's data-row range at ba61cdf, the commit that log describes. The decision-3 edit above adds one line, so at this round's HEAD the rows are at 131-133. The log is historical and keeps the range for its own commit.
 
 ## Declined
