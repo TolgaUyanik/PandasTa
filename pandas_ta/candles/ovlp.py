@@ -20,7 +20,8 @@ the current bar, t-1 the prior):
                 and NaN instead of 0.0 when the range is not positive
                 (deviation 2)
 On the first bar `high[1]` / `low[1]` are na; read from Pine's na
-semantics, not run in Pine, the source's result is na there. Here the first
+semantics, not run in Pine, the source's result is na there unless the first
+bar is flat (then 0.0, L212; deviation 2). Here the first
 bar is NaN through `shift(1)` then `np.minimum` / `np.maximum`, which
 propagate NaN (pinned by tests/test_ovlp.py).
 
@@ -91,7 +92,7 @@ Sources:
 Calculation:
     Default Inputs: none
     overlap = max(0, min(high, high[1]) - max(low, low[1]))
-    OVLP = overlap / (high - low); NaN when high == low; NaN on the first bar
+    OVLP = overlap / (high - low); NaN when high <= low; NaN on the first bar
 
 Args:
     high (pd.Series): Series of 'high's

@@ -79,7 +79,6 @@ def main():
               f"exact 0: {z} ({z / len(v):.2%}), exact 1: {o} ({o / len(v):.2%}), "
               f"distinct values {v.nunique()}")
 
-
     section("Nearest neighbours (synthetic frames, NOT Gate E)")
     for name in sorted(FRAMES):
         high, low = FRAMES[name]()
@@ -89,11 +88,14 @@ def main():
         x = pd.concat({"ovlp": o, "inside": inside, "outside": outside}, axis=1).dropna()
         rho = x.corr(method="spearman")
         one, ins = x["ovlp"] == 1.0, x["inside"] == 1.0
+        # equal high or equal low with the prior bar (Pine isIB() counts these as inside)
+        eq = ((high == high.shift(1)) | (low == low.shift(1))).reindex(x.index)
         print(f"{name:13s} bars {len(x)}, spearman rho vs CDL_INSIDE {rho.loc['ovlp', 'inside']:.4f}, "
               f"vs RD_OUTSIDE_BAR {rho.loc['ovlp', 'outside']:.4f}; "
               f"OVLP==1 {int(one.sum())}, strict inside {int(ins.sum())}, "
               f"OVLP==1 and not strict inside {int((one & ~ins).sum())}, "
-              f"strict inside and OVLP!=1 {int((ins & ~one).sum())}")
+              f"strict inside and OVLP!=1 {int((ins & ~one).sum())}; "
+              f"OVLP==1 and not strict inside with equal high or low {int((one & ~ins & eq).sum())}")
 
 
 if __name__ == "__main__":
