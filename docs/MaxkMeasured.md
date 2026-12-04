@@ -12,7 +12,7 @@ port — named from this fork's own `max_return` docstring, which says MAX(k) is
 window of 21 bars and the simple (not log) return are copied from `max_return` for comparability.
 The issue's own words: "Nothing here tests predictive value. Existence, not evidence."
 
-**Status: Gates A–D measured. Gate E pending, run by issue-solver after this session.**
+**Status: Gates A–E measured, SHIP.**
 `maxk` is wired into `Category["performance"]`.
 
 Shipped: `pandas_ta/performance/maxk.py`, one column `MAXK_{length}_{k}` (default `MAXK_21_5`).
@@ -51,7 +51,7 @@ handling (falls back to 21) follows the `max_return`/house convention untouched 
 | B Causality | pass | 31-offset future-perturbation sweep (bars from each offset onward rewritten to an unrelated walk, or the same walk ×1000), same harness as `test_max_return.py`: real module leaks at 0 of 31. Two one-bar look-ahead mutants (`importlib` source read, `exec`'d in memory — the return series read one bar ahead, and the final output shifted one bar early) are each live (differ from the real output) and caught at 31 of 31 (`python docs/measure_maxk.py`'s `causality_sweep()`; `tests/test_maxk.py::test_real_module_never_reads_the_future` / `::test_mutant_is_caught`). There is no recursive stage, so the taint reach is exactly the `length + 1`-close window, matching `max_return`. |
 | C Reachability | pass (synthetic) / owed (real) | Synthetic: 1,200-bar seed-11 walk (`tests/test_max_return.py`'s own fixture, reused here): 1,179 of 1,200 bars fire (21-bar warm-up), 482 distinct values, range [0.007416, 0.031721]. First non-NaN bar index measured at exactly 21. Ten independent 900-bar seeds: 879 non-NaN of 900 on every seed, 347–369 distinct values each (`python docs/measure_maxk.py`'s `reachability()`). Real data: owed to the launcher's Gate E run. |
 | D Scale-free | pass | Close ×8 and ×64: NaN masks identical, max\|diff\| = 0.0 (bit-identical) over 1,179 co-finite cells. Close ×10 and ×3.7: NaN masks identical, max\|diff\| 1.77e-16 / 1.35e-16 (well inside the house `1e-14` tolerance) — `python docs/measure_maxk.py`'s `scale_tolerance()`; `tests/test_maxk.py::test_price_scale_is_bit_identical` / `::test_price_scale_within_tolerance`. `0 < 1179 < 1200` fires, nunique 482 over 1,179 non-NaN bars (non-constant), per `test_column_is_not_constant`. Each one-bar return is a price ratio minus one (`max_return`'s own scale-free argument): a constant price factor cancels inside the ratio, and sorting/averaging a fixed-size set of such ratios introduces no further price dependence. |
-| E Attribution | **pending** | Gate E: pending, run by issue-solver after this session. |
+| E Attribution | pass, SHIP | max \|rho\| 0.7070238572241629 vs `natr` (`compute_all`), n=396,980; per-frame max median \|rho\| 0.689676992309236 (also vs `natr`, 89 frames, 0% of frames ≥ 0.90). Below the 0.76 SHIP line. Run `is470-maxk-c54bf5b1`, recorded in `docs/gate_e_ledger.csv`, measured 2026-12-04. |
 | F Suites | this repo only (per the porting rules, the launcher runs both whole suites) | See "Suite run" below. Whole suites: run by issue-solver in clean worktrees (see the PR body). |
 
 The issue also asks to "report rho against `MAXRET_21`, `GKVOL_20`, `YZVOL_20` and `RSVOL_20`" —
@@ -83,17 +83,36 @@ figure, not a substitute for the real Gate E run:
   not a fixed ±0.4% band around this walk) — their ~0.65–0.67 rho here reflects that MAX(k), like any
   volatility proxy, rises with the magnitude of the walk's own moves, not a shared primitive with the
   synthetic OHLC construction. None of these four numbers decides SHIP/DISCLOSE/STRUCK — only the
-  real-data Gate E run against the frozen 687-comparator set does, and that run is still pending.
+  real-data Gate E run against the frozen 687-comparator set does; that run is in the Gate E section
+  below (SHIP).
+
+## Gate E — the launcher's real-data run
+
+Run `is470-maxk-c54bf5b1`, 89 frozen ALTPORT-1 BIST frames, 687-comparator set (`compute_all` ∪
+`ml_features`), measured 2026-12-04:
+
+| metric | value |
+|---|---|
+| pooled max \|rho\| | 0.7070238572241629, vs `natr` (`compute_all`), n=396,980 |
+| per-frame max median \|rho\| | 0.689676992309236, vs `natr`, 89 frames, 0.0% of frames ≥ 0.90 |
+| degenerate comparators | 1 |
+| non-NaN / non-zero bars | 396,980 / 396,978 |
+| verdict | **SHIP** (pooled and per-frame both below the 0.76 SHIP line; `r3-perframe-0.90` schema) |
+
+`MAXK_21_5`'s top-25 real-data comparators (`top25.csv`) top out at `natr` (0.7070) and
+`Stop_2ATR_pct` (0.7070, same value — both ATR-family distance/range measures), then
+`dist_low_20` (0.6730), `Swing_Range_pct` (0.6694), `BB_BWidth` (0.6581); none of the four
+issue-named comparators (`MAXRET_21`, `GKVOL_20`, `YZVOL_20`, `RSVOL_20`) appears in that top-25, so
+their real-data rho against `MAXK_21_5` is not in this run's output — only the synthetic sanity
+figures in the Gate E row's table above exist for those four.
 
 ## Not measured
 
-- The four issue-named comparators against `MAXK_21_5` on **real** BIST data — only the synthetic
-  figures above exist in this session; the launcher's Gate E run (pending) is the real-data source,
-  and whether it reports these four specific columns depends on whether they are in the frozen
-  687-comparator set.
+- The four issue-named comparators (`MAXRET_21`, `GKVOL_20`, `YZVOL_20`, `RSVOL_20`) against
+  `MAXK_21_5` on **real** BIST data: not in the launcher's top-25 output, and the full 687-row
+  per-comparator CSV was not produced for this run — only the synthetic figures above exist.
 - Any correlation involving `MAXK_21_5` on a universe other than the 89 frozen ALTPORT-1 BIST
   frames, or against a comparator set other than the frozen 687.
-- Gate E verdict (SHIP / DISCLOSE / DISCLOSE_GAP / STRUCK): pending the launcher's run.
 
 ## Wiring
 
@@ -112,10 +131,8 @@ retyped number — confirmed green in the suite run below.
 
 `python -m pytest -q tests/test_maxk.py tests/test_readme_counts.py tests/test_altport2_ports.py
 tests/test_wiring_accessors.py tests/test_ml_companions.py tests/test_gate_e_ledger.py
-tests/test_pine_coverage_csv.py tests/test_prose_counts_match_the_csvs.py` — 2,047 passed, 7 skipped,
-1 failed, measured 2026-12-04. The 1 failure is
-`tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one`, expected per this
-session's rules: `maxk` has no ledger row until the launcher's Gate E run records it.
+tests/test_pine_coverage_csv.py tests/test_prose_counts_match_the_csvs.py` — 2,055 passed, 7 skipped,
+0 failed, measured 2026-12-04 (receipt session, after `docs/gate_e_ledger.csv` got its `maxk` row).
 Whole suites: run by issue-solver in clean worktrees (see the PR body).
 
 Re-run under `NPY_DISABLE_CPU_FEATURES="AVX512F AVX512_SKX AVX2 FMA3"` via `python
@@ -123,4 +140,4 @@ docs/measure_maxk_cpu.py`: 20 passed, measured 2026-12-04 — no CPU-variant fin
 features still enabled: `SSSE3, SSE41, POPCNT, SSE42, AVX, F16C, AVX512CD, AVX512_CLX, AVX512_CNL,
 AVX512_ICL`.
 
-Gate E: pending, run by issue-solver after this session.
+Gate E: SHIP, run `is470-maxk-c54bf5b1`, recorded in `docs/gate_e_ledger.csv`, measured 2026-12-04.
