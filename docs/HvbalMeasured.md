@@ -35,10 +35,46 @@ counts as neither up nor down — all three read directly from the issue body, n
 |---|---|---|
 | A Correctness | pass | An independent per-bar Python loop built straight from the issue's formula (plain NumPy, never the module's own vectorised code) matches the shipped column on 626 of 626 compared bars of a 700-bar synthetic close/volume walk, max\|diff\| = 0.0 (`python docs/measure_hvbal.py`). A hand-computed 8-bar window with `length=4, adv=3` checked by hand in `tests/test_hvbal.py::test_hand_computed_window` matches to `abs=1e-12`. Two further unit tests pin the literal reading: an always-flat close (every `diff` is exactly 0) produces `HVBAL == 0.0` on every fired bar regardless of volume (`test_strict_comparison_and_unchanged_close_counts_for_nothing`), and constant volume (never strictly above its own trailing mean) produces `HVBAL == 0.0` on every fired bar regardless of close direction (`test_equal_to_average_is_not_heavy`) — pinning that the comparison is strict, not `>=`. |
 | B Causality | pass | 14-cut future-perturbation sweep (bars from each cut onward rewritten to an unrelated close/volume walk, volume additionally rescaled x50): real module leaks at 0 of 14 cuts. A mutant (`inspect.getsource`, the final result shifted one bar toward the future with `.shift(-1)`, `exec`'d in memory) is live and leaks at 10 of 14 (`python docs/measure_hvbal.py`'s causality_sweep; `tests/test_hvbal.py::test_real_module_never_reads_the_future` / `::test_mutant_is_caught`). |
-| C Reachability | pass (synthetic here; real-data count is the launcher's Gate E run) | Synthetic: 900-bar close/volume walk (seeds 0/1): 826 of 900 finite bars (74-bar warm-up = `adv + length - 1` = `50 + 25 - 1`, matching the issue's own worked number — bar index 74, the 75th bar), 20 distinct values, range [-0.400000, 0.360000]. First non-NaN bar index measured at exactly 74. Ten independent 900-bar seed pairs: 826 non-NaN of 900 on every seed, 15–20 distinct values each. `tests/test_hvbal.py::test_first_valid_bar_is_index_74` pins the 74-bar warm-up directly; `test_nan_volume_propagates_through_the_rolling_sum` pins that a single NaN volume inside the window reaches forward into later bars' output. Real data: owed to the launcher's Gate E run. |
+| C Reachability | pass | Synthetic: 900-bar close/volume walk (seeds 0/1): 826 of 900 finite bars (74-bar warm-up = `adv + length - 1` = `50 + 25 - 1`, matching the issue's own worked number — bar index 74, the 75th bar), 20 distinct values, range [-0.400000, 0.360000]. First non-NaN bar index measured at exactly 74. Ten independent 900-bar seed pairs: 826 non-NaN of 900 on every seed, 15–20 distinct values each. `tests/test_hvbal.py::test_first_valid_bar_is_index_74` pins the 74-bar warm-up directly; `test_nan_volume_propagates_through_the_rolling_sum` pins that a single NaN volume inside the window reaches forward into later bars' output. Real data (launcher's Gate E run, 89 frames, 398,849 pooled bars): 392,263 non-NaN, 344,271 non-zero — `non_nan`/`non_zero` in `overlap_max.csv`. |
 | D Scale-free | pass | In REAL arithmetic both halves are exactly invariant to any positive rescale: the up/down read is only the SIGN of `close.diff()` (unaffected by any positive `k`), and the heavy test `volume_t > mean(volume window)` has `mean(k·x) = k·mean(x)` by linearity, so the comparison's truth value is unchanged for any positive `k`. In FLOATING POINT this is guaranteed bit-exact only for a power-of-two `k` (an exponent shift, no mantissa rounding); for an arbitrary `k` the 50-term sum behind the mean is not bit-associative with scaling the sum, so a `volume_t` within roughly one ULP of its own trailing mean could in principle flip under a non-power-of-two rescale — the same rounding risk `rd_obv_dev5.py` documents for its own SMA-linearity claim. Measured (`python docs/measure_hvbal.py`'s scale_tolerance): price-only and volume-only rescale (x8/x64/x10/x3.7) both bit-identical on all 826 fired bars at every tested factor, max\|diff\| = 0.0 — including x10/x3.7, which is NOT a mathematical guarantee, only this test data's outcome (no `volume_t` landed near enough to its own 50-bar mean to flip). `tests/test_hvbal.py` only asserts bit-identity at x8/x64 (power of two, exact by construction) and tolerance (`rtol=1e-9`) at x10/x3.7, matching house convention — it does not claim or rely on exact bit-identity at non-power-of-two factors. `0 < 826 < 900` fires, 20 distinct values (non-constant). The near-tie is not merely theoretical: `python docs/measure_hvbal.py`'s `near_tie_probe()`, a deliberately crafted flat 50-bar volume window with `volume_t` one ULP above its own mean, flips from heavy to not-heavy under k=7.1, 1000.3 and 0.37 (on this machine; the exact flipping set is a CPU/numpy-kernel sum-order artifact, not pinned) and stays heavy under k=3.7, 10.0, 1.3, 2.5, 9.9, 1.1, 5.5. `tests/test_hvbal.py::test_near_tie_volume_rescale_is_not_bit_exact_by_guarantee` pins the one thing that must hold regardless of which factors flip: a volume-only rescale can move a day's contribution only between `{+1, 0}` or `{-1, 0}`, never directly between `+1` and `-1` (direction comes solely from `close`). Re-run clean with `NPY_DISABLE_CPU_FEATURES="AVX512F AVX512_SKX AVX2 FMA3"` (`docs/measure_hvbal_cpu.py`): same 16/16 tests pass — no exact bit-count or digit beyond a stated tolerance is pinned, so CPU-variant kernels on a GitHub runner cannot break this suite. |
-| E Attribution | **SHIP** | Launcher's `gate_e_overlap.py` run (`is469-hvbal-ee3abdfd`, measured 2026-12-04), 89 frozen ALTPORT-1 BIST frames, 687 comparators (329 `compute_all` + 358 `ml_features` manifest), pooled n = 392,253–392,263 bars. `HVBAL_25_50` max \|ρ\| = 0.7044423375994548 against `OBV_Slope_norm` (manifest set); per-frame max median \|ρ\| = 0.7017877568645429, also against `OBV_Slope_norm`, 0 of 89 frames ≥ 0.90. Both pooled and per-frame-median are below the 0.76 SHIP line — verdict `SHIP`. The run's own top-25 table (`top25.csv`) does not surface the three comparators the issue names by name (`VSUMD_20`, `G191_040_26`, `RD_OBV_DEV5_5_20`): none of them reached the top-25 \|ρ\|, so their individual values are not in this run's output; the pooled max against the full 687-comparator set (0.7044, well under any band) stands regardless. Ledger row recorded: `python docs/gate_e_ledger.py record <run dir> --measured 2026-12-04`. |
+| E Attribution | **SHIP** | Launcher's `gate_e_overlap.py` run (`is469-hvbal-ee3abdfd`, measured 2026-12-04), 89 frozen ALTPORT-1 BIST frames, 687 comparators (329 `compute_all` + 358 `ml_features` manifest), pooled n = 392,253–392,263 bars. `HVBAL_25_50` max \|ρ\| = 0.7044423375994548 against `OBV_Slope_norm` (manifest set); per-frame max median \|ρ\| = 0.7017877568645429, also against `OBV_Slope_norm`, 0 of 89 frames ≥ 0.90. Both pooled and per-frame-median are below the 0.76 SHIP line — verdict `SHIP`. Ledger row recorded: `python docs/gate_e_ledger.py record <run dir> --measured 2026-12-04`. |
 | F Suites | this repo only (per the porting rules, the launcher runs both whole suites) | See "Suite run" below. Whole suites: run by issue-solver in clean worktrees (see the PR body). |
+
+The issue also asks to "report rho against `VSUMD_20`, `G191_040_26` and `RD_OBV_DEV5_5_20`" —
+none of the three is in the 687-column `compute_all` ∪ `ml_features` set the launcher's harness
+ran against (that set has been frozen at 329 + 358 since 2026-10-23, while this fork has kept
+adding columns), so the launcher's run could not report them. Measured here instead, as the
+Shockvr pattern (`docs/ShockvrMeasured.md`) does, on **synthetic** data only, as a sanity figure,
+not a substitute for the real Gate E run above:
+
+- 900-bar synthetic close/volume walk (seeds 0/1, same frame as the Gate C reachability run
+  above), 826 bars where `HVBAL_25_50` is defined (`python docs/measure_hvbal.py`'s
+  `named_comparator_rho`, measured 2026-12-04):
+
+  | comparator | n co-defined | Spearman rho |
+  |---|---|---|
+  | `VSUMD_20` | 826 | -0.012701582570673848 |
+  | `G191_040_26` | 826 | 0.7441525194677896 |
+  | `RD_OBV_DEV5_5_20` | 826 | 0.22574046989911306 |
+
+  Each comparator shares at most one primitive with `HVBAL_25_50`, not both: `VSUMD_20` splits
+  volume by the sign of volume's own day-over-day change (`volume.diff()`) — no price term, no
+  heavy-volume threshold at all. `G191_040_26` splits volume by the sign of close's day-over-day
+  change (`close.diff()`) — the same close-direction bucketing `HVBAL_25_50` uses, but no
+  heavy-volume threshold. `HVBAL_25_50` is the only one of the three that combines a heavy-volume
+  (above-trailing-50-bar-average) threshold with a close-direction split. `G191_040_26`'s higher
+  rho on this synthetic walk plausibly comes from sharing that close-direction bucketing with
+  `HVBAL_25_50`, not from sharing "the same two primitives." None of these three numbers decides
+  SHIP/DISCLOSE/STRUCK — only the real-data run against the 687-comparator set does, and that run
+  already verdicts `SHIP` above.
+
+## Not measured
+
+- The three issue-named comparators (`VSUMD_20`, `G191_040_26`, `RD_OBV_DEV5_5_20`) against
+  `HVBAL_25_50` on **real** BIST data — they are outside the launcher's 687-comparator set, so no
+  real-data run against them exists; only the synthetic figures above do.
+- Any correlation involving `HVBAL_25_50` on a universe other than the 89 frozen ALTPORT-1 BIST
+  frames, or against a comparator set other than the frozen 687.
 
 ## Wiring
 
@@ -105,3 +141,10 @@ AVX512_ICL`).
 Gate E: measured. `HVBAL_25_50` max \|ρ\| = 0.7044423375994548 against `OBV_Slope_norm` (manifest),
 n = 392,253, per-frame max median \|ρ\| = 0.7017877568645429 (89 frames, 0% ≥ 0.90) — verdict `SHIP`.
 Ledger row recorded 2026-12-04 (`is469-hvbal-ee3abdfd`).
+
+`pandas_ta/volume/hvbal.py`'s module docstring still reads "Gate E ... and the fork's own Gate E
+ledger run are owed", stale now that the run above is recorded with verdict `SHIP`. It cannot
+simply be edited: `docs/gate_e_ledger.csv`'s row pins `candidate_source_sha1 = 21b424b0…` against
+this exact module text, so touching the module invalidates the recorded row. This sentence is
+superseded by this file; the docstring line stays wrong until a future session re-runs Gate E
+after an edit that touches the module anyway.

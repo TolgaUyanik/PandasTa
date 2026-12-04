@@ -17,6 +17,10 @@ import pandas as pd
 sys.path.insert(0, os.getcwd())
 import tests.test_hvbal as T  # noqa: E402
 
+from pandas_ta.volume.vsumd import vsumd  # noqa: E402
+from pandas_ta.volume.g191_040 import g191_040  # noqa: E402
+from pandas_ta.volume.rd_obv_dev5 import rd_obv_dev5  # noqa: E402
+
 hvbal = T.hvbal
 
 
@@ -102,6 +106,25 @@ def near_tie_probe():
         print(f"  k={k}: heavy = {bool(svt > sm)}, scaled diff = {svt - sm!r}")
 
 
+def named_comparator_rho():
+    print("== Spearman rho vs the issue's three named comparators, synthetic (seed 0/1, n=900) ==")
+    print("  NOTE: VSUMD_20, G191_040_26 and RD_OBV_DEV5_5_20 are fork columns, not in the "
+          "687-column compute_all / ml_features set the launcher's Gate E harness ran against, "
+          "so the launcher could not report them. This is a synthetic sanity figure only, not "
+          "a substitute for a real-data Gate E run.")
+    close, volume = T._close(900), T._volume(900)
+    hv = hvbal(close, volume)
+    comparators = {
+        "VSUMD_20": vsumd(volume)["VSUMD_20"],
+        "G191_040_26": g191_040(close, volume),
+        "RD_OBV_DEV5_5_20": rd_obv_dev5(close, volume),
+    }
+    for name, series in comparators.items():
+        both = pd.concat([hv, series], axis=1).dropna()
+        rho = both.iloc[:, 0].corr(both.iloc[:, 1], method="spearman")
+        print(f"  {name}: n={len(both)} co-defined bars, Spearman rho = {rho!r}")
+
+
 def causality_sweep():
     print("== Gate B: future-perturbation sweep ==")
     real_leaks = T._leaks(hvbal)
@@ -125,6 +148,7 @@ if __name__ == "__main__":
     reachability()
     scale_tolerance()
     near_tie_probe()
+    named_comparator_rho()
     causality_sweep()
     module_sha1()
     print("python", sys.version.split()[0], "pandas", pd.__version__, "numpy", np.__version__)
