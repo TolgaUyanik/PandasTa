@@ -297,6 +297,7 @@ Category = {
         "rolling_sum",
         "sadf",
         "sampen_60",
+        "sdfc_100",
         "skew",
         "smt",
         "stability",

@@ -61,6 +61,7 @@ from .rd_knot_pos_40 import rd_knot_pos_40
 from .rd_quadfit_resid_20 import rd_quadfit_resid_20
 from .sadf import sadf
 from .sampen_60 import sampen_60
+from .sdfc_100 import sdfc_100
 from .skew import skew
 from .smt import smt
 from .stability import stability
