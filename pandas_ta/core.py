@@ -2032,6 +2032,11 @@ class AnalysisIndicators(BasePandasObject):
         result = atten_100(close=close, length=length, offset=offset, **kwargs)
         return self._post_process(result, **kwargs)
 
+    def burst_250(self, length=None, offset=None, **kwargs):
+        close = self._get_column(kwargs.pop("close", "close"))
+        result = burst_250(close=close, length=length, offset=offset, **kwargs)
+        return self._post_process(result, **kwargs)
+
     def c22_acf_first_min(self, length=None, offset=None, **kwargs):
         close = self._get_column(kwargs.pop("close", "close"))
         result = c22_acf_first_min(close=close, length=length, offset=offset,
