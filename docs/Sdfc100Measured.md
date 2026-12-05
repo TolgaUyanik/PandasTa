@@ -167,7 +167,7 @@ Run by the launcher 2026-12-05 against the 89 frozen BIST frames, 687 comparator
 Pooled max against `compute_all` alone: 0.3488 vs `ADX` (n=390,038). 1 degenerate comparator
 excluded of 687. Both bands (pooled < 0.76, per-frame median < 0.90) clear by a wide margin:
 SHIP, no revert. Ledger row recorded: `python docs/gate_e_ledger.py record
-/home/tolga/.issue-solver/runs/20261205-195851-437/gatee/is437-sdfc_100-ddcd8df1 --measured
+<run dir>/gatee/is437-sdfc_100-ddcd8df1 --measured
 2026-12-05` -> `docs/gate_e_ledger.csv`.
 
 ## Gate F
