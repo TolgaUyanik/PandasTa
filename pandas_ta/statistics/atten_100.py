@@ -76,7 +76,7 @@ CHUNK_CELLS = 1 << 14     # window cells per evaluation chunk; smaller than
                           # adnorm_100.py's 1 << 16 because this module keeps
                           # several same-shaped (chunk, length) arrays alive
                           # at once (run bounds, two "next extremum" arrays,
-                          # four gap arrays) rather than one
+                          # two gap arrays) rather than one
 
 
 def _run_bounds(w):
@@ -198,15 +198,13 @@ def atten_100(close, length=None, offset=None, **kwargs):
         nxt_min = _next_after(is_min, length)
         col = np.broadcast_to(np.arange(length), safe.shape)
 
-        gap_mm = nxt_max - col
-        gap_nn = nxt_min - col
-        gap_mn = nxt_min - col
-        gap_nm = nxt_max - col
+        gap_to_max = nxt_max - col
+        gap_to_min = nxt_min - col
 
-        h_mm = _gap_entropy(gap_mm, is_max & (nxt_max < length), rows, nbins)
-        h_nn = _gap_entropy(gap_nn, is_min & (nxt_min < length), rows, nbins)
-        h_mn = _gap_entropy(gap_mn, is_max & (nxt_min < length), rows, nbins)
-        h_nm = _gap_entropy(gap_nm, is_min & (nxt_max < length), rows, nbins)
+        h_mm = _gap_entropy(gap_to_max, is_max & (nxt_max < length), rows, nbins)
+        h_nn = _gap_entropy(gap_to_min, is_min & (nxt_min < length), rows, nbins)
+        h_mn = _gap_entropy(gap_to_min, is_max & (nxt_min < length), rows, nbins)
+        h_nm = _gap_entropy(gap_to_max, is_min & (nxt_max < length), rows, nbins)
 
         stacked = np.stack([h_mm, h_nn, h_mn, h_nm], axis=1)
         any_empty = np.isnan(stacked).any(axis=1)
@@ -286,7 +284,7 @@ minimum, or no minimum with a later maximum.
 Many ties, coarse resolution: a spacing is an integer on 1 .. length - 1,
 so this column takes at most `ln(length - 1)` nats and is heavily tied by
 construction -- see docs/AttenMeasured.md for the measured distinct-value
-count and histogram on real data.
+count and histogram on a synthetic walk.
 
 Cost: O(length) per bar; extrema and gaps are both found by comparing a
 window against shifted copies of itself (no per-window Python loop), and

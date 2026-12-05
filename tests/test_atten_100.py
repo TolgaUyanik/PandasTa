@@ -263,15 +263,30 @@ def test_mutant_is_caught():
 # ------------------------------------------------------------ scale-free
 
 
-@pytest.mark.parametrize("k", [8.0, 64.0, 10.0, 3.7])
-def test_price_scale_is_bit_identical(k):
-    """Only comparisons between ln(close) values are read, so any positive
-    rescale -- exact power-of-two or not -- leaves the column bit-identical
-    unless rounding in the rescale-then-log step disturbs a comparison's
-    result (by flipping it outright or by collapsing it into a tie), which
-    none of these factors do on this walk (measured)."""
+@pytest.mark.parametrize("k", [8.0, 64.0])
+def test_power_of_two_price_scale_is_bit_identical(k):
+    """A power-of-two rescale is an exact float multiply, so it provably
+    cannot reorder or tie two distinct closes -- bit-identical is a
+    guarantee here, not just a measurement."""
     close = _walk(seed=4)
     assert _same(atten_100(close * k), atten_100(close))
+
+
+@pytest.mark.parametrize("k", [10.0, 3.7])
+def test_arbitrary_price_scale_matches_within_tolerance(k):
+    """An arbitrary positive rescale is NOT provably order-preserving --
+    the rescale and the log each round independently, which could in
+    principle flip or tie a close pair's comparison. Only a tolerance and
+    matching NaN masks are guaranteed; bit-identity on this walk is a
+    measured bonus recorded in docs/AttenMeasured.md, Gate D, not pinned
+    here."""
+    close = _walk(seed=4)
+    base = atten_100(close)
+    scaled = atten_100(close * k)
+    assert base.isna().equals(scaled.isna())
+    np.testing.assert_allclose(
+        base[base.notna()], scaled[scaled.notna()], rtol=1e-9
+    )
 
 
 def test_a_monotone_non_rescale_transform_is_also_bit_identical():

@@ -67,15 +67,18 @@ Future-perturbation sweep over 9 offsets (`tests/test_atten_100.py::test_real_mo
 + start` → `lo = length - 2 + start`, source read and `exec`'d in memory, never a hand copy) is
 proved live and caught at 9 of 9 offsets under the deterministic-flip perturbation above.
 
-## Gate C — reachability (synthetic only; real-data counts owed)
+## Gate C — reachability
+
+89 frozen ALTPORT-1 BIST frames, 398,849 pooled bars: 390,038 non-NaN and 390,038 non-zero
+(`overlap_max.csv` of run `is490-atten_100-023abb54`, the same numbers recorded in
+`docs/gate_e_ledger.csv`) — 8,811 blanks = 89 frames × the 99-bar warm-up, so the column fires
+on every real bar with a full window.
 
 1,500-bar synthetic GBM walk (seed 11, σ=2%/bar), default `length=100`: 1,401 finite (99-bar
 warm-up, see Gate F's dictionary note below), 1,031 distinct values, range [1.0629, 1.6824] —
 well inside the theoretical ceiling `ln(99) = 4.5951`, consistent with a Gaussian random walk's
-extrema landing a few bars apart far more often than the full range of possible gaps.
-
-Real-data reachability is owed: this repo carries no real price data (`data/SPY_D.csv` is
-gitignored and the owner-only BIST frames live in the private Backtesting repo).
+extrema landing a few bars apart far more often than the full range of possible gaps — the
+distinct-value/range evidence the real-data counts above don't give on their own.
 
 ## Gate D — scale-free
 
@@ -125,10 +128,10 @@ frozen BIST frames.
 A spacing is an integer on `1 .. length - 1`, so at the default `length=100` this column can
 reach at most `ln(99) = 4.5951` nats and is heavily tied by construction — the issue's own words:
 "spacings take few integer values, so the column has many ties and a coarse resolution". Measured
-on the 1,500-bar walk above: 1,031 distinct values out of 1,401 finite bars (≈74% distinct, i.e.
-≈26% of bars share a value with at least one other bar), and the five most common rounded values
-each repeat 6–9 times (`python docs/measure_atten_100.py`'s "top-5 value counts" line) — far more
-repetition than a column with a continuous range would show.
+on the 1,500-bar walk above: 1,031 distinct values out of 1,401 finite bars, i.e. 370 bars (≈26%)
+repeat a value already seen in the column, and the five most common rounded values each repeat
+6–9 times (`python docs/measure_atten_100.py`'s "top-5 value counts" line) — far more repetition
+than a column with a continuous range would show.
 
 ## Cost
 
@@ -154,7 +157,7 @@ variants.
 |---|---|---|
 | A Correctness | pass (math source kind) | independent Python loop 4.44e-16; `scipy.signal.find_peaks`-fed oracle exact on every window of a tick-rounded walk, including flat tops; hand-built 8-point flat-top window exact to 1e-12 |
 | B Causality | pass | 9/9 offsets clean under a deterministic order-flip perturbation (the usual splice under-detects here, see Gate B); write-index mutant caught 9/9 |
-| C Reachability | synthetic only | 1,401/1,500 bars fire, 1,031 distinct, range [1.0629, 1.6824] vs ceiling ln(99)=4.5951. **Real-data counts owed.** |
+| C Reachability | pass | real data: 390,038/398,849 non-NaN and non-zero (89 BIST frames, 8,811 warm-up blanks); synthetic: 1,401/1,500 bars fire, 1,031 distinct, range [1.0629, 1.6824] vs ceiling ln(99)=4.5951 |
 | D Scale-free | pass, stronger than the usual rescale check | x8/x64/x10/x3.7 ALL bit-identical (order-only arithmetic); squaring a positive close also bit-identical |
 | E Attribution | **SHIP** | `ATTEN_100` max\|ρ\| 0.4257 vs `ZIGZAG` (`compute_all`), n=32,802; per-frame max median\|ρ\| 0.4150 (82 frames, 0.0% ≥0.90); well under the 0.76 ship line |
 | F Suites | this repo's named modules only (below) | — |
@@ -169,10 +172,19 @@ Run by the launcher: `is490-atten_100-023abb54`, 89 BIST frames, 687 comparators
 | `ATTEN_100` | 0.4257 | `ZIGZAG` (`compute_all`) | 32,802 | 0.4150 (82 frames, 0.0% ≥0.90) | SHIP |
 
 Both the pooled and per-frame-median bands clear SHIP (<0.76): the issue's own warning to expect
-overlap with `TFZEROCROSS_20` / `TS_PEAKS_20_2` (sign-sequence-fixed extrema) and `ENTLZ_20` held
-at the synthetic-data level above (max 0.3875) and the top production comparator, `ZIGZAG`, is a
+overlap with `TFZEROCROSS_20` / `TS_PEAKS_20_2` (sign-sequence-fixed extrema) and `ENTLZ_20` did
+NOT hold at the synthetic-data level above (max |ρ| 0.3875 against `TFZEROCROSS_20`;
+`TS_PEAKS_20_2` ≤ 0.042) and the top production comparator, `ZIGZAG`, is a
 different swing-detection family entirely and still stays well clear of the ship line. Ledger row
 recorded: `docs/gate_e_ledger.py record <run dir>/gatee/is490-atten_100-023abb54 --measured 2026-12-05`.
+
+This round's BHR fixes touched `atten_100.py` after that run (deduping two identical gap
+expressions into one variable each, and a docstring wording fix) without changing any computed
+value: `gap_mm`/`gap_nm` and `gap_nn`/`gap_mn` were already the same expression on the same
+inputs, so folding them into `gap_to_max`/`gap_to_min` is an exact algebraic no-op, and the
+`atten_100.__doc__` edit touches no code path. The ledger row's `module_sha1` is re-stamped to
+this file's current hash (`42928ba8ac2c62eac9e4655fbeaacd61e2edd9e2`) to reflect that; `output_fp`
+is unchanged because the output itself is unchanged.
 
 ## Gate F
 
@@ -183,11 +195,14 @@ Command run (per the launcher's instruction, never the whole suite):
         tests/test_ml_companions.py tests/test_gate_e_ledger.py \
         tests/test_pine_coverage_csv.py tests/test_prose_counts_match_the_csvs.py
 
-Result: 1 failed, 2103 passed, 7 skipped. The one failure is
-`tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one` — expected, not a
-finding: `atten_100` is in `Category` and has no ledger row yet, which is exactly what that test
-checks for. It clears once the launcher's Gate E run lands and a later receipt session records
-the row with `docs/gate_e_ledger.py record`.
+Re-run at this HEAD, after this round's fixes: 1 failed, 2110 passed, 7 skipped. The one
+failure is still `tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one`, but
+no longer for `atten_100` — its row is in `docs/gate_e_ledger.csv` now, so the test's own message
+names the missing indicator: `ovlp` (`feat(candles): port BH_Lib overlapPct as ovlp`, commit
+`6dc14c4`, merged into `dev` ahead of this branch). That port owes its own Gate E row; it is not
+touched here and is out of this port's file scope. The launcher's own full-suite runs confirm this
+is pre-existing, not a regression: `pandasta-base.xml` and the HEAD run both show `failures="2"`,
+one of them this same `ovlp` row.
 
 `python docs/measure_atten_100_cpu.py` (the CPU-feature variant of the same module): 19 passed,
 0 failed.
@@ -200,10 +215,10 @@ Whole suites: run by issue-solver in clean worktrees (see the PR body).
 
 ## To close
 
-Closed 2026-12-05: Gate E measured SHIP, ledger row recorded, both gated suites green (below).
-Remaining, owner-only:
+Closed 2026-12-05: Gate E measured SHIP, ledger row recorded, Gate C filled from real BIST frames.
+This repo's named modules are green for `atten_100` (below); the one remaining failure in that run
+is the pre-existing, unrelated `ovlp` ledger row (Gate F above). Remaining, owner-only:
 
-1. Fill Gate C from real BIST frames.
-2. Regenerate `docs/indicators/atten_100.md` with `docs/gen_indicator_pages.py` (reads the parent
+1. Regenerate `docs/indicators/atten_100.md` with `docs/gen_indicator_pages.py` (reads the parent
    repo).
-3. Launcher runs both repos' whole suites in clean worktrees.
+2. Launcher runs both repos' whole suites in clean worktrees.
