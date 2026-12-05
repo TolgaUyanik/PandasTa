@@ -209,7 +209,9 @@ def test_mutant_is_caught():
     close = _walk(seed=11)
     assert not mutant(close, length=60).equals(burst_250(close, length=60))  # live
     hits = _leaks(mutant, length=60)
-    assert 0 < hits < len(OFFSETS), hits  # strictly positive, per _leaks' docstring
+    # measured 3 of 9 (docs/Burst250Measured.md, Gate B); band kept narrow on
+    # purpose per _leaks' docstring, not widened to "any nonzero count"
+    assert hits == 3, hits
 
 
 # ------------------------------------------------------------ scale-free

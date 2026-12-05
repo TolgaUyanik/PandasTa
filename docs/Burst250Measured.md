@@ -45,7 +45,7 @@ Source kind "math": no Pine line, no TA-Lib C function, no library call this wor
 | check | result |
 |---|---|
 | vs an independent, module-free Python loop (window mean/sd, the threshold, the gap mean/population-sd, the ratio — straight from the formula), two 400-bar walks, length=60 | max\|diff\| 2.220e-16, 2.220e-16; NaN masks equal |
-| hand-built window, 40 returns with exactly 6 events at known positions (3, 8, 14, 21, 29, 36) — expected value computed with plain `numpy` calls on that known event list, independent of the module's sort/diff vectorisation | exact to 1e-12 |
+| hand-built window, 40 returns with exactly 6 events at return indices 3, 8, 14, 21, 29, 36 (window positions 2, 7, 13, 20, 28, 35) — expected value computed with plain `numpy` calls on that known event list, independent of the module's sort/diff vectorisation | exact to 1e-12 |
 | hand-built window, 30 returns with exactly 4 events (3 gaps, below `MIN_GAPS=5`) | NaN, as required |
 
 `python docs/measure_burst_250.py` reproduces the loop-oracle numbers; the two hand-built windows
@@ -70,12 +70,17 @@ documents the identical pattern for its own mutants (24/31, 19/31, 20/31 — nev
 
 ## Gate C — reachability
 
-Real-data counts are **owed** (Gate E, pending). Synthetic: a 3,000-bar GBM walk (seed 11,
-σ=2%/bar), default `length=250`: 2,750 finite (250-bar warm-up), 911 distinct values, range
-[-0.2527, 0.3280], 73.64% of bars below 0 (toward regular spacing) and 26.36% above 0 (toward
-bursty) — on a pure random walk, most windows land closer to the "no tendency either way" side
-than to either extreme, consistent with 1.5-sigma moves under a normal-ish return distribution
-rarely clustering strongly within a single 250-bar window (`python docs/measure_burst_250.py`).
+Real data (Gate E run `is492-burst_250-5614269b`, `overlap_max.csv`): 376,599 non-NaN of 398,849
+pooled bars across the 89 ALTPORT-1 frames, 376,588 of them non-zero; the 22,250 blanks are exactly
+89 frames x the 250-bar warm-up. `degenerate.csv` carries no `BURST_250`-is-constant row — its one
+row is the comparator `squeeze_SQZ_NO`, itself constant.
+
+Synthetic: a 3,000-bar GBM walk (seed 11, σ=2%/bar), default `length=250`: 2,750 finite (250-bar
+warm-up), 911 distinct values, range [-0.2527, 0.3280], 73.64% of bars below 0 (toward regular
+spacing) and 26.36% above 0 (toward bursty) — on a pure random walk, most windows land closer to
+the "no tendency either way" side than to either extreme, consistent with 1.5-sigma moves under a
+normal-ish return distribution rarely clustering strongly within a single 250-bar window
+(`python docs/measure_burst_250.py`).
 
 ## Gate D — scale-free
 
@@ -130,7 +135,7 @@ pin a bit-equal count across CPU variants.
 |---|---|---|
 | A Correctness | pass (math source kind) | independent Python loop 2.22e-16; hand-built 6-event window exact to 1e-12 (plain numpy, independent of the module's own sort/diff trick); hand-built 4-event window correctly NaN |
 | B Causality | pass | real module 0/9 offsets leak; write-index mutant live and leaks 3/9 (strictly positive, expected pattern per Gate B above) |
-| C Reachability | synthetic only, real-data owed | 2,750/3,000 bars fire, 911 distinct, range [-0.2527, 0.3280] |
+| C Reachability | pass | 376,599/398,849 real bars fire (89 frames, 22,250 = 89 x 250 warm-up blanks); synthetic 2,750/3,000, 911 distinct, range [-0.2527, 0.3280] |
 | D Scale-free | pass | x8/x64 bit-identical (provable); x10/x3.7 measured bit-identical on this walk, not guaranteed |
 | E Attribution | **SHIP** | max\|ρ\| 0.1756 vs `ROLLING_LOW_250` (compute_all, n=376,599); per-frame max median \|ρ\| 0.1760 vs `Swing_Range_pct`, 0/89 frames ≥0.90 |
 | F Suites | this repo's named modules only (below) | — |
@@ -138,7 +143,7 @@ pin a bit-equal count across CPU variants.
 ## Gate E
 
 Run `is492-burst_250-5614269b` (launcher, 2026-12-05), 89 BIST frames, 687 comparators
-(329 `compute_all` + 358 `ml_features` manifest), pooled n=376,599 bars:
+(329 `compute_all` + 358 `ml_features` manifest), 398,849 pooled bars, n=376,599 co-finite:
 
 | column | max\|ρ\| | against | n | per-frame max median \|ρ\| | per-frame against | per-frame frames ≥0.90 | verdict |
 |---|---|---|---|---|---|---|---|
