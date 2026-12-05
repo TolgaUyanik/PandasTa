@@ -3892,6 +3892,11 @@ class AnalysisIndicators(BasePandasObject):
         result = vcnt_20(volume=volume, length=length, offset=offset, **kwargs)
         return self._post_process(result, **kwargs)
 
+    def vdu(self, short=None, long=None, offset=None, **kwargs):
+        volume = self._get_column(kwargs.pop("volume", "volume"))
+        result = vdu(volume=volume, short=short, long=long, offset=offset, **kwargs)
+        return self._post_process(result, **kwargs)
+
     def vfi(self, length=None, coef=None, vcoef=None, mamode=None, offset=None, **kwargs):
         high = self._get_column(kwargs.pop("high", "high"))
         low = self._get_column(kwargs.pop("low", "low"))
