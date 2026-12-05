@@ -4,7 +4,9 @@ VduMeasured.md pin, so they are copied from a run rather than guessed.
 """
 import numpy as np
 from pandas import Series
+from scipy.stats import spearmanr
 
+from pandas_ta.volume.maxvol_adv import maxvol_adv
 from pandas_ta.volume.vdu import vdu
 
 
@@ -31,6 +33,11 @@ def main():
         scaled = vdu(v * k)
         mm = base.notna()
         print(k, "bit identical", bool((base[mm] == scaled[mm]).all()))
+
+    adv = maxvol_adv(v)
+    both = out.notna() & adv.notna()
+    rho, _ = spearmanr(out[both], adv[both])
+    print("vs maxvol_adv: n", int(both.sum()), "spearman rho", rho)
 
 
 if __name__ == "__main__":

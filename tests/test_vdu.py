@@ -9,13 +9,14 @@ shipped `maxvol_adv`). Measurements and the open gates are in
 What these tests pin, in order of how much it would hurt to lose them:
 
 * CAUSALITY by future-perturbation: rewrite every volume bar from `j` onward
-  (another walk, a x1000 future), demand bars `[0:j]` bit-identical with
-  matching NaN masks, over 31 offsets.  Two one-bar look-ahead mutants
+  (another walk, and a x0.001 future that can shrink the rewritten bars),
+  demand bars `[0:j]` bit-identical with matching NaN masks, over 31 offsets.
+  Two one-bar look-ahead mutants
   (`importlib` source read, the quiet or the average window shifted forward,
   `exec`'d in memory) are each proved live, then caught at 31 of 31.
 * SCALE-FREE: the column reads no price, so a price rescaling cannot reach
   it; on the seed-11 walk, volume x8 and x64 are bit-identical, x10 and
-  x3.7 differ by at most 2.3e-16 and 4.3e-16 relative, NaN masks match.
+  x3.7 differ by at most 2.2e-16 and 4.2e-16 relative, NaN masks match.
   Not constant: 1,151 distinct values over the 1,151 non-warm-up bars,
   range 0.1282 to 1.2730 (measured here; CI's numpy CPU-feature set can
   move the last bits, not the structure).
@@ -188,7 +189,7 @@ def test_volume_scale_within_tolerance(k):
     base, scaled = vdu(v), vdu(v * k)
     assert (base.isna() == scaled.isna()).all()
     m = base.notna()
-    # the bound the docstring and VduMeasured.md quote (measured 2.2e-16 / 4.2e-16)
+    # the bound the docstring and VduMeasured.md quote (measured 2.2e-16 and 4.2e-16)
     assert ((scaled[m] - base[m]).abs() / base[m].abs()).max() <= 5e-16
 
 
