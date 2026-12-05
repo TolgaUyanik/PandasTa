@@ -4,9 +4,8 @@ The strongest evidence, inside the last 100 bars, that the log price switched fr
 to an explosive path at some bar: the largest Chow-type Dickey-Fuller t-statistic over the trimmed
 set of break points. PandasTa issue #437 (SDFC-100).
 
-**Status: Gates A-D cleared, wired, tested. Gate E: pending, run by issue-solver after this
-session. Gate F: this repo's named test modules only (below); both repos' whole suites run by
-the launcher.**
+**Status: Gates A-E cleared (SHIP), wired, tested. Gate F: this repo's named test modules only
+(below); both repos' whole suites run by the launcher.**
 
 Shipped: `pandas_ta/statistics/sdfc_100.py`, one column `SDFC_{length}_{trim*100}` (default
 `SDFC_100_15`), t-statistic units, scale-free. Tests: `tests/test_sdfc_100.py` (19). Numbers:
@@ -151,15 +150,24 @@ no assertion in this module pins a bit-equal count across CPU variants.
 | B Causality | pass | real module 0/20 offsets leak; write-index mutant live and caught 20/20 |
 | C Reachability | synthetic measured, real-data owed to Gate E | synthetic: 1,101/1,200 fire, all distinct |
 | D Scale-free | pass | x8/x64 bit-identical; x10/x3.7 max abs diff 1.82e-14..1.91e-14 |
-| E Attribution | **pending** — run by issue-solver after this session | — |
+| E Attribution | **SHIP** | pooled max \|rho\| 0.3883 vs `Dist_to_AVWAP_Low_pct` (n=390,019); per-frame max median \|rho\| 0.3993, same comparator, 89 frames, 0.0% of frames >= 0.90 |
 | F Suites | this repo's named modules only (below) | — |
 
 ## Gate E
 
-Pending, run by issue-solver after this session. Owed per `docs/gate_e_ledger.csv` ("no Gate E
-ledger row for ['ovlp', 'sdfc_100']", measured here —`ovlp` is a pre-existing, unrelated
-indicator also owed its own row). A later receipt session fills in the measured numbers and
-records the ledger row once the launcher's run lands.
+Run by the launcher 2026-12-05 against the 89 frozen BIST frames, 687 comparators
+(329 `compute_all` + 358 `ml_features` manifest), outputs under
+`gatee/is437-sdfc_100-ddcd8df1/` (canary: AKBNK.IS, BIENY.IS, AGHOL.IS, SASA.IS bit-equal).
+
+| column | max \|rho\| | against | n | per-frame max median \|rho\| | per-frame comparator | % frames >= 0.90 | verdict |
+|---|---|---|---|---|---|---|---|
+| `SDFC_100_15` | 0.3883 | `Dist_to_AVWAP_Low_pct` | 390,019 | 0.3993 | `Dist_to_AVWAP_Low_pct` | 0.0% | SHIP |
+
+Pooled max against `compute_all` alone: 0.3488 vs `ADX` (n=390,038). 1 degenerate comparator
+excluded of 687. Both bands (pooled < 0.76, per-frame median < 0.90) clear by a wide margin:
+SHIP, no revert. Ledger row recorded: `python docs/gate_e_ledger.py record
+/home/tolga/.issue-solver/runs/20261205-195851-437/gatee/is437-sdfc_100-ddcd8df1 --measured
+2026-12-05` -> `docs/gate_e_ledger.csv`.
 
 ## Gate F
 
@@ -170,10 +178,10 @@ Command run (per the launcher's instruction, never the whole suite):
         tests/test_ml_companions.py tests/test_gate_e_ledger.py \
         tests/test_pine_coverage_csv.py tests/test_prose_counts_match_the_csvs.py
 
-Result: 1 failed, 2,145 passed, 7 skipped. The one failure is
-`tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one`, naming
-`['ovlp', 'sdfc_100']` — expected: `sdfc_100` is wired into `Category` with no Gate E row yet
-(`ovlp` is pre-existing and unrelated to this port).
+Re-run after the Gate E ledger row was recorded: 1 failed, 2,152 passed, 7 skipped. The one
+failure is `tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one`, naming
+only `['ovlp']` now — `sdfc_100` has its row; `ovlp` is a pre-existing, unrelated indicator
+also owed its own row.
 
 `python docs/measure_sdfc_100_cpu.py` (the CPU-feature variant of the same module): 19 passed,
 0 failed.
@@ -185,8 +193,5 @@ Whole suites: run by issue-solver in clean worktrees (see the PR body).
 
 ## To close
 
-1. Launcher runs Gate E.
-2. If SHIP (or waived): receipt session records the ledger row, fills in Gate E's measured
-   numbers, closes this file. If STRUCK: the column is reverted (module, wiring, tests removed),
-   this file kept as the receipt — a measured revert closes the issue exactly as well as a ship.
-3. Launcher runs both repos' whole suites in clean worktrees.
+1. Gate E done: SHIP, ledger row recorded. Done.
+2. Launcher runs both repos' whole suites in clean worktrees.
