@@ -59,6 +59,7 @@ from .rd_gap_fill_rate_60 import rd_gap_fill_rate_60
 from .rd_knot_dslope_40 import rd_knot_dslope_40
 from .rd_knot_pos_40 import rd_knot_pos_40
 from .rd_quadfit_resid_20 import rd_quadfit_resid_20
+from .sadf import sadf
 from .sampen_60 import sampen_60
 from .skew import skew
 from .smt import smt
