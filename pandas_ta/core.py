@@ -2377,6 +2377,11 @@ class AnalysisIndicators(BasePandasObject):
         result = rd_quadfit_resid_20(close=close, length=length, offset=offset, **kwargs)
         return self._post_process(result, **kwargs)
 
+    def sadf(self, length=None, min_length=None, offset=None, **kwargs):
+        close = self._get_column(kwargs.pop("close", "close"))
+        result = sadf(close=close, length=length, min_length=min_length, offset=offset, **kwargs)
+        return self._post_process(result, **kwargs)
+
     def sampen_60(self, offset=None, **kwargs):
         close = self._get_column(kwargs.pop("close", "close"))
         result = sampen_60(close=close, offset=offset, **kwargs)

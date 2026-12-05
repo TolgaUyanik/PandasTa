@@ -313,6 +313,7 @@ No counts are printed here (#331: a retyped or generated total is a line every p
 | `rd_knot_pos_40` | C | `length=None`, `knot_margin=None` | `RD_KNOT_POS_40_5` SF | 39 | Over a trailing window of `length` bars of log close, fits a continuous one-knot piecewise-linear ("hinge") model for every candidate knot position… |
 | `rd_quadfit_resid_20` | C | `length=None` | `RD_QUADFIT_RESID_20` SF | 19 | Over a trailing window of `length` bars of log close, fits a 2nd-order polynomial (quadratic) by ordinary least squares and reports the LAST bar's… |
 | `rolling_sum` | C | `length=None` | `SUM_10` PX | 9 | The sliding sum of the last `length` values. |
+| `sadf` | C | `length=None`, `min_length=None` | `SADF_100_20` SF<br>`QADF_100_20` SF<br>`QADFD_100_20` SF<br>`CADFZ_100_20` SF | 99 | How explosive (bubble-like) the log price has been over the last `length` bars: the largest Augmented Dickey-Fuller t-statistic over every… |
 | `sampen_60` | C | — | `SAMPEN_60` SF | 60 | How rarely a return pattern that repeats for 2 bars (within a tolerance) keeps repeating for a 3rd, over a trailing 60-return window: low means… |
 | `skew` | C | `length=None` | `SKEW_30` SF | 29 | Sources: |
 | `smt` | C | `length=None`, `min_length=None`, `phi=None` | `SMT_POLY1_100_20` SF<br>`SMT_POLY2_100_20` SF<br>`SMT_EXP_100_20` SF<br>`SMT_POW_100_20` SF | 99 | For the end bar t and every start bar t0 with n = t - t0 + 1 between `min_length` and `length` (81 start points at the defaults), fits one of four… |
@@ -718,6 +719,7 @@ Indicators whose every column is `SF`, `BIN`, or `ORD` — no transformation nee
 - `rd_knot_dslope_40`
 - `rd_knot_pos_40`
 - `rd_quadfit_resid_20`
+- `sadf`
 - `sampen_60`
 - `skew`
 - `smt`
