@@ -3838,6 +3838,13 @@ class AnalysisIndicators(BasePandasObject):
         result = ovsup(close=close, volume=volume, length=length, offset=offset, **kwargs)
         return self._post_process(result, **kwargs)
 
+    def pimpact_21(self, length=None, offset=None, **kwargs):
+        close = self._get_column(kwargs.pop("close", "close"))
+        open_ = self._get_column(kwargs.pop("open", "open"))
+        volume = self._get_column(kwargs.pop("volume", "volume"))
+        result = pimpact_21(close=close, open_=open_, volume=volume, length=length, offset=offset, **kwargs)
+        return self._post_process(result, **kwargs)
+
     def pocket_pivot(self, length=None, max_offset_pct=None, lookback=None, offset=None, **kwargs):
         close = self._get_column(kwargs.pop("close", "close"))
         open_ = self._get_column(kwargs.pop("open", "open"))

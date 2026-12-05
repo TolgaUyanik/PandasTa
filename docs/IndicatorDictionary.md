@@ -518,6 +518,7 @@ No counts are printed here (#331: a retyped or generated total is a line every p
 | `obv` | C/V | — | `OBV` SF | 0 | On Balance Volume is a cumulative indicator to measure buying and selling pressure. |
 | `osap_voltrend_60` | V | `length=None` | `VOLTREND_60` SF | 59 | Volume trend, as asked for by issue #38: the Open Source Asset Pricing (OSAP) SignalDoc (Chen & Zimmermann) catalogues it as `VolumeTrend`… |
 | `ovsup` | C/V | `length=None` | `OVSUP_504` SF | 504 | The share of the volume traded over the previous `length` bars at closes above today's close: 0 means none of that volume traded above today's price… |
+| `pimpact_21` | O/C/V | `length=None` | `KYLET_TICK_21` SF<br>`KYLET_BAR_21` SF<br>`HASBT_TICK_21` SF<br>`HASBT_BAR_21` SF | 21 | Price impact per unit of signed trading on bars: the rolling t-value of Kyle's lambda (AFML 19.4.1) and of Hasbrouck's lambda (AFML 19.4.3), each fit… |
 | `pocket_pivot` | O/H/L/C/V | `length=None`, `max_offset_pct=None`, `lookback=None` | `PPIVOT_10_10` BIN<br>`PPIVOT_VOLRATIO_10_10` SF<br>`PPIVOT_MAOFFSET_10_10` SF | 10 | A "pocket pivot" (from "Trade Like an O'Neil Disciple" by Kacher & Morales): today's up-volume exceeds the largest down-volume day of the prior N… |
 | `pvcorr` | C/V | `length=None` | `PVCORR_20` SF | 20 | The rolling Pearson correlation between the bar return and the change in log volume over a window: does a move happen on rising or falling… |
 | `pvi` | C/V | `length=None`, `initial=None` | `PVI_1` SF | 0 | The Positive Volume Index is a cumulative indicator that uses volume change in an attempt to identify where smart money is active. Used in… |
@@ -874,6 +875,7 @@ Indicators whose every column is `SF`, `BIN`, or `ORD` — no transformation nee
 - `obv`
 - `osap_voltrend_60`
 - `ovsup`
+- `pimpact_21`
 - `pocket_pivot`
 - `pvcorr`
 - `pvi`
