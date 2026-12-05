@@ -4,7 +4,7 @@ Whether big moves in the last 250 returns arrive at regular spacing (-1), like a
 (about 0) or in bursts (toward +1). From a screen of the hctsa time-series feature library
 (2026-11-30). PandasTa issue #492.
 
-**Status: Gates A-D cleared. Gate E: pending, run by issue-solver after this session. Gate F:
+**Status: Gates A-E cleared, SHIP. Gate F:
 this repo's named test modules only (below); both repos' whole suites run by the launcher.**
 
 Shipped: `pandas_ta/statistics/burst_250.py`, one column `BURST_{length}` (default `BURST_250`),
@@ -132,12 +132,21 @@ pin a bit-equal count across CPU variants.
 | B Causality | pass | real module 0/9 offsets leak; write-index mutant live and leaks 3/9 (strictly positive, expected pattern per Gate B above) |
 | C Reachability | synthetic only, real-data owed | 2,750/3,000 bars fire, 911 distinct, range [-0.2527, 0.3280] |
 | D Scale-free | pass | x8/x64 bit-identical (provable); x10/x3.7 measured bit-identical on this walk, not guaranteed |
-| E Attribution | **pending** | run by issue-solver after this session |
+| E Attribution | **SHIP** | max\|ρ\| 0.1756 vs `ROLLING_LOW_250` (compute_all, n=376,599); per-frame max median \|ρ\| 0.1760 vs `Swing_Range_pct`, 0/89 frames ≥0.90 |
 | F Suites | this repo's named modules only (below) | — |
 
 ## Gate E
 
-Pending, run by issue-solver after this session.
+Run `is492-burst_250-5614269b` (launcher, 2026-12-05), 89 BIST frames, 687 comparators
+(329 `compute_all` + 358 `ml_features` manifest), pooled n=376,599 bars:
+
+| column | max\|ρ\| | against | n | per-frame max median \|ρ\| | per-frame against | per-frame frames ≥0.90 | verdict |
+|---|---|---|---|---|---|---|---|
+| `BURST_250` | 0.1756 | `ROLLING_LOW_250` (compute_all) | 376,599 | 0.1760 | `Swing_Range_pct` | 0/89 (0.0%) | **SHIP** |
+
+Against the compute_all-only and manifest-only splits separately: max\|ρ\| 0.1756 vs
+`ROLLING_LOW_250` (compute_all), 0.1755 vs `Stop_2ATR_pct` (manifest). Both splits and the pooled
+figure land in the same SHIP band (< 0.76). Recorded: `docs/gate_e_ledger.csv`.
 
 ## Gate F
 
@@ -148,13 +157,11 @@ Command run (per the launcher's instruction, never the whole suite):
         tests/test_ml_companions.py tests/test_gate_e_ledger.py \
         tests/test_pine_coverage_csv.py tests/test_prose_counts_match_the_csvs.py
 
-Result: 1 failed, 2110 passed, 7 skipped. The one failure is
-`tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one`, naming
-`['burst_250', 'ovlp']` as missing rows. `burst_250` is this port's own owed row — expected until
-the launcher's Gate E run and a later receipt record it, per this session's rules. `ovlp` is
-pre-existing and unrelated (named the same way in `docs/AttenMeasured.md`'s own Gate F section, an
-earlier port on this same `dev` history); it is not touched here and is out of this port's file
-scope.
+Result (receipt session, after the Gate E row was recorded): 1 failed, 2117 passed, 7 skipped. The
+one failure is `tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one`, now
+naming only `['ovlp']` — `burst_250` has its row. `ovlp` is pre-existing and unrelated (named the
+same way in `docs/AttenMeasured.md`'s own Gate F section, an earlier port on this same `dev`
+history); it is not touched here and is out of this port's file scope.
 
 `python docs/measure_burst_250_cpu.py` (the CPU-feature variant of the same module): 18 passed,
 0 failed.
@@ -166,12 +173,6 @@ Whole suites: run by issue-solver in clean worktrees (see the PR body).
 
 ## To close
 
-Remaining, owner/launcher-only:
+Gate E measured SHIP (above), ledger row recorded. Remaining, launcher-only:
 
-1. Launcher runs Gate E (`gate_e_overlap.py`) against the private engine and the 89 BIST frames.
-2. A later receipt session records the ledger row (`docs/gate_e_ledger.py record ...`) and fills
-   in this file's Gate E section with the measured numbers, per the band in CLAUDE.md (SHIP /
-   DISCLOSE / DISCLOSE_GAP / STRUCK).
-3. If STRUCK: revert this port (module, wiring, tests) and keep this file as the receipt — a
-   measured revert closes the issue exactly as well as a ship.
-4. Launcher runs both repos' whole suites in clean worktrees.
+1. Launcher runs both repos' whole suites in clean worktrees.
