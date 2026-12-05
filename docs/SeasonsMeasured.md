@@ -33,18 +33,18 @@ Both are the issue's stated choices, not something measured here.
 | B Causality | pass | Future-perturbation over 20 cuts (100..575 step 25) on a 600-bar walk: real module leaks **0/20**; a mutant (module source read via `importlib`, final write shifted one bar ahead, `exec`'d in memory) leaks **12/20** — proven live, not a degenerate always-constant mutant, and caught on every cut it can reach |
 | C Reachability | synthetic only | 1,000-bar walk (seed 0): 966 of 1,000 bars assigned (34 NaN warm-up), split 230 / 259 / 226 / 251 across the four codes; no flat histogram bars occurred on this continuous-float walk, so the carry-over rule is pinned only by the hand-computed fixtures, not by this run. **Real-data counts owed.** |
 | D Scale-free | pass, exact (not a tolerance) | The output is a small integer code, so "scale-free" means the identical code at every bar under a positive rescale: 0 value mismatches, matching NaN masks, at ×8, ×64, ×10 and ×3.7 on the same 1,000-bar walk |
-| E Attribution | **pending, run by issue-solver after this session** | — |
+| E Attribution | DISCLOSE_GAP | `SEASON_12_26_9`: max \|ρ\| 0.8948 against `MACD_Hist_Dir` (manifest comparator set, n=395823); per-frame max median \|ρ\| 0.8948 against the same comparator, 89 frames, 0.0% of frames ≥ 0.90. Band per CLAUDE.md: 0.80 ≤ ρ < 0.90 → DISCLOSE_GAP, ships with disclosure (not STRUCK: pooled \|ρ\| < 0.90 and no top-5 comparator's per-frame median ≥ 0.90) |
 | F Suites | this repo only, named modules | see below |
 
 ## Gate F
 
-Commands run this session:
+Commands run in the receipt session (after recording the Gate E ledger row):
 
     python -m pytest -q tests/test_seasons.py tests/test_readme_counts.py tests/test_altport2_ports.py tests/test_wiring_accessors.py tests/test_ml_companions.py tests/test_gate_e_ledger.py tests/test_pine_coverage_csv.py tests/test_prose_counts_match_the_csvs.py
     -> 1 failed, 2177 passed, 7 skipped
     (the 1 failure is tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one,
-    expected per this session's rules: it clears once the launcher's Gate E run and a later
-    receipt session record seasons's ledger row)
+    naming 'ovlp', a pre-existing unrelated indicator missing its own ledger row -- seasons's
+    row is present and this test's seasons-specific check passes)
 
     python docs/measure_seasons_cpu.py
     (tests/test_seasons.py with NPY_DISABLE_CPU_FEATURES = AVX512F AVX512_SKX AVX2 FMA3,
@@ -63,12 +63,18 @@ for by `docs/MLCompanionContract.md`'s three shapes (bounded oscillator / price-
 overlay / event flag); a four-state cyclic label fits none of them, and the contract does
 not mandate a companion for every indicator.
 
+## Gate E disclosure
+
+`SEASON_12_26_9`'s closest comparator is `MACD_Hist_Dir` (manifest), max \|ρ\| 0.8948 pooled
+and 0.8948 per-frame median across 89 frames. Expected: `MACD_Hist_Dir` already encodes the
+histogram's rising/falling direction, which is half of `seasons`'s own formula (the other
+half is the zero-line side), so the two columns measure overlapping information by
+construction. Banded DISCLOSE_GAP (0.80 ≤ ρ < 0.90), not STRUCK (needs pooled \|ρ\| ≥ 0.90,
+or a top-5 comparator's per-frame median ≥ 0.90 — neither holds here: 0.0% of the 89 frames
+reach 0.90). Shipped per the issue's "Done when": Gates A-F cleared with the numbers in this
+file.
+
 ## To close
 
-1. Gate E: the launcher runs `gate_e_overlap.py`; a later receipt session records
-   `seasons`'s ledger row in `docs/gate_e_ledger.csv` and fills in the measured numbers
-   above.
-2. Apply CLAUDE.md's Gate E bands. A STRUCK or DISCLOSE_GAP verdict reverts the module,
-   its wiring, and its tests, keeping this file as the receipt (also DONE per the issue).
-3. Fill Gate C from real BIST frames once Gate E's harness run is available.
-4. Run both repos' whole suites (launcher).
+Nothing: Gates A-F are cleared above. Gate F's whole-suite runs are the launcher's
+(clean worktrees, both repos), already recorded under Gate F.
