@@ -46,6 +46,7 @@ from .rd_vwio_10 import rd_vwio_10
 from .tod_profile import tod_profile
 from .tsv import tsv
 from .vcnt_20 import vcnt_20
+from .vdu import vdu
 from .vfi import vfi
 from .vol_delta import vol_delta
 from .vol_sign_rev import vol_sign_rev
