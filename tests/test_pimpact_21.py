@@ -12,9 +12,12 @@ What these pin, in order of how much it would hurt to lose:
   a plain, unoptimised per-window Python loop (`_naive_t_stat`/
   `_naive_pimpact`) builds sum(x*y)/sum(x^2) and the residual sum directly
   from Python lists -- a different code path from the module's vectorized
-  rolling-sum shortcut (`_rolling_t_stat`). Measured max abs diff 3.55e-15
-  over 3 bars x 4 columns (see `test_matches_the_source_formula`;
-  docs/Pimpact21Measured.md has the full table). A separate 3-bar
+  rolling-sum shortcut (`_rolling_t_stat`). `docs/measure_pimpact_21_scratch.py`
+  measured max abs diff 3.55e-15 at t=50/150/1100 on a 1,200-bar frame
+  (docs/Pimpact21Measured.md has the full table); `test_matches_the_source_formula`
+  re-checks the same property at t=50/150/400 on its own 500-bar frame, and
+  `test_matches_the_source_formula_over_every_bar` below runs the oracle over
+  every bar of a full window rather than three samples. A separate 3-bar
   hand-derived example pins KYLET_TICK by arithmetic alone.
 * CAUSALITY by future-perturbation (`_reach`, adapted for 3 inputs and a
   DataFrame output) and a write-index mutant (the whole result DataFrame
@@ -120,6 +123,28 @@ def test_matches_the_source_formula(t):
         g, r_ = got[col], ref[key]
         assert np.isfinite(g) and np.isfinite(r_), (col, g, r_)
         np.testing.assert_allclose(g, r_, rtol=0, atol=1e-8)
+
+
+def test_matches_the_source_formula_over_every_bar():
+    """The sampled check above only hits t=50/150/400. The shipped
+    `_rolling_t_stat` reaches `rss` through the cancellation-prone shortcut
+    `sum_y2 - lambda_hat*sum_xy`, while the oracle here computes
+    `sum((y - lambda_hat*x)**2)` directly; in a near-perfect-fit window the
+    two can straddle zero, so the shipped `valid = (sum_x2 > 0) & (rss > 0)`
+    mask could in principle disagree with the literal formula's NaN mask on
+    some bar the 3-sample check never visits. Run the oracle over every bar
+    of a full window (229 bars x 4 columns) and assert both the values and
+    the NaN masks agree exactly."""
+    close, open_, volume = _ohlcv(250, seed=5)
+    got = pimpact_21(close, open_, volume, length=LEN)
+    for t in range(LEN, 250):
+        ref = _naive_pimpact(close, open_, volume, t, LEN)
+        for col, key in zip(COLS, ["KYLET_TICK", "KYLET_BAR", "HASBT_TICK", "HASBT_BAR"]):
+            g = got[col].iloc[t]
+            r_ = ref[key]
+            assert np.isnan(g) == np.isnan(r_), (t, col, g, r_)
+            if not np.isnan(g):
+                np.testing.assert_allclose(g, r_, rtol=0, atol=1e-8)
 
 
 def test_hand_derived_three_bar_example():

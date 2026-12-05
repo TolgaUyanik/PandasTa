@@ -10,7 +10,7 @@ test modules only (below); both repos' whole suites run by the launcher.**
 
 Shipped: `pandas_ta/volume/pimpact_21.py`, four columns `KYLET_TICK_{length}`,
 `KYLET_BAR_{length}`, `HASBT_TICK_{length}`, `HASBT_BAR_{length}` (default `length=21`),
-t-statistic units, scale-free. Tests: `tests/test_pimpact_21.py` (26). Numbers:
+t-statistic units, scale-free. Tests: `tests/test_pimpact_21.py` (27). Numbers:
 `python docs/measure_pimpact_21_scratch.py` and `python docs/measure_pimpact_21_cpu.py`.
 Environment: Python 3.11.2, pandas 2.3.3, numpy 1.26.4. Measured 2026-12-05.
 
@@ -85,7 +85,8 @@ Real data (89 frozen BIST frames, Gate E's run, `overlap_max.csv`): `KYLET_TICK_
 `KYLET_BAR_21` and `HASBT_BAR_21` are non-NaN on 349,612 bars each but non-zero on only 347,856
 (1,756 bars where the column value is exactly 0; the harness does not say why — a window where
 `sum(x*y) = 0` while `sum(x^2) > 0` is one way that happens, not verified here). 1 degenerate
-frame for each of the four columns (too short for the 21-bar warm-up, or similar).
+comparator for each of the four columns: `squeeze_SQZ_NO` (constant on the pooled bars), per
+`degenerate.csv`.
 
 ## Gate D — scale-free
 
@@ -163,7 +164,7 @@ no per-window Python loop, unlike `sdfc_100`'s per-break-point search (there is 
 `python docs/measure_pimpact_21_cpu.py` queries `numpy.core._multiarray_umath.__cpu_features__`
 (this machine: `AVX512F`, `AVX512_SKX`, `AVX2`, `FMA3` all `True`), sets
 `NPY_DISABLE_CPU_FEATURES="AVX512F AVX512_SKX AVX2 FMA3"` before numpy is imported in a
-subprocess, and runs `tests/test_pimpact_21.py` there: **26 passed**, exit code 0. Gate A's
+subprocess, and runs `tests/test_pimpact_21.py` there: **27 passed**, exit code 0. Gate A's
 loop-oracle comparison already tolerates a last-bit difference (`atol=1e-8`, never bit
 equality); the Hasbrouck x8 scale-free test already asserts a measured tolerance (`< 1e-12`),
 not bit equality, so neither is expected to be CPU-fragile.
@@ -176,7 +177,7 @@ not bit equality, so neither is expected to be CPU-fragile.
 | B Causality | pass | real module 0/12 cuts leak, 4 columns; write-index mutant live and caught |
 | C Reachability | pass | synthetic: 1,179/1,200 fire, all distinct, all 4 columns; real (89 BIST frames): non-NaN on 349,612-396,971 pooled bars, non-zero on 100% of those (tick columns) / 99.50% (bar columns) |
 | D Scale-free | pass | Kyle columns bit-identical at every power of two; Hasbrouck columns bit-identical at x64, max|diff| 1.07e-14 at x8 (sqrt of a non-perfect-square factor); x10/x3.7 max abs diff <= 7.02e-14 |
-| E Attribution | pass — all 4 columns SHIP | max \|rho\| 0.2497-0.3902, all < 0.76; see table below |
+| E Attribution | pass — all 4 columns SHIP | max \|rho\| 0.2113-0.3902, all < 0.76; see table below |
 | F Suites | this repo's named modules only (below) | — |
 
 ## Gate E
@@ -201,6 +202,9 @@ matches (`top25.csv`) name `AMIHUD_21`, and this run's output carries only each 
 top-25 strongest comparators, not the full 687-wide pairwise table, so the real-data rho against
 `AMIHUD_21` specifically is not measured here — only the synthetic sanity figure in the section
 above (max \|rho\| 0.4001, same sign pattern: negative, strongest for the tick-sign columns).
+Whether `AMIHUD_21` is even in the 687-wide compute_all/manifest comparator set is unknown from
+this session (that manifest lives in the private Backtesting repo, not here); the full pairwise
+cell, if wanted, has to come from the launcher's harness output, not from this receipt.
 
 **Verdict: SHIP all four columns.** No revert.
 
@@ -213,13 +217,14 @@ Command run (per the launcher's instruction, never the whole suite):
         tests/test_ml_companions.py tests/test_gate_e_ledger.py \
         tests/test_pine_coverage_csv.py tests/test_prose_counts_match_the_csvs.py
 
-Re-run after recording the Gate E ledger row: 1 failed, 2,185 passed, 7 skipped. The one
+Re-run after recording the Gate E ledger row and adding the full-window Gate A test: 1 failed,
+2,186 passed, 7 skipped. The one
 failure is `tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one`, now
 naming only `['ovlp']` (pre-existing, unrelated to this port, owed its own row) —
 `pimpact_21` no longer appears, confirming its ledger row (`docs/gate_e_ledger.csv`,
 `measured 2026-12-05`) is in place.
 
-`python docs/measure_pimpact_21_cpu.py` (the CPU-feature variant of the same module): 26 passed,
+`python docs/measure_pimpact_21_cpu.py` (the CPU-feature variant of the same module): 27 passed,
 0 failed.
 
 `python docs/gen_indicator_dictionary.py docs/IndicatorDictionary.md` was re-run to produce the
