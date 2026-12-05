@@ -65,7 +65,7 @@ def gate_a():
         c = walk(n, seed=seed)
         out = adnorm_100(c).to_numpy()
         ref = loop_oracle(c, 100)
-        both = ~(np.isnan(out) & np.isnan(ref))
+        both = ~np.isnan(out) & ~np.isnan(ref)
         diff = np.nanmax(np.abs(out[both] - ref[both]))
         print(f"  seed={seed} n={n}: max|diff| vs loop = {diff:.3e}, "
               f"nan masks equal = {bool((np.isnan(out) == np.isnan(ref)).all())}")

@@ -4,7 +4,7 @@ How far the last 100 daily log returns are from a normal distribution, weighting
 empirical CDF, so tails, skew and bimodality all raise it (near 0 = normal-looking). From a
 screen of astronomy light-curve feature libraries (2026-11-30). PandasTa issue #489.
 
-**Status: Gates A–D cleared on synthetic data. Gate E: SHIP (max|ρ| 0.3481 vs `mcgd`, n
+**Status: Gates A–D pass. Gate E: SHIP (max|ρ| 0.3481 vs `mcgd`, n
 389,949 — below the 0.76 ship line). Gate F: this repo's named test modules only (below);
 both repos' whole suites run by the launcher.**
 
@@ -85,13 +85,16 @@ Future-perturbation sweep over 16 offsets (`tests/test_adnorm_100.py::test_real_
 → `lo = N - 1 + start`, source read and `exec`'d in memory, never a hand copy) is proved live and
 caught at 16 of 16 offsets.
 
-## Gate C — reachability (synthetic only; real-data counts owed)
+## Gate C — reachability
+
+89 frozen ALTPORT-1 BIST frames, 398,849 pooled bars: 389,949 non-NaN and 389,949 non-zero
+(`overlap_max.csv` of run `is489-adnorm_100-9ecb4250`, the same numbers recorded in
+`docs/gate_e_ledger.csv`) — 8,900 blanks = 89 frames × the 100-bar warm-up, so the column fires
+on every real bar with a full window.
 
 1,500-bar synthetic GBM walk (seed 11, σ=2%/bar), default `length=100`: 1,400 finite (100-bar
-warm-up), all 1,400 distinct, range [0.1620, 1.2217].
-
-Real-data reachability is owed: this repo carries no real price data (`data/SPY_D.csv` is
-gitignored and the owner-only BIST frames live in the private Backtesting repo).
+warm-up), all 1,400 distinct, range [0.1620, 1.2217] — the distinct-value/range evidence the
+real-data counts above don't give on their own.
 
 ## Gate D — scale-free
 
@@ -161,7 +164,7 @@ input scaled by an exact power of two.
 |---|---|---|
 | A Correctness | pass (math source kind, with a scipy cross-check despite that classification) | independent Python loop 1.33e-13; `scipy.stats.anderson`*factor 4.42e-14; hand-built 4-point window exact to 1e-9 |
 | B Causality | pass | 16/16 offsets clean; write-index mutant caught 16/16 |
-| C Reachability | synthetic only | 1,400/1,500 bars fire, range [0.1620, 1.2217]. **Real-data counts owed.** |
+| C Reachability | pass | real: 389,949/398,849 non-NaN & non-zero, 89 BIST frames, gap = 89×100-bar warm-up; synthetic: 1,400/1,500 bars fire, range [0.1620, 1.2217] |
 | D Scale-free | pass | x8/x64 bit-identical; x10/x3.7 max\|diff\| 4.43e-14; 1,400 distinct values |
 | E Attribution | SHIP | max\|ρ\| 0.3481 vs `mcgd` (pooled, n=389,949); per-frame max median \|ρ\| 0.2870 vs `BB_Lower` (89 frames, 0.0% of frames ≥0.90) |
 | F Suites | this repo's named modules only (below) | — |
@@ -194,7 +197,6 @@ Whole suites: run by issue-solver in clean worktrees (see the PR body).
 
 Gate E landed SHIP (above); `ADNORM_100` ships as-is, no revert. Still open, owner-only:
 
-1. Fill Gate C from real BIST frames.
-2. Regenerate `docs/indicators/adnorm_100.md` with `docs/gen_indicator_pages.py` (reads the
+1. Regenerate `docs/indicators/adnorm_100.md` with `docs/gen_indicator_pages.py` (reads the
    parent repo).
-3. Both repos' whole suites, run by the launcher in clean worktrees.
+2. Both repos' whole suites, run by the launcher in clean worktrees.

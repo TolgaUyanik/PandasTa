@@ -60,7 +60,6 @@ def _loop(close, length=100):
     directly -- no module code, no scipy. `math.erf` gives the normal CDF."""
     c = close.to_numpy(dtype=float)
     r = np.log(c[1:] / c[:-1])
-    n = r.size
     weights = [2 * i + 1 for i in range(length)]
     out = np.full(c.size, np.nan)
     for t in range(length, c.size):
