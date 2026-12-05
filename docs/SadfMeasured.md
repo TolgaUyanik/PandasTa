@@ -4,9 +4,10 @@ How explosive (bubble-like) the log price has been over the last 100 bars: the l
 t-statistic over all backward-expanding start points, plus a quantile and a tail-conditional
 summary of the same set. PandasTa issue #435 (SADF-100).
 
-**Status: Gates A-D cleared on synthetic data. Gate E: pending, run by issue-solver after this
-session. Gate F: this repo's named test modules only (below); both repos' whole suites run by
-the launcher.**
+**Status: Gates A-E cleared, all four columns SHIP** (measured 2026-12-05, max pooled |ρ|
+0.6371 `QADF_100_20` vs `ADX`, well under the 0.76 ship line; row `is435-sadf-6d46796d` in
+`docs/gate_e_ledger.csv`). **Gate F: this repo's named test modules only (below); both repos'
+whole suites run by the launcher.**
 
 Shipped: `pandas_ta/statistics/sadf.py`, four columns `SADF_{length}_{min_length}`,
 `QADF_{length}_{min_length}`, `QADFD_{length}_{min_length}`, `CADFZ_{length}_{min_length}`
@@ -79,7 +80,7 @@ A mutant moves the per-window-length fill one bar earlier
 `exec`'d in memory, never a hand copy): proved live (differs from the real module on the same
 input) and caught at **20 of 20** offsets.
 
-## Gate C — reachability (synthetic only; real-data counts owed to Gate E)
+## Gate C — reachability (synthetic; real-data count from Gate E)
 
 3,000-bar GBM walk is not needed here; measured on the test suite's 1,200-bar walk (seed 11,
 tick-rounded, σ=1.5%/bar), default `length=100, min_length=20`:
@@ -92,6 +93,9 @@ tick-rounded, σ=1.5%/bar), default `length=100, min_length=20`:
 | `CADFZ_100_20` | 1,101 | 1,101 | [0.643256, 1.999968] |
 
 1,101 = 1,200 - 99 (the `length`-bar warm-up). Every column is non-constant.
+
+Real data (Gate E run, 89 BIST frames, 398,849 pooled bars): 390,038 non-NaN for all four
+columns, all non-zero, 1 degenerate frame.
 
 ## Gate D — scale-free
 
@@ -158,14 +162,32 @@ equality); no assertion in this module pins a bit-equal count across CPU variant
 |---|---|---|
 | A Correctness | pass (math source kind) | independent per-window loop solve, max abs diff 1.38e-11..2.64e-10 (length 100) and 7.66e-9 (length 7); flat window and exact-fit window both correctly excluded |
 | B Causality | pass | real module 0/20 offsets leak; write-index mutant live and caught 20/20 |
-| C Reachability | synthetic only, real-data counts owed to Gate E | 1,101/1,200 fire, all distinct, every column |
+| C Reachability | pass | synthetic: 1,101/1,200 fire, all distinct, every column; real data (Gate E): 390,038/398,849 non-NaN, all four columns |
 | D Scale-free | pass | x8/x64 bit-identical; x10/x3.7 max abs diff 6.93e-14..7.77e-13 |
-| E Attribution | **pending** | run by issue-solver after this session |
+| E Attribution | **SHIP, all four columns** | max pooled \|ρ\| 0.6371 (`QADF_100_20` vs `ADX`), see below |
 | F Suites | this repo's named modules only (below) | — |
 
-## Gate E
+## Gate E — SHIP (all four columns)
 
-Pending, run by issue-solver after this session.
+Measured 2026-12-05 by the launcher; row `is435-sadf-6d46796d` in `docs/gate_e_ledger.csv`.
+`gate_e_overlap.py run --module pandas_ta.statistics.sadf` over the 89 BIST frames, 687
+comparators, canary bit-equal (`AKBNK.IS, BIENY.IS, AGHOL.IS, SASA.IS`):
+
+| column | max \|ρ\| | against | set | n | per-frame max median | verdict |
+|---|---|---|---|---|---|---|
+| `SADF_100_20` | 0.6054 | `ADX` | compute_all | 390,038 | 0.6147 | SHIP |
+| `QADF_100_20` | 0.6371 | `ADX` | compute_all | 390,038 | 0.6500 | SHIP |
+| `QADFD_100_20` | 0.2011 | `ADX` | compute_all | 390,038 | 0.1983 | SHIP |
+| `CADFZ_100_20` | 0.0602 | `TK_Cross_Age` | manifest | 390,038 | 0.0627 | SHIP |
+
+All four are well under the SHIP line (< 0.76, `CLAUDE.md` Gate E row); none reach DISCLOSE
+(0.76), let alone the STRUCK bands (pooled ≥ 0.90 or a top-5 comparator's per-frame median ≥
+0.90). Nothing is reverted or waived. `SADF_100_20` and `QADF_100_20` share `ADX` as their top
+comparator and sit close (0.6054 vs 0.6371) — expected, since `QADF` is the 95th-percentile
+summary of the same 81-value set `SADF` maxes over; both read as "how trending/volatile the
+window has been", the same territory as ADX. `CADFZ_100_20`'s much smaller 0.0602 shows the
+tail-conditional z-score decorrelates from the raw level once SADF's own tail is subtracted out
+and rescaled.
 
 ## Gate F
 
