@@ -5,9 +5,8 @@ Price impact per unit of signed trading on bars: the rolling t-value of Kyle's l
 once with the bar's own open/close sign, since an OHLCV bar carries no trade sign of its own.
 PandasTa issue #438 (PIMPACT-21).
 
-**Status: Gates A-D cleared, wired, tested. Gate E: pending, run by issue-solver after this
-session. Gate F: this repo's named test modules only (below); both repos' whole suites run by
-the launcher.**
+**Status: Gates A-E cleared (all four columns SHIP), wired, tested. Gate F: this repo's named
+test modules only (below); both repos' whole suites run by the launcher.**
 
 Shipped: `pandas_ta/volume/pimpact_21.py`, four columns `KYLET_TICK_{length}`,
 `KYLET_BAR_{length}`, `HASBT_TICK_{length}`, `HASBT_BAR_{length}` (default `length=21`),
@@ -81,8 +80,12 @@ close by an independent random sign and magnitude; volume ~ U[1000, 10000)), def
 
 1,179 = 1,200 - 21 (the `length`-bar warm-up). Not constant, any of the four.
 
-Real data: owed to Gate E (owner/launcher-only run against the 89 frozen BIST frames); not
-measured here.
+Real data (89 frozen BIST frames, Gate E's run, `overlap_max.csv`): `KYLET_TICK_21` non-NaN on
+391,439 pooled bars, `HASBT_TICK_21` on 396,971 — both non-zero on every one of those bars.
+`KYLET_BAR_21` and `HASBT_BAR_21` are non-NaN on 349,612 bars each but non-zero on only 347,856
+(1,756 bars where the column value is exactly 0; the harness does not say why — a window where
+`sum(x*y) = 0` while `sum(x^2) > 0` is one way that happens, not verified here). 1 degenerate
+frame for each of the four columns (too short for the 21-bar warm-up, or similar).
 
 ## Gate D — scale-free
 
@@ -171,17 +174,35 @@ not bit equality, so neither is expected to be CPU-fragile.
 |---|---|---|
 | A Correctness | pass (math source kind) | independent per-window loop, max abs diff 3.55e-15 (3 bars x 4 cols); hand-derived 3-bar example exact; flat window and carried-sign edge both correct |
 | B Causality | pass | real module 0/12 cuts leak, 4 columns; write-index mutant live and caught |
-| C Reachability | synthetic measured, real-data owed to Gate E | synthetic: 1,179/1,200 fire, all distinct, all 4 columns |
+| C Reachability | pass | synthetic: 1,179/1,200 fire, all distinct, all 4 columns; real (89 BIST frames): non-NaN on 349,612-396,971 pooled bars, non-zero on 100% of those (tick columns) / 99.50% (bar columns) |
 | D Scale-free | pass | Kyle columns bit-identical at every power of two; Hasbrouck columns bit-identical at x64, max|diff| 1.07e-14 at x8 (sqrt of a non-perfect-square factor); x10/x3.7 max abs diff <= 7.02e-14 |
-| E Attribution | **pending** — run by issue-solver after this session | — |
+| E Attribution | pass — all 4 columns SHIP | max \|rho\| 0.2497-0.3902, all < 0.76; see table below |
 | F Suites | this repo's named modules only (below) | — |
 
 ## Gate E
 
-Pending, run by issue-solver after this session. Owed per `docs/gate_e_ledger.csv` ("no Gate E
-ledger row for ['ovlp', 'pimpact_21']", measured here — `ovlp` is a pre-existing, unrelated
-indicator also owed its own row). A later receipt session fills in the measured numbers
-(including rho against `AMIHUD_21`) and records the ledger row once the launcher's run lands.
+Launcher's run, 89 frozen BIST frames, `n_comparators=687` (compute_all 329 + manifest 358),
+output `is438-pimpact_21-4fbb865c`, `pandas_ta_src_sha1 6d4ddbe8…`, canary bit-equal on 4 frames
+(AKBNK, BIENY, AGHOL, SASA). Recorded into `docs/gate_e_ledger.csv` 2026-12-05.
+
+| column | max \|rho\| | against | n | per-frame median \|rho\| (n frames) | per-frame max median \|rho\| | against (per-frame max) | % frames >= 0.90 | verdict |
+|---|---|---|---|---|---|---|---|---|
+| `KYLET_TICK_21` | 0.2497 | `HWC_LOWER` (compute_all) | 391,439 | 0.2524 (89) | 0.2530 | `HWC_MID` | 0.0% | SHIP |
+| `KYLET_BAR_21` | 0.3902 | `ZIGZAG` (compute_all) | 29,768 | 0.4266 (85) | 0.4266 | `ZIGZAG` | 0.0% | SHIP |
+| `HASBT_TICK_21` | 0.2113 | `Ret_21d_pct` (manifest) | 396,971 | 0.2048 (89) | 0.2069 | `PVT_Slope_norm_Pctl` | 0.0% | SHIP |
+| `HASBT_BAR_21` | 0.3888 | `ZIGZAG` (compute_all) | 29,768 | 0.4296 (85) | 0.4296 | `ZIGZAG` | 0.0% | SHIP |
+
+All four pooled and per-frame-median \|rho\| sit well under the 0.76 SHIP line (CLAUDE.md's
+Gate E row); none reaches the 0.90 STRUCK band on any frame. `n` drops to 29,768 for the two
+`_BAR` columns because their top match, `ZIGZAG`, is itself NaN on most bars (it fires only at
+swing points) and only 85 of the 89 frames contribute a per-frame median — the other 4 frames
+have no co-finite bars against `ZIGZAG` there. None of the four columns' top-25 real-data
+matches (`top25.csv`) name `AMIHUD_21`, and this run's output carries only each column's
+top-25 strongest comparators, not the full 687-wide pairwise table, so the real-data rho against
+`AMIHUD_21` specifically is not measured here — only the synthetic sanity figure in the section
+above (max \|rho\| 0.4001, same sign pattern: negative, strongest for the tick-sign columns).
+
+**Verdict: SHIP all four columns.** No revert.
 
 ## Gate F
 
@@ -192,10 +213,11 @@ Command run (per the launcher's instruction, never the whole suite):
         tests/test_ml_companions.py tests/test_gate_e_ledger.py \
         tests/test_pine_coverage_csv.py tests/test_prose_counts_match_the_csvs.py
 
-Result: 1 failed, 2,160 passed, 7 skipped. The one failure is
-`tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one`, naming
-`['ovlp', 'pimpact_21']` — expected: `pimpact_21` is wired into `Category` with no Gate E row
-yet (`ovlp` is pre-existing and unrelated to this port).
+Re-run after recording the Gate E ledger row: 1 failed, 2,185 passed, 7 skipped. The one
+failure is `tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one`, now
+naming only `['ovlp']` (pre-existing, unrelated to this port, owed its own row) —
+`pimpact_21` no longer appears, confirming its ledger row (`docs/gate_e_ledger.csv`,
+`measured 2026-12-05`) is in place.
 
 `python docs/measure_pimpact_21_cpu.py` (the CPU-feature variant of the same module): 26 passed,
 0 failed.
@@ -207,9 +229,6 @@ Whole suites: run by issue-solver in clean worktrees (see the PR body).
 
 ## To close
 
-1. Launcher runs Gate E.
-2. If SHIP (or waived): receipt session records the ledger row, fills in Gate E's measured
-   numbers (including rho against `AMIHUD_21`), closes this file. If STRUCK: the column is
-   reverted (module, wiring, tests removed), this file kept as the receipt — a measured revert
-   closes the issue exactly as well as a ship.
-3. Launcher runs both repos' whole suites in clean worktrees.
+1. Launcher ran Gate E — done (see above). All four columns SHIP; ledger row recorded
+   2026-12-05.
+2. Launcher runs both repos' whole suites in clean worktrees — the only step left.
