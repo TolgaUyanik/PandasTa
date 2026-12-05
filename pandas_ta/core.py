@@ -2387,6 +2387,11 @@ class AnalysisIndicators(BasePandasObject):
         result = sampen_60(close=close, offset=offset, **kwargs)
         return self._post_process(result, **kwargs)
 
+    def sdfc_100(self, length=None, trim=None, offset=None, **kwargs):
+        close = self._get_column(kwargs.pop("close", "close"))
+        result = sdfc_100(close=close, length=length, trim=trim, offset=offset, **kwargs)
+        return self._post_process(result, **kwargs)
+
     def skew(self, length=None, offset=None, **kwargs):
         close = self._get_column(kwargs.pop("close", "close"))
         result = skew(close=close, length=length, offset=offset, **kwargs)
