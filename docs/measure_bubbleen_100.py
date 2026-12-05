@@ -92,7 +92,7 @@ def gate_c():
     print("== Gate C (synthetic only; real-data counts owed)")
     c = walk(1500, seed=11)
     out = bubbleen_100(c).dropna()
-    hi = LN_RATIO and (math.log(22) / LN_RATIO)
+    hi = math.log(22) / LN_RATIO
     lo = -math.log(16) / LN_RATIO
     print(f"  n=1500 default length: finite {len(out)}, "
           f"min {out.min():.4f}, max {out.max():.4f}, nunique {out.nunique()}, "

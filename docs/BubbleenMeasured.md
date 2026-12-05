@@ -77,12 +77,16 @@ perturbation above.
 
 ## Gate C — reachability
 
-Real-data counts are owed (the BIST frames live only in the private Backtesting repo; Gate E is
-pending, see below). Synthetic-only for now:
+89 frozen ALTPORT-1 BIST frames, 398,849 pooled bars: 389,949 non-NaN and 389,949 non-zero
+(`overlap_max.csv` of run `is491-bubbleen_100-5ec2399b`, the same numbers in
+`docs/gate_e_ledger.csv`) — 8,900 blanks = 89 frames x the 100-bar warm-up, so the column fires on
+every real bar with a full window; `degenerate.csv` carries no `BUBBLEEN_100_6` row, its one row
+being the constant comparator `squeeze_SQZ_NO`.
 
-1,500-bar synthetic GBM walk (seed 11, σ=2%/bar), default `length=100`: 1,400 finite (100-bar
-warm-up — `length` returns need `length + 1` closes, so the first value lands at close index
-`length`), 1,304 distinct values, range [0.0771, 0.9723] — well inside the derived theoretical bound
+As distinct-value/range evidence (seed 11 walk, synthetic, not real-data counts): 1,500-bar
+synthetic GBM walk (seed 11, σ=2%/bar), default `length=100`: 1,400 finite (100-bar warm-up —
+`length` returns need `length + 1` closes, so the first value lands at close index `length`), 1,304
+distinct values, range [0.0771, 0.9723] — well inside the derived theoretical bound
 `[-8.2402, 9.1866]`, consistent with a Gaussian random walk's 6/7-return swap-count histograms
 concentrating in a narrow band rather than spreading toward either extreme.
 
@@ -100,8 +104,8 @@ comparison is made. Measured on a 1,500-bar walk (`python docs/measure_bubbleen_
   merely within tolerance. Not a mathematical guarantee for an arbitrary multiplier (the two
   multiplications round independently, which could in principle disturb a return pair's comparison);
   measured, not proven, on the walk here.
-* `0 < fires < n` and more than one distinct value: 1,400 of 1,500 bars fire, 1,309 distinct (same
-  run as Gate C's companion walk).
+* `0 < fires < n` and more than one distinct value: 1,400 of 1,500 bars fire, 1,309 distinct (the
+  Gate D walk, seed 4; Gate C's seed-11 walk gives 1,304).
 
 ## Rho against the issue's two named comparators (NOT Gate E)
 
@@ -146,7 +150,7 @@ value read back out — none of this module's assertions pin a bit-equal count a
 |---|---|---|
 | A Correctness | pass (math source kind) | independent bubble-sort loop 2.665e-15; hand-built 8-return window exact to 1e-9 |
 | B Causality | pass | 8/8 offsets clean under a deterministic global-extreme perturbation (the usual splice under-detects here, see Gate B); write-index mutant caught 8/8 |
-| C Reachability | synthetic only; real-data owed | 1,400/1,500 bars fire, 1,304 distinct, range [0.0771, 0.9723] vs derived bound [-8.2402, 9.1866] |
+| C Reachability | pass | 389,949/398,849 non-NaN, 8,900 blanks = 89 x 100 warm-up |
 | D Scale-free | pass, stronger than the usual rescale check | x8/x64 provably bit-identical (algebraic cancellation); x10/x3.7 measured bit-identical too |
 | E Attribution | **SHIP** | max\|ρ\| 0.0492 vs `BB_Squeeze_Age` (manifest), n=383,799 |
 | F Suites | this repo's named modules only (below) | — |

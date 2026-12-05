@@ -7,8 +7,9 @@ Ported `bubbleen_100` (Manis, Aktaruzzaman & Sassi 2017, Bubble Entropy, via Neu
 (18 tests) and `docs/BubbleenMeasured.md`, per issue #491's own formula. Scaffolded with
 `python docs/new_indicator.py statistics bubbleen_100`; the real computation, docstrings and tests
 replace the scaffold's placeholders. Gate E and the whole suites are explicitly deferred to the
-launcher, per the task's own instructions -- `docs/BubbleenMeasured.md` states Gate E as "pending,
-run by issue-solver after this session".
+launcher, per the task's own instructions -- `docs/BubbleenMeasured.md` stated Gate E as "pending,
+run by issue-solver after this session" at the time of this review; the launcher's measured SHIP
+was folded in afterwards (commit f14d09c).
 
 Verified before and after the review:
 
