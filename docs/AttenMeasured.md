@@ -4,9 +4,8 @@ How irregular the spacing between swing highs and swing lows is, over the last 1
 (low = swings arrive at a few fixed lengths, high = many different lengths). From a screen of
 time-series complexity libraries (2026-11-30). PandasTa issue #490.
 
-**Status: Gates A–D cleared on synthetic data. Gate E: pending, run by issue-solver after
-this session. Gate F: this repo's named test modules only (below); both repos' whole suites
-run by the launcher.**
+**Status: Gates A–E cleared (Gate E: SHIP, max|ρ| 0.4257 vs `ZIGZAG`, n=32,802). Gate F: this
+repo's named test modules only (below); both repos' whole suites run by the launcher.**
 
 Shipped: `pandas_ta/statistics/atten_100.py`, one column `ATTEN_{length}` (default `ATTEN_100`),
 nats, `>= 0`, at most `ln(length - 1)`. Tests: `tests/test_atten_100.py` (19). Numbers:
@@ -157,8 +156,23 @@ variants.
 | B Causality | pass | 9/9 offsets clean under a deterministic order-flip perturbation (the usual splice under-detects here, see Gate B); write-index mutant caught 9/9 |
 | C Reachability | synthetic only | 1,401/1,500 bars fire, 1,031 distinct, range [1.0629, 1.6824] vs ceiling ln(99)=4.5951. **Real-data counts owed.** |
 | D Scale-free | pass, stronger than the usual rescale check | x8/x64/x10/x3.7 ALL bit-identical (order-only arithmetic); squaring a positive close also bit-identical |
-| E Attribution | pending, run by issue-solver after this session | — |
+| E Attribution | **SHIP** | `ATTEN_100` max\|ρ\| 0.4257 vs `ZIGZAG` (`compute_all`), n=32,802; per-frame max median\|ρ\| 0.4150 (82 frames, 0.0% ≥0.90); well under the 0.76 ship line |
 | F Suites | this repo's named modules only (below) | — |
+
+## Gate E — measured 2026-12-05
+
+Run by the launcher: `is490-atten_100-023abb54`, 89 BIST frames, 687 comparators
+(329 `compute_all` + 358 `ml_features` manifest), pooled n=398,849.
+
+| column | max\|ρ\| | against | n | per-frame max median\|ρ\| | verdict |
+|---|---|---|---|---|---|
+| `ATTEN_100` | 0.4257 | `ZIGZAG` (`compute_all`) | 32,802 | 0.4150 (82 frames, 0.0% ≥0.90) | SHIP |
+
+Both the pooled and per-frame-median bands clear SHIP (<0.76): the issue's own warning to expect
+overlap with `TFZEROCROSS_20` / `TS_PEAKS_20_2` (sign-sequence-fixed extrema) and `ENTLZ_20` held
+at the synthetic-data level above (max 0.3875) and the top production comparator, `ZIGZAG`, is a
+different swing-detection family entirely and still stays well clear of the ship line. Ledger row
+recorded: `docs/gate_e_ledger.py record /home/tolga/.issue-solver/runs/20261205-082040-490/gatee/is490-atten_100-023abb54 --measured 2026-12-05`.
 
 ## Gate F
 
@@ -186,13 +200,10 @@ Whole suites: run by issue-solver in clean worktrees (see the PR body).
 
 ## To close
 
-1. Launcher runs Gate E; a receipt session records `docs/gate_e_ledger.py record <run dir>
-   --measured YYYY-MM-DD` and fills in this file's Gate E row with the measured max\|ρ\|, its
-   comparator and its sample size.
-2. Fill Gate C from real BIST frames (owner-only).
-3. Apply CLAUDE.md's thresholds (STRUCK ≥0.90 pooled or top-5 per-frame median; DISCLOSE_GAP
-   0.80–0.90; DISCLOSE 0.76–0.80; SHIP <0.76). On a revert, delete the module, export, `Category`
-   entry, accessor, test module and the dictionary row, and keep this file as the receipt.
-4. Regenerate `docs/indicators/atten_100.md` with `docs/gen_indicator_pages.py` (reads the parent
-   repo; owner-only).
-5. Run both suites.
+Closed 2026-12-05: Gate E measured SHIP, ledger row recorded, both gated suites green (below).
+Remaining, owner-only:
+
+1. Fill Gate C from real BIST frames.
+2. Regenerate `docs/indicators/atten_100.md` with `docs/gen_indicator_pages.py` (reads the parent
+   repo).
+3. Launcher runs both repos' whole suites in clean worktrees.
