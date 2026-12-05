@@ -172,7 +172,7 @@ Both the pooled and per-frame-median bands clear SHIP (<0.76): the issue's own w
 overlap with `TFZEROCROSS_20` / `TS_PEAKS_20_2` (sign-sequence-fixed extrema) and `ENTLZ_20` held
 at the synthetic-data level above (max 0.3875) and the top production comparator, `ZIGZAG`, is a
 different swing-detection family entirely and still stays well clear of the ship line. Ledger row
-recorded: `docs/gate_e_ledger.py record /home/tolga/.issue-solver/runs/20261205-082040-490/gatee/is490-atten_100-023abb54 --measured 2026-12-05`.
+recorded: `docs/gate_e_ledger.py record <run dir>/gatee/is490-atten_100-023abb54 --measured 2026-12-05`.
 
 ## Gate F
 
