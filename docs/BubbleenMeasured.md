@@ -158,7 +158,7 @@ value read back out — none of this module's assertions pin a bit-equal count a
 ## Gate E — measured 2026-12-05, SHIP
 
 Run by the launcher (private Backtesting harness, 89 BIST frames, 687 comparators):
-`/home/tolga/.issue-solver/runs/20261205-160517-491/gatee/is491-bubbleen_100-5ec2399b`.
+`<run dir>/gatee/is491-bubbleen_100-5ec2399b`.
 
 | column | max\|ρ\| | against | n | per-frame max median \|ρ\| | verdict |
 |---|---|---|---|---|---|
