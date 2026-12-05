@@ -3,6 +3,7 @@ from .adnorm_100 import adnorm_100
 from .arch_lm import arch_lm
 from .atten_100 import atten_100
 from .bocpd import bocpd
+from .bubbleen_100 import bubbleen_100
 from .burst_250 import burst_250
 from .c22_acf_first_min import c22_acf_first_min
 from .c22_ami2 import c22_ami2

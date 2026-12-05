@@ -252,6 +252,7 @@ No counts are printed here (#331: a retyped or generated total is a line every p
 | `arch_lm` | C | `length=None` | `ARCHLM_100` SF | 100 | Engle's Lagrange-multiplier test for autoregressive conditional heteroskedasticity, over a rolling window of one-bar returns: regress the squared… |
 | `atten_100` | C | `length=None` | `ATTEN_100` SF | 99 | How irregular the spacing between swing highs and swing lows is, over the trailing `length` log closes: low when swings arrive at a few fixed… |
 | `bocpd` | C | — | `BOCPD_P5` SF<br>`BOCPD_RL` SF | 20 | How likely a regime change just happened in the log-return series, and how long the current regime has probably lasted, from Adams and MacKay's… |
+| `bubbleen_100` | C | `length=None` | `BUBBLEEN_100_6` SF | 100 | How much the spread of "how disordered is each 6-return vector" changes when the vector grows by one more return, over the trailing `length` log… |
 | `burst_250` | C | `length=None` | `BURST_250` SF | 250 | Whether big moves in the trailing `length`-return window arrive at regular spacing (-1), like a Poisson process (about 0), or in bursts (toward +1).… |
 | `c22_acf_first_min` | C | `length=None` | `C22ACFFIRSTMIN_100` ORD | 100 | Over the last `length` daily simple returns, read the sample autocorrelation at every lag `0 .. length - 1` and report the SMALLEST lag `k >= 1`… |
 | `c22_ami2` | C | `length=None` | `C22AMI2_100` SF | 100 | How much the bin a return falls into tells you about the bin the return TWO bars later falls into: cut the last `length` daily returns into 5 even… |
@@ -672,6 +673,7 @@ Indicators whose every column is `SF`, `BIN`, or `ORD` — no transformation nee
 - `arch_lm`
 - `atten_100`
 - `bocpd`
+- `bubbleen_100`
 - `burst_250`
 - `c22_acf_first_min`
 - `c22_ami2`
