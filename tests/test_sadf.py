@@ -16,13 +16,13 @@ What these tests pin, in order of how much it would hurt to lose them:
   accumulates X'X / X'Y sums across all 81 windows at once. Measured max
   absolute difference 2.6e-10 (CADFZ, length 100), aggregating 81 values per
   bar over 5 bars; 7.7e-9 (SADF) at length 7, min_length 6 (2 values/bar).
-* CAUSALITY by future-perturbation (31 offsets, two kinds of rewritten
+* CAUSALITY by future-perturbation (20 offsets, two kinds of rewritten
   future) and a write-index mutant (the per-window-length fill shifted one
   bar earlier) that the real module is clean of and the mutant is caught on.
 * SCALE-FREE: x8/x64 bit-identical (measured: `y = ln(close / first usable
   close)`, so a power-of-two price factor cancels in the division itself,
   not merely in exact-arithmetic OLS intercept absorption); x10/x3.7 within
-  1.8e-12 absolute (measured), NaN masks matching.
+  7.8e-13 absolute (measured), NaN masks matching.
 * EDGES: a flat (singular X'X) window and an exact-fit (e'e <= 0) window are
   both excluded from the 81-member set, not counted as NaN among them; a
   bar with every window excluded is NaN; a non-positive or NaN close poisons

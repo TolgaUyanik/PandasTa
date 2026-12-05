@@ -35,9 +35,8 @@ Source: Lopez de Prado, *Advances in Financial Machine Learning* (Wiley 2018), 1
 the backward-expanding supremum ADF of Phillips, Shi and Yu, "Testing for multiple bubbles",
 International Economic Review 2015 (17.4.2 itself); the quantile summary (17.4.2.4, QADF/QADFD)
 and the conditional summary (17.4.2.5, CADFZ) are the book's own additions. `length` (W) = 100
-and `min_length` (tau) = 20 are the owner's choice of 2026-11-29 (tau follows the
-Phillips-Shi-Yu rule r0 = 0.01 + 1.8/sqrt(T), 19 bars at T = 100; 20 is this port's +1 for the
-regression's own two-row loss). `q` = 0.95 and `v` = 0.025 are fixed, per the issue, and are
+and `min_length` (tau) = 20 are the owner's choice of 2026-11-29, rounded up from the
+Phillips-Shi-Yu rule r0 = 0.01 + 1.8/sqrt(T), 19 bars at T = 100. `q` = 0.95 and `v` = 0.025 are fixed, per the issue, and are
 not parameters. The book's "nc" ("only a constant") option is read literally as an intercept
 with no time trend, diverging from the book's own code, which fits no constant at all (owner's
 decision, issue #435).
@@ -94,8 +93,9 @@ tick-rounded, σ=1.5%/bar), default `length=100, min_length=20`:
 
 1,101 = 1,200 - 99 (the `length`-bar warm-up). Every column is non-constant.
 
-Real data (Gate E run, 89 BIST frames, 398,849 pooled bars): 390,038 non-NaN for all four
-columns, all non-zero, 1 degenerate frame.
+Real data (Gate E run, 89 BIST frames, 398,849 pooled bars, all 89 frames contributing):
+390,038 non-NaN for all four columns, all non-zero; 687 comparators, 1 of them degenerate
+(`squeeze_SQZ_NO`, constant; `degenerate.csv`).
 
 ## Gate D — scale-free
 
@@ -198,20 +198,26 @@ Command run (per the launcher's instruction, never the whole suite):
         tests/test_ml_companions.py tests/test_gate_e_ledger.py \
         tests/test_pine_coverage_csv.py tests/test_prose_counts_match_the_csvs.py
 
-Result: 1 failed, 2,119 passed, 7 skipped. The one failure is
+Result (pre-Gate-E): 1 failed, 2,119 passed, 7 skipped. The one failure was
 `tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one`, naming `sadf` —
-expected, not a finding: `sadf` is wired into `Category` and needs a Gate E row that does not
-exist yet.
+expected at that point: `sadf` was wired into `Category` with no Gate E row yet.
+
+Result (receipt session, after the Gate E row was recorded): re-ran the same command on this
+checkout — 1 failed, 2,144 passed, 7 skipped. The one failure is still
+`tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one`, but it now names
+`ovlp`, not `sadf`: a pre-existing, unrelated indicator owed its own Gate E row. `sadf` has its
+four rows in `docs/gate_e_ledger.csv` and no failing test names it.
 
 `python docs/measure_sadf_cpu.py` (the CPU-feature variant of the same module): 19 passed,
 0 failed.
+
+`python docs/gen_indicator_dictionary.py` was re-run to produce the `sadf` row at
+`docs/IndicatorDictionary.md:316` (live-probed, not hand-typed): warm-up 99 and all four
+columns `SF`, matching Gate D.
 
 Whole suites: run by issue-solver in clean worktrees (see the PR body).
 
 ## To close
 
-1. Launcher runs Gate E (`gate_e_overlap.py`) and records `docs/gate_e_ledger.csv`.
-2. A receipt session fills in the measured Gate E figures and the ledger row above, applies
-   CLAUDE.md's thresholds, and ships or reverts accordingly. A measured revert closes the issue
-   as well as a ship.
-3. Launcher runs both repos' whole suites in clean worktrees.
+Gate E measured SHIP (above), ledger row recorded. Remaining, launcher-only:
+1. Launcher runs both repos' whole suites in clean worktrees.
