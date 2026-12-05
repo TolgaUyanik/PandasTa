@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+from .adnorm_100 import adnorm_100
 from .arch_lm import arch_lm
 from .c22_acf_first_min import c22_acf_first_min
 from .c22_ami2 import c22_ami2
