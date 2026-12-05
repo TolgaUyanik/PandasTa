@@ -24,12 +24,16 @@ What this file pins, in order of how much it would hurt to lose:
   written loop and compares every bar and NaN mask on a 600-bar synthetic
   walk -- not just re-calling `_season_codes`. A second real-pipeline test
   drives a mid-series NaN through the actual `macd` call (not a hand-built
-  array) and pins that a single-bar histogram gap costs `seasons` exactly
-  one extra bar (it needs both `X[t]` and `X[t-1]`), nowhere else.
+  array) and measures that it does NOT reach the histogram: `ema`'s `ewm`
+  absorbs it, so `seasons`'s NaN mask is exactly the histogram's own 33-bar
+  warm-up plus one bar (34), the same "needs both `X[t]` and `X[t-1]`" cost
+  seen on the hand-built gap above, never a mid-series gap of its own.
 * **CAUSALITY** by future-perturbation over 20 cuts on a 600-bar walk: the
   real module leaks 0 bars; a mutant built by `importlib`-reading the module
   source and shifting its final write one bar ahead (`exec`'d in memory) is
-  proven live and then caught at every cut it can reach.
+  proven live and leaks at 12 of the 20 cuts -- visible only where the
+  perturbation flips the discrete code at that bar, so 12/20 is a floor, not
+  a ceiling.
 * **SCALE-FREE, exactly, not to a tolerance.** The output is a small integer
   code, not a continuum, so "scale-free" means the SAME code at every bar,
   not a close value: measured bit-identical (0 mismatches) under x8, x64,
@@ -106,16 +110,23 @@ def test_hand_computed_nan_gap_resets_the_two_value_requirement():
     assert np.isnan(out[2])
 
 
-def test_a_nan_in_the_middle_of_close_propagates_exactly_one_bar_further_than_the_histogram():
+def test_a_nan_in_the_middle_of_close_is_absorbed_by_macds_ewm_leaving_only_the_warmup_gap():
     """Drives a mid-series NaN through the real `macd` pipeline rather than a
-    hand-built `_season_codes` array. `season[t]` needs BOTH `X[t]` and
-    `X[t-1]`, so a single-bar histogram gap at `p` must make `season` NaN at
-    `p` AND `p + 1` (one bar further than the histogram itself), and nowhere
-    else -- no extra gap invented by `seasons`, no gap silently absorbed."""
+    hand-built `_season_codes` array. `ema` (pandas_ta/overlap/ema.py) is
+    `close.ewm(span=length, adjust=False).mean()`, and pandas' `ewm`
+    (`ignore_na=False`) carries the prior weighted mean through a NaN input
+    instead of emitting NaN, so the histogram stays finite at bar 150: this
+    input produces NO mid-series histogram gap. `seasons`'s NaN mask is
+    therefore exactly the histogram's own 33-bar warm-up plus one more bar
+    (34), because `season[t]` needs BOTH `X[t]` and `X[t-1]` -- the real gap
+    case (a NaN actually inside the histogram) is pinned on a hand-built
+    array by `test_hand_computed_nan_gap_resets_the_two_value_requirement`."""
     close = _close(n=200).copy()
     close.iloc[150] = np.nan
     hist = macd(close)["MACDh_12_26_9"]
     out = seasons(close)
+    assert int(hist.isna().sum()) == 33  # warm-up only: the NaN at 150 is absorbed by ewm
+    assert not hist.iloc[149:152].isna().any()
     expected_nan = hist.isna() | hist.isna().shift(1, fill_value=True)
     assert expected_nan.equals(out.isna())
     assert int(hist.isna().sum()) + 1 == int(out.isna().sum())
@@ -188,7 +199,11 @@ _REAL = importlib.import_module("pandas_ta.momentum.seasons")
 
 
 def _mutant():
-    """The module with its result read one bar AHEAD: a real non-causal implementation."""
+    """The module with its result read one bar AHEAD: a real non-causal
+    implementation. Leaks at 12 of the 20 cuts tried (`_reach`), visible
+    only where the perturbation flips the discrete code at that bar, so
+    12/20 is a floor, not a ceiling -- the other 8 cuts land where the
+    season code did not flip, not where causality held."""
     src = open(_REAL.__file__, encoding="utf-8").read()
     line = "    result.name = "
     assert src.count(line) == 1, "update the mutant: the module's final write moved"

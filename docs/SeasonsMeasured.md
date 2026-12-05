@@ -29,7 +29,7 @@ Both are the issue's stated choices, not something measured here.
 
 | Gate | Result | Evidence |
 |---|---|---|
-| A Correctness | pass (weakest kind: hand fixture, no library oracle) | Seven hand-computed cases on `_season_codes` (one per phase, flat-carry, flat-with-nothing-to-carry, a mid-series NaN gap on a hand-built array) plus an independently-written reference loop against the real `MACDh_12_26_9` on a 600-bar synthetic walk, matching every bar and NaN mask (`test_matches_an_independent_loop`), plus a real-pipeline mid-series-NaN test: a single-bar gap in the real histogram costs `seasons` exactly one extra bar, nowhere else (`test_a_nan_in_the_middle_of_close_propagates_exactly_one_bar_further_than_the_histogram`) |
+| A Correctness | pass (weakest kind: hand fixture, no library oracle) | Seven hand-computed cases on `_season_codes` (one per phase, flat-carry, flat-with-nothing-to-carry, a mid-series NaN gap on a hand-built array) plus an independently-written reference loop against the real `MACDh_12_26_9` on a 600-bar synthetic walk, matching every bar and NaN mask (`test_matches_an_independent_loop`), plus a real-pipeline mid-series-NaN test measuring that a single `close` NaN does NOT reach the histogram -- `ema`'s `ewm` absorbs it -- so `seasons`'s NaN mask is exactly the histogram's own 33-bar warm-up plus one bar (34), the real gap case being pinned separately on the hand-built array (`test_a_nan_in_the_middle_of_close_is_absorbed_by_macds_ewm_leaving_only_the_warmup_gap`) |
 | B Causality | pass | Future-perturbation over 20 cuts (100..575 step 25) on a 600-bar walk: real module leaks **0/20**; a mutant (module source read via `importlib`, final write shifted one bar ahead, `exec`'d in memory) leaks **12/20** — the mutant is only visible at a cut when the perturbation flips the discrete code at that bar, so 12/20 is a floor, not a ceiling: 8 cuts are silent by construction (no code flip there), not by causality |
 | C Reachability | synthetic + real (from the Gate E run) | Synthetic: 1,000-bar walk (seed 0): 966 of 1,000 bars assigned (34 NaN warm-up), split 230 / 259 / 226 / 251 across the four codes; no flat histogram bars occurred on this continuous-float walk, so the carry-over rule is pinned only by the hand-computed fixtures, not by this run. Real data, from this Gate E run: 395,823 of 398,849 pooled bars non-NaN over the 89 BIST frames, all 395,823 non-zero (`overlap_max.csv` `non_nan`/`non_zero`) |
 | D Scale-free | pass, exact (not a tolerance) | The output is a small integer code, so "scale-free" means the identical code at every bar under a positive rescale: 0 value mismatches, matching NaN masks, at ×8, ×64, ×10 and ×3.7 on the same 1,000-bar walk. `0 < fires < n`: 966 of 1,000 synthetic bars, four distinct codes (`test_warmup_and_value_spread_measured_on_a_1000_bar_walk`); separately, `test_produces_values_and_is_not_constant` pins `nunique() > 1` on a 600-bar walk. The real-bar figure, 395,823 of 398,849 non-NaN (`overlap_max.csv` `non_nan`/`non_zero`), is from the Gate E ledger run, not from a committed test |
@@ -41,10 +41,11 @@ Both are the issue's stated choices, not something measured here.
 Commands run in the receipt session (after recording the Gate E ledger row):
 
     python -m pytest -q tests/test_seasons.py tests/test_readme_counts.py tests/test_altport2_ports.py tests/test_wiring_accessors.py tests/test_ml_companions.py tests/test_gate_e_ledger.py tests/test_pine_coverage_csv.py tests/test_prose_counts_match_the_csvs.py
-    -> 1 failed, 2177 passed, 7 skipped
+    -> 1 failed, 2184 passed, 7 skipped
     (the 1 failure is tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one,
     naming 'ovlp', a pre-existing unrelated indicator missing its own ledger row -- seasons's
-    row is present and this test's seasons-specific check passes)
+    row is present and this test's seasons-specific check passes; recording the ledger row adds
+    the 7 parametrisations over it, which is why this run shows 2184, not the pre-record 2177)
 
     python docs/measure_seasons_cpu.py
     (tests/test_seasons.py with NPY_DISABLE_CPU_FEATURES = AVX512F AVX512_SKX AVX2 FMA3,
