@@ -248,6 +248,7 @@ No counts are printed here (#331: a retyped or generated total is a line every p
 |---|---|---|---|---|---|
 | `adnorm_100` | C | `length=None` | `ADNORM_100` SF | 100 | How far the last `length` daily log returns are from a normal distribution, weighting the whole empirical CDF rather than one point of it, so tails,… |
 | `arch_lm` | C | `length=None` | `ARCHLM_100` SF | 100 | Engle's Lagrange-multiplier test for autoregressive conditional heteroskedasticity, over a rolling window of one-bar returns: regress the squared… |
+| `atten_100` | C | `length=None` | `ATTEN_100` SF | 99 | How irregular the spacing between swing highs and swing lows is, over the trailing `length` log closes: low when swings arrive at a few fixed… |
 | `c22_acf_first_min` | C | `length=None` | `C22ACFFIRSTMIN_100` ORD | 100 | Over the last `length` daily simple returns, read the sample autocorrelation at every lag `0 .. length - 1` and report the SMALLEST lag `k >= 1`… |
 | `c22_ami2` | C | `length=None` | `C22AMI2_100` SF | 100 | How much the bin a return falls into tells you about the bin the return TWO bars later falls into: cut the last `length` daily returns into 5 even… |
 | `c22_ami_timescale` | C | `length=None` | `C22AMITIMESCALE_100` ORD | 100 | How soon the last `length` daily returns stop looking like their own lagged copy: for each lag 1 .. 40, correlate the window with itself shifted by… |
@@ -657,6 +658,7 @@ Indicators whose every column is `SF`, `BIN`, or `ORD` — no transformation nee
 - `ytd_ret`
 - `adnorm_100`
 - `arch_lm`
+- `atten_100`
 - `c22_acf_first_min`
 - `c22_ami2`
 - `c22_ami_timescale`
