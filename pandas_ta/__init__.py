@@ -231,6 +231,7 @@ Category = {
         "adnorm_100",
         "arch_lm",
         "atten_100",
+        "burst_250",
         "c22_acf_first_min",
         "c22_ami2",
         "c22_ami_timescale",
