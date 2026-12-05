@@ -4,9 +4,9 @@ How far the last 100 daily log returns are from a normal distribution, weighting
 empirical CDF, so tails, skew and bimodality all raise it (near 0 = normal-looking). From a
 screen of astronomy light-curve feature libraries (2026-11-30). PandasTa issue #489.
 
-**Status: Gates A–D cleared on synthetic data. Gate E: pending, run by issue-solver after
-this session. Gate F: this repo's named test modules only (below); both repos' whole suites
-run by the launcher.**
+**Status: Gates A–D cleared on synthetic data. Gate E: SHIP (max|ρ| 0.3481 vs `mcgd`, n
+389,949 — below the 0.76 ship line). Gate F: this repo's named test modules only (below);
+both repos' whole suites run by the launcher.**
 
 Shipped: `pandas_ta/statistics/adnorm_100.py`, one column `ADNORM_{length}` (default
 `ADNORM_100`), `>= 0` up to floating rounding at the clip boundary. Tests:
@@ -123,6 +123,22 @@ synthetic walks, so this is a sanity check on the issue's own request, not Gate 
 ship/revert signal: Gate E's real decision is the launcher's run against the full 687-comparator
 production set on the 89 frozen BIST frames.
 
+## Gate E — attribution (launcher run, 2026-12-05)
+
+Spearman ρ of `ADNORM_100` against the engine's 687-comparator set (329 `compute_all` ∪ 358
+`ml_features` manifest), over the 89 frozen ALTPORT-1 BIST frames. Run dir:
+`is489-adnorm_100-9ecb4250`.
+
+| metric | value |
+|---|---|
+| pooled max\|ρ\| | 0.3481, vs `mcgd` (n=389,949) |
+| per-frame max median \|ρ\| | 0.2870, vs `BB_Lower` (89 frames) |
+| % of frames with \|ρ\| ≥ 0.90 | 0.0% |
+| verdict | **SHIP** (< 0.76 pooled and < 0.90 per-frame median — both bands clear) |
+
+Recorded in `docs/gate_e_ledger.csv` via `python docs/gate_e_ledger.py record <run dir>
+--measured 2026-12-05`. Column ships as-is; no revert needed.
+
 ## Cost
 
 5,000-bar synthetic walk, default `length=100`, best of 5: 52.9 ms. The `np.frompyfunc(math.erf)`
@@ -147,7 +163,7 @@ input scaled by an exact power of two.
 | B Causality | pass | 16/16 offsets clean; write-index mutant caught 16/16 |
 | C Reachability | synthetic only | 1,400/1,500 bars fire, range [0.1620, 1.2217]. **Real-data counts owed.** |
 | D Scale-free | pass | x8/x64 bit-identical; x10/x3.7 max\|diff\| 4.43e-14; 1,400 distinct values |
-| E Attribution | pending, run by issue-solver after this session | — |
+| E Attribution | SHIP | max\|ρ\| 0.3481 vs `mcgd` (pooled, n=389,949); per-frame max median \|ρ\| 0.2870 vs `BB_Lower` (89 frames, 0.0% of frames ≥0.90) |
 | F Suites | this repo's named modules only (below) | — |
 
 ## Gate F
@@ -159,11 +175,15 @@ Command run (per the launcher's instruction, never the whole suite):
         tests/test_ml_companions.py tests/test_gate_e_ledger.py \
         tests/test_pine_coverage_csv.py tests/test_prose_counts_match_the_csvs.py
 
-Result: 1 failed, 2095 passed, 7 skipped. The one failure is
-`tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one` — expected, not a
-finding: `adnorm_100` is in `Category` and has no ledger row yet, which is exactly what that test
-checks for. It clears once the launcher's Gate E run lands and a later receipt session records
-the row with `docs/gate_e_ledger.py record`.
+First run (before the Gate E row existed): 1 failed, 2095 passed, 7 skipped, on
+`tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one` for a missing
+`adnorm_100` row — expected, cleared once this receipt session recorded the row with
+`docs/gate_e_ledger.py record` (see Gate E above).
+
+Re-run after recording: 1 failed, 2102 passed, 7 skipped. The remaining failure is the same
+test, now for `ovlp` — an unrelated indicator from issue #514 (candles, already on `dev` before
+this branch) with no Gate E ledger row of its own; not caused by this port and out of this
+session's file scope.
 
 `python docs/measure_adnorm_100_cpu.py` (the CPU-feature variant of the same module): 19 passed,
 0 failed.
@@ -172,13 +192,9 @@ Whole suites: run by issue-solver in clean worktrees (see the PR body).
 
 ## To close
 
-1. Launcher runs Gate E; a receipt session records `docs/gate_e_ledger.py record <run dir>
-   --measured YYYY-MM-DD` and fills in this file's Gate E row with the measured max\|ρ\|, its
-   comparator and its sample size.
-2. Fill Gate C from real BIST frames (owner-only).
-3. Apply CLAUDE.md's thresholds (STRUCK ≥0.90 pooled or top-5 per-frame median; DISCLOSE_GAP
-   0.80–0.90; DISCLOSE 0.76–0.80; SHIP <0.76). On a revert, delete the module, export, `Category`
-   entry, accessor, test module and the dictionary row, and keep this file as the receipt.
-4. Regenerate `docs/indicators/adnorm_100.md` with `docs/gen_indicator_pages.py` (reads the
-   parent repo; owner-only).
-5. Run both suites.
+Gate E landed SHIP (above); `ADNORM_100` ships as-is, no revert. Still open, owner-only:
+
+1. Fill Gate C from real BIST frames.
+2. Regenerate `docs/indicators/adnorm_100.md` with `docs/gen_indicator_pages.py` (reads the
+   parent repo).
+3. Both repos' whole suites, run by the launcher in clean worktrees.
