@@ -17,8 +17,9 @@ What these pin, in order of how much it would hurt to lose:
 * CAUSALITY by future-perturbation (a splice onto an independent random
   path, the style this value-reading column -- unlike `atten_100`'s
   order-only one -- is expected to catch) and a mutant (the window-to-bar
-  write index moved one bar earlier) proved live and caught at every
-  offset.
+  write index moved one bar earlier) proved live and caught at a measured,
+  strictly positive subset of swept offsets (3 of 9) -- never all of them
+  and never zero, per `_leaks`'s own docstring below.
 * SCALE-FREE: bit-identical under x8/x64 (provably, an exact float
   multiply through the log-ratio); measured within tolerance under x10/x3.7.
 * Edge cases: NaN until `length + 1` closes; a flat window (sigma == 0) is
