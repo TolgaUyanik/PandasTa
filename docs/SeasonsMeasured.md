@@ -29,11 +29,11 @@ Both are the issue's stated choices, not something measured here.
 
 | Gate | Result | Evidence |
 |---|---|---|
-| A Correctness | pass (weakest kind: hand fixture, no library oracle) | Six hand-computed cases on `_season_codes` (one per phase, flat-carry, flat-with-nothing-to-carry, a mid-series NaN gap on a hand-built array) plus an independently-written reference loop against the real `MACDh_12_26_9` on a 600-bar synthetic walk, matching every bar and NaN mask (`test_matches_an_independent_loop`), plus a real-pipeline mid-series-NaN test: a single-bar gap in the real histogram costs `seasons` exactly one extra bar, nowhere else (`test_a_nan_in_the_middle_of_close_propagates_exactly_one_bar_further_than_the_histogram`) |
-| B Causality | pass | Future-perturbation over 20 cuts (100..575 step 25) on a 600-bar walk: real module leaks **0/20**; a mutant (module source read via `importlib`, final write shifted one bar ahead, `exec`'d in memory) leaks **12/20** — proven live, not a degenerate always-constant mutant, and caught on every cut it can reach |
-| C Reachability | synthetic only | 1,000-bar walk (seed 0): 966 of 1,000 bars assigned (34 NaN warm-up), split 230 / 259 / 226 / 251 across the four codes; no flat histogram bars occurred on this continuous-float walk, so the carry-over rule is pinned only by the hand-computed fixtures, not by this run. **Real-data counts owed.** |
-| D Scale-free | pass, exact (not a tolerance) | The output is a small integer code, so "scale-free" means the identical code at every bar under a positive rescale: 0 value mismatches, matching NaN masks, at ×8, ×64, ×10 and ×3.7 on the same 1,000-bar walk |
-| E Attribution | DISCLOSE_GAP | `SEASON_12_26_9`: max \|ρ\| 0.8948 against `MACD_Hist_Dir` (manifest comparator set, n=395823); per-frame max median \|ρ\| 0.8948 against the same comparator, 89 frames, 0.0% of frames ≥ 0.90. Band per CLAUDE.md: 0.80 ≤ ρ < 0.90 → DISCLOSE_GAP, ships with disclosure (not STRUCK: pooled \|ρ\| < 0.90 and no top-5 comparator's per-frame median ≥ 0.90) |
+| A Correctness | pass (weakest kind: hand fixture, no library oracle) | Seven hand-computed cases on `_season_codes` (one per phase, flat-carry, flat-with-nothing-to-carry, a mid-series NaN gap on a hand-built array) plus an independently-written reference loop against the real `MACDh_12_26_9` on a 600-bar synthetic walk, matching every bar and NaN mask (`test_matches_an_independent_loop`), plus a real-pipeline mid-series-NaN test: a single-bar gap in the real histogram costs `seasons` exactly one extra bar, nowhere else (`test_a_nan_in_the_middle_of_close_propagates_exactly_one_bar_further_than_the_histogram`) |
+| B Causality | pass | Future-perturbation over 20 cuts (100..575 step 25) on a 600-bar walk: real module leaks **0/20**; a mutant (module source read via `importlib`, final write shifted one bar ahead, `exec`'d in memory) leaks **12/20** — the mutant is only visible at a cut when the perturbation flips the discrete code at that bar, so 12/20 is a floor, not a ceiling: 8 cuts are silent by construction (no code flip there), not by causality |
+| C Reachability | synthetic + real (from the Gate E run) | Synthetic: 1,000-bar walk (seed 0): 966 of 1,000 bars assigned (34 NaN warm-up), split 230 / 259 / 226 / 251 across the four codes; no flat histogram bars occurred on this continuous-float walk, so the carry-over rule is pinned only by the hand-computed fixtures, not by this run. Real data, from this Gate E run: 395,823 of 398,849 pooled bars non-NaN over the 89 BIST frames, all 395,823 non-zero (`overlap_max.csv` `non_nan`/`non_zero`) |
+| D Scale-free | pass, exact (not a tolerance) | The output is a small integer code, so "scale-free" means the identical code at every bar under a positive rescale: 0 value mismatches, matching NaN masks, at ×8, ×64, ×10 and ×3.7 on the same 1,000-bar walk. `0 < fires < n`: 966 of 1,000 synthetic bars, four distinct codes (`test_warmup_and_value_spread_measured_on_a_1000_bar_walk`); separately, `test_produces_values_and_is_not_constant` pins `nunique() > 1` on a 600-bar walk. The real-bar figure, 395,823 of 398,849 non-NaN (`overlap_max.csv` `non_nan`/`non_zero`), is from the Gate E ledger run, not from a committed test |
+| E Attribution | DISCLOSE_GAP | `SEASON_12_26_9`: max \|ρ\| 0.8948 against `MACD_Hist_Dir` (manifest comparator set, n=395823); per-frame max median \|ρ\| 0.8948 against the same comparator, 89 frames, 0.0% of frames ≥ 0.90. The overlap is uniform, not pooled-only: all 89 frames sit at \|ρ\| ≥ 0.80, per-frame range 0.8939-0.8957 (`perframe.csv`). Band per CLAUDE.md: 0.80 ≤ ρ < 0.90 → DISCLOSE_GAP, ships with disclosure (not STRUCK: pooled \|ρ\| < 0.90 and no top-5 comparator's per-frame median ≥ 0.90) |
 | F Suites | this repo only, named modules | see below |
 
 ## Gate F
@@ -58,10 +58,13 @@ Whole suites: run by issue-solver in clean worktrees (see the PR body).
 `Category["momentum"]` carries `seasons`; `df.ta.seasons()` forwards `fast`/`slow`/`signal`
 under their own names (`tests/test_wiring_accessors.py`, `tests/test_seasons.py::test_wired_into_the_accessor`).
 `docs/IndicatorDictionary.md` classifies `SEASON_12_26_9` as `ORD` (small observed
-cardinality) and lists `seasons` in the feed-ready shortlist — no ML companion is called
-for by `docs/MLCompanionContract.md`'s three shapes (bounded oscillator / price-scaled
-overlay / event flag); a four-state cyclic label fits none of them, and the contract does
-not mandate a companion for every indicator.
+cardinality) and lists `seasons` in the feed-ready shortlist — `ORD` is the nearest tag
+the generator's vocabulary carries for a 4-state cyclic code; it has no cyclic tag to
+offer, so the dictionary should not be read as asserting 1 < 2 < 3 < 4. A consumer should
+one-hot the code rather than feed it ordered. No ML companion is called for by
+`docs/MLCompanionContract.md`'s three shapes (bounded oscillator / price-scaled overlay /
+event flag); a four-state cyclic label fits none of them, and the contract does not
+mandate a companion for every indicator.
 
 ## Gate E disclosure
 
@@ -69,10 +72,11 @@ not mandate a companion for every indicator.
 and 0.8948 per-frame median across 89 frames. Expected: `MACD_Hist_Dir` already encodes the
 histogram's rising/falling direction, which is half of `seasons`'s own formula (the other
 half is the zero-line side), so the two columns measure overlapping information by
-construction. Banded DISCLOSE_GAP (0.80 ≤ ρ < 0.90), not STRUCK (needs pooled \|ρ\| ≥ 0.90,
-or a top-5 comparator's per-frame median ≥ 0.90 — neither holds here: 0.0% of the 89 frames
-reach 0.90). Shipped per the issue's "Done when": Gates A-F cleared with the numbers in this
-file.
+construction. The overlap is uniform, not pooled-only: all 89 frames sit at \|ρ\| ≥ 0.80,
+per-frame range 0.8939-0.8957 (`perframe.csv`); 0.0% reach the 0.90 STRUCK line. Banded
+DISCLOSE_GAP (0.80 ≤ ρ < 0.90), not STRUCK (needs pooled \|ρ\| ≥ 0.90, or a top-5
+comparator's per-frame median ≥ 0.90 — neither holds here). Shipped per the issue's
+"Done when": Gates A-F cleared with the numbers in this file.
 
 ## To close
 

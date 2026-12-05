@@ -14,7 +14,7 @@ computed by hand from the definition in the issue body:
 
 What this file pins, in order of how much it would hurt to lose:
 
-* **The six hand-computed cases** (`test_hand_computed_*`) exercise
+* **The seven hand-computed cases** (`test_hand_computed_*`) exercise
   `_season_codes` directly on crafted histogram arrays, independent of
   `macd`: one for each of the four phases, one flat-carry, one flat-with-
   nothing-to-carry (the issue's unassigned case), and one mid-series NaN
