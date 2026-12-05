@@ -2017,6 +2017,11 @@ class AnalysisIndicators(BasePandasObject):
         return self._post_process(result, **kwargs)
 
     # Statistics
+    def adnorm_100(self, length=None, offset=None, **kwargs):
+        close = self._get_column(kwargs.pop("close", "close"))
+        result = adnorm_100(close=close, length=length, offset=offset, **kwargs)
+        return self._post_process(result, **kwargs)
+
     def arch_lm(self, length=None, offset=None, **kwargs):
         close = self._get_column(kwargs.pop("close", "close"))
         result = arch_lm(close=close, length=length, offset=offset, **kwargs)

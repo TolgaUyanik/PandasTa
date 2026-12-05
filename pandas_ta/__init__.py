@@ -228,6 +228,7 @@ Category = {
         "ytd_ret",
     ],
     "statistics": [
+        "adnorm_100",
         "arch_lm",
         "c22_acf_first_min",
         "c22_ami2",
