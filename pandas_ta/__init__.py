@@ -140,6 +140,7 @@ Category = {
         "rsi_divergence",
         "rsx",
         "rvgi",
+        "seasons",
         "sk_fcb_pos",
         "sk_rocwb_ratio",
         "slope",

@@ -148,6 +148,7 @@ No counts are printed here (#331: a retyped or generated total is a line every p
 | `rsi_divergence` | H/L/C | `rsi_length=None`, `pivot_left=None`, `pivot_right=None`, `min_lookback=None`, `max_lookback=None`, `rsi_oversold=None`, `rsi_overbought=None` | `RSIDIV_BULL_14_4_4` BIN<br>`RSIDIV_BEAR_14_4_4` CONST | 0 | Classic RSI/price divergence: a confirmed price pivot low that undercuts the PRIOR pivot low (a lower low) while RSI at that same pivot bar sits… |
 | `rsx` | C | `length=None`, `drift=None` | `RSX_14` SF | 13 | The Relative Strength Xtra is based on the popular RSI indicator and inspired by the work Jurik Research. The code implemented is based on published… |
 | `rvgi` | O/H/L/C | `length=None`, `swma_length=None` | `RVGI_14_4` SF<br>`RVGIs_14_4` SF | 19 | The Relative Vigor Index attempts to measure the strength of a trend relative to its closing price to its trading range. It is based on the belief… |
+| `seasons` | C | `fast=None`, `slow=None`, `signal=None` | `SEASON_12_26_9` ORD | 34 | Alexander Elder's four-phase read of an oscillator's slope and side of its centre line, from *The New Trading for a Living* (Wiley, 2014), chapter… |
 | `sk_fcb_pos` | H/L/C | — | `SK_FCB_POS_2` SF | 10 | Where close sits between the last confirmed fractal low and the last confirmed fractal high: 0 at the lower band, 1 at the upper band. |
 | `sk_rocwb_ratio` | C | `length=None`, `band_length=None` | `SK_ROCWB_RATIO_20_5` SF | 24 | The 20-bar Rate of Change divided by the root mean square of its own last 5 readings: today's move against how big recent moves have been. |
 | `slope` | C | `length=None`, `as_angle=None`, `to_degrees=None`, `vertical=None` | `SLOPE_1` PX | 1 | Returns the slope of a series of length n. Can convert the slope to angle. Default: slope. |
@@ -626,6 +627,7 @@ Indicators whose every column is `SF`, `BIN`, or `ORD` — no transformation nee
 - `rsi`
 - `rsx`
 - `rvgi`
+- `seasons`
 - `sk_fcb_pos`
 - `sk_rocwb_ratio`
 - `smi`
