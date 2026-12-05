@@ -4,8 +4,8 @@ How much the spread of "how disordered is each 6-return vector" changes when the
 one more return, over 100 bars (rank-based; ignores return size). From a screen of time-series
 complexity libraries (2026-11-30). PandasTa issue #491.
 
-**Status: Gates A–D cleared. Gate E: pending, run by issue-solver after this session. Gate F: this
-repo's named test modules only (below); both repos' whole suites run by the launcher.**
+**Status: Gates A–E cleared, SHIP. Gate F: this repo's named test modules only (below); both
+repos' whole suites run by the launcher.**
 
 Shipped: `pandas_ta/statistics/bubbleen_100.py`, one column `BUBBLEEN_{length}_6` (default
 `BUBBLEEN_100_6`), nats, bounded in `[-ln(16)/ln(7/5), ln(22)/ln(7/5)] = [-8.2402, 9.1866]` (a direct
@@ -148,16 +148,20 @@ value read back out — none of this module's assertions pin a bit-equal count a
 | B Causality | pass | 8/8 offsets clean under a deterministic global-extreme perturbation (the usual splice under-detects here, see Gate B); write-index mutant caught 8/8 |
 | C Reachability | synthetic only; real-data owed | 1,400/1,500 bars fire, 1,304 distinct, range [0.0771, 0.9723] vs derived bound [-8.2402, 9.1866] |
 | D Scale-free | pass, stronger than the usual rescale check | x8/x64 provably bit-identical (algebraic cancellation); x10/x3.7 measured bit-identical too |
-| E Attribution | **pending** | run by issue-solver after this session |
+| E Attribution | **SHIP** | max\|ρ\| 0.0492 vs `BB_Squeeze_Age` (manifest), n=383,799 |
 | F Suites | this repo's named modules only (below) | — |
 
-## Gate E — pending, run by issue-solver after this session
+## Gate E — measured 2026-12-05, SHIP
 
-Per the rules governing this session: Gate E (the private Backtesting harness, 89 BIST frames, 687
-comparators) is run by the launcher, not by this session, and never from this worktree. Until that
-run lands and its ledger row is recorded, `tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one`
-fails naming `bubbleen_100` as owed — expected, not a finding (it also names `ovlp`, a pre-existing
-owed row from an earlier merged port, unrelated to this one).
+Run by the launcher (private Backtesting harness, 89 BIST frames, 687 comparators):
+`/home/tolga/.issue-solver/runs/20261205-160517-491/gatee/is491-bubbleen_100-5ec2399b`.
+
+| column | max\|ρ\| | against | n | per-frame max median \|ρ\| | verdict |
+|---|---|---|---|---|---|
+| `BUBBLEEN_100_6` | 0.0492 | `BB_Squeeze_Age` (manifest) | 383,799 | 0.0790 (`BB_Squeeze_Age`, 89 frames, 0.0% ≥0.90) | **SHIP** |
+
+0.0492 is far under the 0.76 ship line (CLAUDE.md Gate E bands). Recorded into
+`docs/gate_e_ledger.csv` (`python docs/gate_e_ledger.py record <run dir> --measured 2026-12-05`).
 
 ## Gate F
 
@@ -168,11 +172,11 @@ Command run (per the launcher's instruction, never the whole suite):
         tests/test_ml_companions.py tests/test_gate_e_ledger.py \
         tests/test_pine_coverage_csv.py tests/test_prose_counts_match_the_csvs.py
 
-Result: 1 failed, 2110 passed, 7 skipped. The one failure is
-`tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one`, naming
-`['bubbleen_100', 'ovlp']` as owed — `bubbleen_100` is this port's own pending Gate E row (expected,
-see above); `ovlp` is pre-existing (also named as owed in `docs/AttenMeasured.md`'s Gate F section,
-merged into `dev` ahead of this branch, out of this port's file scope).
+Result (after the Gate E ledger row was recorded): 1 failed, 2125 passed, 7 skipped. The one
+failure is `tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one`, naming only
+`['ovlp']` as owed — pre-existing (also named as owed in `docs/AttenMeasured.md`'s Gate F section,
+merged into `dev` ahead of this branch, out of this port's file scope). `bubbleen_100` no longer
+appears in that list: its ledger row is recorded.
 
 `python docs/measure_bubbleen_100_cpu.py` (the CPU-feature variant of the same module): 18 passed,
 0 failed.
@@ -184,12 +188,9 @@ Whole suites: run by issue-solver in clean worktrees (see the PR body).
 
 ## To close
 
-This port ships through Gates A–D with this receipt; the module, its tests and the wiring are
-committed. Remaining, owed to the launcher and a later receipt session:
+This port ships through Gates A–E with this receipt; the module, its tests and the wiring are
+committed; the Gate E ledger row is recorded (`docs/gate_e_ledger.csv`). Remaining:
 
-1. The launcher's Gate E run against the 89 BIST frames and 687 comparators.
-2. A ledger row recorded from that run (`docs/gate_e_ledger.py record <run dir> --measured
-   YYYY-MM-DD`), with the SHIP/DISCLOSE/STRUCK verdict filled in here.
-3. Both repos' whole suites in clean worktrees.
-4. Regenerate `docs/indicators/bubbleen_100.md` with `docs/gen_indicator_pages.py` (owner-only, reads
+1. Both repos' whole suites in clean worktrees (the launcher).
+2. Regenerate `docs/indicators/bubbleen_100.md` with `docs/gen_indicator_pages.py` (owner-only, reads
    the parent repo).
