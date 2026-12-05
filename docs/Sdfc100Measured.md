@@ -7,7 +7,7 @@ set of break points. PandasTa issue #437 (SDFC-100).
 **Status: Gates A-E cleared (SHIP), wired, tested. Gate F: this repo's named test modules only
 (below); both repos' whole suites run by the launcher.**
 
-Shipped: `pandas_ta/statistics/sdfc_100.py`, one column `SDFC_{length}_{trim*100}` (default
+Shipped: `pandas_ta/statistics/sdfc_100.py`, one column `SDFC_{length}_{int(round(trim*100))}` (default
 `SDFC_100_15`), t-statistic units, scale-free. Tests: `tests/test_sdfc_100.py` (19). Numbers:
 `python docs/measure_sdfc_100_scratch.py` and `python docs/measure_sdfc_100_cpu.py`.
 Environment: Python 3.11, pandas 2.3.3, numpy 2.5.4. Measured 2026-12-05.
@@ -74,7 +74,7 @@ A mutant moves the window's write one bar earlier (`values[length - 1:] = sdfc_c
 `values[length - 2:-1] = sdfc_core`, source read and `exec`'d in memory, never a hand copy):
 proved live (differs from the real module on the same input) and caught at **20 of 20** offsets.
 
-## Gate C — reachability (synthetic; real-data count from Gate E)
+## Gate C — reachability
 
 Measured on the test suite's 1,200-bar walk (seed 11, tick-rounded, σ=1.5%/bar), default
 `length=100, trim=0.15`:
@@ -85,8 +85,9 @@ Measured on the test suite's 1,200-bar walk (seed 11, tick-rounded, σ=1.5%/bar)
 
 1,101 = 1,200 - 99 (the `length`-bar warm-up). Not constant.
 
-Real data: owed to Gate E (owner/launcher-only run against the 89 frozen BIST frames); not
-measured here.
+Real data (Gate E run, 89 BIST frames, 398,849 pooled bars): 390,038 non-NaN, all 390,038
+non-zero, for `SDFC_100_15` (`gatee/is437-sdfc_100-ddcd8df1/overlap_max.csv`); 687 comparators,
+1 degenerate (`squeeze_SQZ_NO`, constant).
 
 ## Gate D — scale-free
 
@@ -148,7 +149,7 @@ no assertion in this module pins a bit-equal count across CPU variants.
 |---|---|---|
 | A Correctness | pass (math source kind) | independent per-break-point loop, max abs diff 4.44e-16 (length 100); flat window and near-exact-fit break point both correctly excluded |
 | B Causality | pass | real module 0/20 offsets leak; write-index mutant live and caught 20/20 |
-| C Reachability | synthetic measured, real-data owed to Gate E | synthetic: 1,101/1,200 fire, all distinct |
+| C Reachability | pass | synthetic: 1,101/1,200 fire, all distinct; real data (Gate E): 390,038/398,849 non-NaN, all non-zero |
 | D Scale-free | pass | x8/x64 bit-identical; x10/x3.7 max abs diff 1.82e-14..1.91e-14 |
 | E Attribution | **SHIP** | pooled max \|rho\| 0.3883 vs `Dist_to_AVWAP_Low_pct` (n=390,019); per-frame max median \|rho\| 0.3993, same comparator, 89 frames, 0.0% of frames >= 0.90 |
 | F Suites | this repo's named modules only (below) | — |

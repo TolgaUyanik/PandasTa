@@ -26,7 +26,8 @@ subagent lane (overlapping file scope: `pandas_ta/__init__.py`, `pandas_ta/core.
 `pandas_ta/statistics/__init__.py` are shared touch points for any statistics port, and the task
 needs main-context judgment throughout: deriving the vectorized suffix-sum formula from the
 issue's per-break-point regression, and the mathematical argument in the module docstring about
-why "sum(z^2) = 0" and "zero residual sum" coincide for this anchored model).
+the skip conditions (the first draft's "they coincide" claim was wrong; see `01-sdfc-100.md`,
+round 1)).
 
 ## Files touched
 
