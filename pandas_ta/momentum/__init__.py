@@ -67,6 +67,7 @@ from .rsi import rsi
 from .rsi_divergence import rsi_divergence
 from .rsx import rsx
 from .rvgi import rvgi
+from .seasons import seasons
 from .sk_fcb_pos import sk_fcb_pos
 from .sk_rocwb_ratio import sk_rocwb_ratio
 from .slope import slope
