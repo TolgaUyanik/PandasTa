@@ -70,7 +70,7 @@ proved live and caught at 9 of 9 offsets under the deterministic-flip perturbati
 ## Gate C — reachability
 
 89 frozen ALTPORT-1 BIST frames, 398,849 pooled bars: 390,038 non-NaN and 390,038 non-zero
-(`overlap_max.csv` of run `is490-atten_100-023abb54`, the same numbers recorded in
+(`overlap_max.csv` of run `is490-atten_100-0418b29d`, the same numbers recorded in
 `docs/gate_e_ledger.csv`) — 8,811 blanks = 89 frames × the 99-bar warm-up, so the column fires
 on every real bar with a full window.
 
@@ -164,7 +164,7 @@ variants.
 
 ## Gate E — measured 2026-12-05
 
-Run by the launcher: `is490-atten_100-023abb54`, 89 BIST frames, 687 comparators
+Run by the launcher: `is490-atten_100-0418b29d`, 89 BIST frames, 687 comparators
 (329 `compute_all` + 358 `ml_features` manifest), pooled n=398,849.
 
 | column | max\|ρ\| | against | n | per-frame max median\|ρ\| | verdict |
@@ -176,7 +176,7 @@ overlap with `TFZEROCROSS_20` / `TS_PEAKS_20_2` (sign-sequence-fixed extrema) an
 NOT hold at the synthetic-data level above (max |ρ| 0.3875 against `TFZEROCROSS_20`;
 `TS_PEAKS_20_2` ≤ 0.042) and the top production comparator, `ZIGZAG`, is a
 different swing-detection family entirely and still stays well clear of the ship line. Ledger row
-recorded: `docs/gate_e_ledger.py record <run dir>/gatee/is490-atten_100-023abb54 --measured 2026-12-05`.
+recorded: `docs/gate_e_ledger.py record <run dir>/gatee/is490-atten_100-0418b29d --measured 2026-12-05`.
 
 This round's BHR fixes touched `atten_100.py` after that run (deduping two identical gap
 expressions into one variable each, and a docstring wording fix) without changing any computed
