@@ -34,7 +34,9 @@ from pandas_ta.utils import get_offset, verify_series
 MIN_LENGTH = 2            # ddof=1 sample sd needs at least 2 returns
 EXTRA_CLOSES = 1          # `length` returns need `length + 1` closes
 CDF_CLIP = 1e-12          # the issue's clip on the normal CDF before the logs
-CHUNK_CELLS = 1 << 16     # window cells per evaluation chunk (see arch_lm.py)
+CHUNK_CELLS = 1 << 16     # window cells per evaluation chunk; smaller than arch_lm.py's
+                          # 1 << 18 because this module's per-row cost is a sort, not a
+                          # regression -- keeps peak chunk memory comparable
 
 # `scipy` is a DEV-ONLY dependency in this fork (setup.py extras_require
 # ["dev"]) and must never be imported by shipped code -- the same rule
