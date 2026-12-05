@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 from .adnorm_100 import adnorm_100
 from .arch_lm import arch_lm
+from .atten_100 import atten_100
 from .c22_acf_first_min import c22_acf_first_min
 from .c22_ami2 import c22_ami2
 from .c22_ami_timescale import c22_ami_timescale
