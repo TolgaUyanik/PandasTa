@@ -94,7 +94,9 @@ def sadf(close, length=None, min_length=None, offset=None, **kwargs):
     # Validate Arguments
     # m = min_length - 2 regression rows must leave a residual degree of freedom (m > 3)
     length = int(length) if length and int(length) > 5 else 100
-    min_length = int(min_length) if min_length and 5 < int(min_length) <= length else 20
+    # The 20 fallback must never exceed `length` (length can be as small as 6):
+    # min(20, length) always satisfies 5 < min_length <= length since length > 5.
+    min_length = int(min_length) if min_length and 5 < int(min_length) <= length else min(20, length)
     close = verify_series(close, length)
     offset = get_offset(offset)
 

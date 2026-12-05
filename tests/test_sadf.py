@@ -244,6 +244,24 @@ def test_warm_up_and_fallbacks():
     assert sadf(close.iloc[:50]) is None  # fewer than `length` closes
 
 
+def test_small_length_with_no_min_length_override():
+    # The min_length=20 fallback must stay <= length even when length < 20,
+    # a documented, in-range call (`length` only needs to be > 5): before the
+    # fix, `min_length` fell back to 20 unconditionally, giving
+    # length - min_length + 1 < 0 and a numpy ValueError from `np.full`.
+    close = _walk(300)
+    out = sadf(close, length=10)
+    assert list(out.columns) == ["SADF_10_10", "QADF_10_10", "QADFD_10_10", "CADFZ_10_10"]
+    assert out.notna().any().any()
+
+
+def test_out_of_range_min_length_falls_back_within_length():
+    close = _walk(300)
+    out = sadf(close, length=15, min_length=200)  # 200 > length: falls back
+    assert list(out.columns) == ["SADF_15_15", "QADF_15_15", "QADFD_15_15", "CADFZ_15_15"]
+    assert out.notna().any().any()
+
+
 def test_offset_and_fillna():
     close = _walk(300)
     base = sadf(close)

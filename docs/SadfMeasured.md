@@ -10,7 +10,7 @@ the launcher.**
 
 Shipped: `pandas_ta/statistics/sadf.py`, four columns `SADF_{length}_{min_length}`,
 `QADF_{length}_{min_length}`, `QADFD_{length}_{min_length}`, `CADFZ_{length}_{min_length}`
-(default `_100_20`), t-statistic units, scale-free. Tests: `tests/test_sadf.py` (17). Numbers:
+(default `_100_20`), t-statistic units, scale-free. Tests: `tests/test_sadf.py` (19). Numbers:
 `python docs/measure_sadf_proxy.py` and `python docs/measure_sadf_cpu.py`. Environment:
 Python 3.11, pandas 2.3.3, numpy 2.5.4. Measured 2026-12-05.
 
@@ -56,6 +56,16 @@ lengths at once via a batched 3x3 solve.
 | 3 bars, `length=7, min_length=6` (2 values/bar) | max abs diff 7.66e-9 (SADF) |
 | flat window (all closes equal, singular X'X) | excluded; whole-series output all-NaN when every window length is flat |
 | exact-fit window: `y[s] = 1.5*y[s-1] - 0.5*y[s-2]` for all s, so `dy_s = 0.5*dy_(s-1)` exactly (alpha=0, beta=0, gamma=0.5 fits every row with zero residual) | `rss = -2.220446049250313e-16` (floating rounding of a genuinely-zero residual); the `e'e <= 0` branch fires, excluded, not counted as NaN |
+
+### Review round 1 fix
+
+A `/brutally-honest-review` MAJOR finding: the `min_length=20` fallback did not account for
+`length < 20` (a documented, in-range call per the docstring, `length` only needs `> 5`) or for
+an out-of-range `min_length` override exceeding `length` — `length - min_length + 1` went
+negative and `np.full` raised `ValueError: negative dimensions are not allowed`. Fixed:
+`min_length` now falls back to `min(20, length)`, which always satisfies
+`5 < min_length <= length` once `length > 5`. Two regression tests added
+(`test_small_length_with_no_min_length_override`, `test_out_of_range_min_length_falls_back_within_length`).
 
 ## Gate B — causality
 
@@ -138,7 +148,7 @@ loop.
 `python docs/measure_sadf_cpu.py` queries `numpy.core._multiarray_umath.__cpu_features__`
 (this machine: `AVX512F`, `AVX512_SKX`, `AVX2`, `FMA3` all `True`), sets
 `NPY_DISABLE_CPU_FEATURES="AVX512F AVX512_SKX AVX2 FMA3"` before numpy is imported in a
-subprocess, and runs `tests/test_sadf.py` there: **17 passed**, exit code 0. Gate A's
+subprocess, and runs `tests/test_sadf.py` there: **19 passed**, exit code 0. Gate A's
 loop-oracle comparisons already tolerate a last-bit difference (`atol=1e-8`/`1e-7`, never bit
 equality); no assertion in this module pins a bit-equal count across CPU variants.
 
@@ -166,12 +176,12 @@ Command run (per the launcher's instruction, never the whole suite):
         tests/test_ml_companions.py tests/test_gate_e_ledger.py \
         tests/test_pine_coverage_csv.py tests/test_prose_counts_match_the_csvs.py
 
-Result: 1 failed, 2,117 passed, 7 skipped. The one failure is
+Result: 1 failed, 2,119 passed, 7 skipped. The one failure is
 `tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one`, naming `sadf` —
 expected, not a finding: `sadf` is wired into `Category` and needs a Gate E row that does not
 exist yet.
 
-`python docs/measure_sadf_cpu.py` (the CPU-feature variant of the same module): 17 passed,
+`python docs/measure_sadf_cpu.py` (the CPU-feature variant of the same module): 19 passed,
 0 failed.
 
 Whole suites: run by issue-solver in clean worktrees (see the PR body).
