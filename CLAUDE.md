@@ -44,15 +44,17 @@ and `main`, direct dependencies pinned (pandas 2.3.3 / numpy 1.26.4), with one t
 name: `test_regenerating_reproduces_the_committed_rows`, which needs the sibling
 `../AlternativeRepos` checkout (owner-only). `.github/workflows/gate-e-guard.yml` (job `guard`, on
 `pull_request_target`) runs the BASE branch's copy of `tests/test_gate_e_ledger.py` against the PR,
-so a PR cannot loosen the ledger check it needs loosened. `.github/workflows/close-shipped-issue.yml`
-(job `close`) closes issue N with "Done in #PR (merged into dev, sha)." when the owner's PR from an
-`issue-N-*` branch merges into `dev`: "Closes #N" acts only on merges into `main`. Branch protection on `dev` and `main`
+so a PR cannot loosen the ledger check it needs loosened. Branch protection on `dev` and `main`
 requires the checks, **admins included**, with the branch up to date with its base: a direct push
 to either branch is refused, so every change goes through a PR. `guard` can be required on a branch
 only once the workflow file is on it, because `pull_request_target` reads the workflow from the base.
 ⚠ Measured 2026-10-31: no `pull_request_target` run has ever happened here, and `main` has no
 workflows; per GitHub's current rule (not measured here) that event reads the workflow from the
 default branch, `main`, so `guard` does not run for PRs until a release puts it on `main`.
+`.github/workflows/close-shipped-issue.yml` (job `close`) closes issue N with "Done in #PR (merged
+into dev, sha)." when the owner's PR from an `issue-N-*` branch merges into `dev`, whatever its body
+says ("Refs" or "Closes"; GitHub's own keywords act only on merges into `main`). To keep N open, use
+a branch not named `issue-N-*`, or reopen N after the merge.
 
 **Merging into `dev`: the merge queue.** GitHub's native merge queue is not available on this
 repository, so `.github/workflows/merge-queue.yml` (logic in `.github/scripts/merge-queue.sh`)
