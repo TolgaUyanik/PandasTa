@@ -2183,6 +2183,11 @@ class AnalysisIndicators(BasePandasObject):
         result = dispen_100_2_6(close=close, offset=offset, **kwargs)
         return self._post_process(result, **kwargs)
 
+    def disten_100_2(self, offset=None, **kwargs):
+        close = self._get_column(kwargs.pop("close", "close"))
+        result = disten_100_2(close=close, offset=offset, **kwargs)
+        return self._post_process(result, **kwargs)
+
     def entlz(self, length=None, base=None, offset=None, **kwargs):
         close = self._get_column(kwargs.pop("close", "close"))
         result = entlz(close=close, length=length, base=base, offset=offset, **kwargs)
