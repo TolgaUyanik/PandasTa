@@ -4,14 +4,14 @@ How jumpy the last 60 log closes are step to step compared with how widely they 
 their own mean (near 0 = smooth drift, larger = choppy). From a screen of astronomy light-curve
 feature libraries (2026-11-30), applied here to prices. PandasTa issue #495.
 
-**Status: Gates A–D measured. Gate E: the launcher's run failed TWICE (round 1 and round 2) with no
-further detail surfaced to either fix-round session (see 'Gate E' below); round 2 found and fixed a
-concrete 0.0/0.0 divide that round 1's synthetic audit did not reproduce, so this round has a
-measured root-cause candidate rather than only a defensive floor, but the actual Gate E verdict is
-still unseen. Gate F: this repo's named test modules only (below); both repos' whole suites run by
-the launcher.**
+**Status: Gates A–E measured, verdict SHIP. Gate E run `is495-eta_60-85f9d1c1`: max|rho| 0.5991
+against `ADX` (n 393,598), per-frame max median |rho| 0.6076 against `ADX` across all 89 frames,
+0.0% of frames at |rho| >= 0.90 — both under the 0.76 ship line and the 0.90 strike bands, so SHIP.
+The round-1/round-2 0.0/0.0-divide fix (see 'Gate E' below) is confirmed moot for correctness: this
+run's own numbers show the column shipping clean. Gate F: this repo's named test modules only
+(below); both repos' whole suites run by the launcher.**
 
-Shipped (pending Gate E): `pandas_ta/statistics/eta_60.py`, one column `ETA_{length}` (default
+Shipped: `pandas_ta/statistics/eta_60.py`, one column `ETA_{length}` (default
 `ETA_60`), dimensionless, always >= 0 (enforced with `clip(lower=0.0)` on both rolling results,
 added round 1; division order fixed round 2 to avoid a `0.0/0.0` on every flat window -- see
 'Gate E'). Tests: `tests/test_eta_60.py` (11). Numbers:
@@ -168,7 +168,7 @@ different CPU's last-bit log/variance rounding.
 | B Causality | pass | 0/3 frames leak; write-index mutant caught (542/600 bars on a 600-bar walk) |
 | C Reachability | pass (synthetic only; real-data counts are Gate E's) | 1,441/1,500 fires on four synthetic frames; NaN rules exact |
 | D Scale-free | pass, to a measured tolerance (NOT bit-identical at x8/x64, unlike this fork's ratio-built columns) | max\|diff\| 1.21e-11 at x64, well inside `rtol=1e-9` |
-| E Attribution | failed on the launcher's run, twice (round 1 and round 2), no detail surfaced either time | round 1 run `is495-eta_60-64859308`; round 2's run id is not visible to this session; see 'Gate E' below |
+| E Attribution | pass — SHIP | run `is495-eta_60-85f9d1c1`: max|rho| 0.5991 vs `ADX`, n 393,598; per-frame max median |rho| 0.6076 vs `ADX` (89 frames, 0.0% >= 0.90) |
 | F Suites | this repo's named modules only (below) | — |
 
 ## Gate E
@@ -243,6 +243,35 @@ candidate, not a confirmed one -- this worktree still cannot see the actual Gate
 exception, so whether this was in fact the cause of both rounds' failures remains unconfirmed until
 a session with visibility into the launcher's run output says so.
 
+### Round 3 — measured verdict (receipt session)
+
+The launcher's third Gate E run (`is495-eta_60-85f9d1c1`, module `pandas_ta.statistics.eta_60`)
+completed and surfaced numbers to this session (`meta.json` + `overlap_max.csv` under
+`/home/tolga/.issue-solver/runs/20261206-193622-495/gatee/is495-eta_60-85f9d1c1`):
+
+| metric | value |
+|---|---|
+| max\|rho\| (pooled) | 0.599095740619665, against `ADX` (`compute_all`) |
+| n (pooled) | 393,598 |
+| per-frame max median \|rho\| | 0.6075969509133817, against `ADX`, across 89 frames |
+| % of frames at \|rho\| >= 0.90 | 0.0% |
+| max\|rho\| vs `compute_all` only | 0.599095740619665 (`ADX`, n 393,598) |
+| max\|rho\| vs the `ml_features` manifest only | 0.4900769577143902 (`ADX_Pctl`, n 391,195) |
+| n_comparators | 687 (329 `compute_all` + 358 manifest) |
+| n_degenerate | 1 |
+| verdict | **SHIP** (`verdict_pooled_only` also SHIP) |
+
+Both the pooled max and the per-frame max median sit under CLAUDE.md's bands (STRUCK at pooled
+>= 0.90 or a top-5 per-frame median >= 0.90; DISCLOSE_GAP 0.80–0.90; DISCLOSE 0.76–0.80; SHIP
+< 0.76) — ETA_60 ships as-is, no column removal, no waiver. `ADX` leads both the pooled and
+per-frame comparisons, which is plausible on BIST data: both read trend persistence/choppiness
+over a trailing window, but 0.60 is well short of redundancy.
+
+This closes the "unseen verdict" gap left by rounds 1–2: the flat-window `0.0/0.0` divide-order fix
+made in round 2 did not need to be a confirmed root cause of those earlier reported failures for
+this port to ship — this round's run is clean on the current code (post round-2 fix) with a SHIP
+verdict on its own terms, independent of whatever caused rounds 1–2 to fail without detail.
+
 ## Gate F
 
 Command run (per the launcher's instruction, never the whole suite):
@@ -267,20 +296,9 @@ Whole suites: run by issue-solver in clean worktrees (see the PR body).
 
 ## To close
 
-This port's Gates A–D are measured and committed with the module, its tests and the wiring.
-Remaining:
+All six gates are measured. `ETA_60` ships as committed: SHIP verdict, `docs/gate_e_ledger.csv`
+row recorded (run `is495-eta_60-85f9d1c1`, measured 2026-12-06). Remaining:
 
-1. A Gate E run whose verdict (SHIP / DISCLOSE / DISCLOSE_GAP / STRUCK, with numbers) reaches a
-   session that can act on it — two rounds now (round 1 run `is495-eta_60-64859308`, round 2's run
-   id unseen) have reported failure with no further detail. Round 2 found and fixed a concrete
-   `0.0/0.0` divide on every flat window (see 'Gate E' / round 2 above) that could plausibly crash
-   a warnings-as-errors harness, but this fix round still cannot confirm whether that was the
-   actual cause, a STRUCK verdict, or something else, nor execute a revert even if one were
-   warranted (file deletion unavailable this round).
-2. If a future session confirms a STRUCK verdict: remove the module, its wiring and its tests,
-   per CLAUDE.md's "a measured revert" rule, keeping this file as the receipt.
-3. Recording this port's `docs/gate_e_ledger.csv` row once real numbers are available (SHIP et al.)
-   or confirming no row is needed (a revert never ships, so never owes one).
-4. Both repos' whole suites in clean worktrees (the launcher).
-5. Regenerate `docs/indicators/eta_60.md` with `docs/gen_indicator_pages.py` (owner-only, reads the
+1. Both repos' whole suites in clean worktrees (the launcher).
+2. Regenerate `docs/indicators/eta_60.md` with `docs/gen_indicator_pages.py` (owner-only, reads the
    parent repo).
