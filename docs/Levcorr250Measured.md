@@ -113,7 +113,15 @@ NaN on **every** bar.
 
 ## Gate E
 
-Gate E: pending, run by issue-solver after this session.
+Launcher's run (`is499-levcorr_250-a45fc9d0`, 89 BIST frames, 687 comparators, 376599 pooled bars,
+`pandas_ta_src_sha1` `43039fe2c4c832fe175be8dc9e5de01c363d6c0f`):
+
+| column | max\|rho\| | against | n | per-frame max median\|rho\| | verdict |
+|---|---|---|---|---|---|
+| `LEVCORR_250` | 0.2403 | `Ret_252d_pct` (manifest) | 376421 | 0.3053 | SHIP |
+
+0.2403 < 0.76 ship line (band table in `CLAUDE.md`'s Gate E row): ships, no column removed.
+Ledger row recorded: `python docs/gate_e_ledger.py record <run dir> --measured 2026-12-07`.
 
 ## Gate F
 
