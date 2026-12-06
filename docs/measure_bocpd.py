@@ -272,6 +272,29 @@ def gate_c_and_d():
               f"newly-NaN-run={len(newly_nan_bars)} first_resumed_bar={first_resumed}")
 
 
+def rho(a, b):
+    return round(a.corr(b, method="spearman"), 4)
+
+
+def comparator_rho():
+    head("RHO AGAINST THE ISSUE'S THREE NAMED COMPARATORS (NOT Gate E, synthetic)")
+    import pandas_ta as ta
+    for seed in (1, 2, 3):
+        close = walk(1500, seed=seed)
+        out = bocpd(close)
+        comparators = {
+            "CUSUM_100": ta.cusum(close),
+            "LEVELSHIFTIDX_100": ta.level_shift_idx(close),
+            "KPSS_100": ta.kpss(close),
+        }
+        for col in ("BOCPD_P5", "BOCPD_RL"):
+            a = out[col]
+            for name, x in comparators.items():
+                both = a.notna() & x.notna()
+                print(f"  seed={seed} {col} vs {name}: rho={rho(a[both], x[both])}, "
+                      f"n={int(both.sum())}")
+
+
 def wiring():
     head("WIRING -- counts re-read from the package, not retyped by hand")
     import pandas_ta as ta
@@ -296,5 +319,6 @@ if __name__ == "__main__":
     gate_a()
     gate_b()
     gate_c_and_d()
+    comparator_rho()
     wiring()
     debug_subnormal_pattern()

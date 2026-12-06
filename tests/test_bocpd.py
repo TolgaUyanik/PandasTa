@@ -65,11 +65,13 @@ WHAT THIS FILE PINS, in order of how much it would hurt to lose.
    hit the `MAX_RUN=252` truncation ceiling on this walk and stays there), 249 distinct values
    (its own `argmax / 252` is necessarily discrete).
 
-6. **Five-point wiring** (`Category`, the accessor, the export).
+6. **Five-point wiring** (`Category`, the accessor, the export) is NOT pinned by this file -- every
+   test here calls `bocpd` or `_bocpd_step` directly. The generic guard is
+   `tests/test_wiring_accessors.py::test_every_registered_indicator_has_an_accessor`.
 
 Every number above is reproduced by `python docs/measure_bocpd.py`, transcribed into
 `docs/BocpdMeasured.md`. Gate E (real BIST frames, rho against `CUSUM_100`, `LEVELSHIFTIDX_100`
-and `KPSS_100` per issue #455) is run by the launcher after this porting session.
+and `KPSS_100` per issue #455) ran there; see `docs/BocpdMeasured.md`'s Gate E section.
 """
 import inspect
 import math

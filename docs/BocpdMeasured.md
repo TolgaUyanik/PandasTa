@@ -161,10 +161,9 @@ baseline over this range):
 | infinite | 0 | 21 (bars 500..520) | 521 |
 | subnormal (1e-310) | 0 | **20 (bars 501..520)** | **521** |
 
-(Round-1 review caught the measurement script's own `first_resumed` search starting at bar 500
-unconditionally, which mis-reported the subnormal row as resuming at 500 instead of 521 since
-bar 500 itself is not NaN in that one case — fixed in `docs/measure_bocpd.py` to scan from the
-end of the actual NaN run; re-run, all five rows now print `521` as the table above shows.)
+(The subnormal row resumes at 521 like the rest: `docs/measure_bocpd.py` scans for
+`first_resumed` from the end of the actual NaN run rather than from bar 500 itself, since bar 500
+is not NaN in that one case — see the asymmetry below.)
 
 For NaN/zero/negative/infinite, `close[500]` itself fails the close-level guard, so BOTH `r_500`
 (reads it as the later price) and `r_501` (reads it as the earlier price) are invalid — two
@@ -184,21 +183,49 @@ resumes at the *same* bar, 521, as the others. Pinned by
 ## Gate E — attribution
 
 Run by the launcher (private Backtesting repo's `gate_e_overlap.py`, 89 frozen BIST frames,
-687-comparator set), recorded here from `/home/tolga/.issue-solver/runs/20261206-040759-455/gatee/is455-bocpd-dc22281a/overlap_max.csv`
-and `meta.json`:
+687-comparator set), recorded here from
+`{runs}/20261206-040759-455/gatee/is455-bocpd-dc22281a/overlap_max.csv` and `meta.json`:
 
 | column | max \|ρ\| | against | n | per-frame max median \|ρ\| | per-frame max median against | verdict |
 |---|---|---|---|---|---|---|
 | `BOCPD_P5` | 0.2294 | `THERMO_pct` (manifest) | 397,069 | 0.2226 | `thermo_THERMOl_20_2_0.5` | **SHIP** |
 | `BOCPD_RL` | 0.1770 | `ZIGZAG` (compute_all) | 33,594 | 0.1936 | `ZIGZAG` | **SHIP** |
 
-Both well under the SHIP line (`< 0.76`). Neither column's max |ρ| is against one of the issue's
-own named comparators (`CUSUM_100`, `LEVELSHIFTIDX_100`, `KPSS_100`); those three ranked lower in
-the 687-comparator sweep than `THERMO_pct` / `ZIGZAG`, so they are not the pooled-max row, but
-nothing in the pooled or per-frame results approaches 0.76 against any comparator, including those
-three. 89 frames, 397,069 pooled bars (`BOCPD_RL`'s own `n` is 33,594 because `ZIGZAG` itself is
-sparse — only that many bars have a non-NaN `ZIGZAG` to compare against). Ledger recorded
-2026-12-06 via `python docs/gate_e_ledger.py record`.
+Both well under the SHIP line (`< 0.76`). 89 frames, 398,849 pooled bars (`meta.json`'s
+`pooled_bars`), 397,069 of them overlapping for `BOCPD_P5` (`BOCPD_RL`'s own `n` is 33,594
+because `ZIGZAG` itself is sparse — only that many bars have a non-NaN `ZIGZAG` to compare
+against). Ledger recorded 2026-12-06 via `python docs/gate_e_ledger.py record`.
+
+### Conditional bound on the issue's three named comparators (`CUSUM_100`, `LEVELSHIFTIDX_100`, `KPSS_100`)
+
+Neither name appears in `top25.csv` (the 25 strongest of the 687 comparators per column), so each
+of the three is weaker than `top25.csv`'s own weakest-listed entry for that column — not a
+measured ρ, a conditional bound from the artifacts the launcher produced:
+
+| column | bound on \|ρ\| | from |
+|---|---|---|
+| `BOCPD_P5` | < 0.1130 | `top25.csv`'s weakest row, `VOL_SPIKE_2X_BULL` 0.1130 (compute_all) |
+| `BOCPD_RL` | < 0.1663 | `top25.csv`'s weakest row, `FIB_S2` 0.1663 (compute_all) |
+
+(Looser, per-set context from `overlap_max.csv`: `max_abs_rho_compute_all` 0.1502 / 0.1770,
+`max_abs_rho_manifest` 0.2294 / 0.1278 — which set the launcher's comparator sweep actually puts
+`CUSUM_100`/`LEVELSHIFTIDX_100`/`KPSS_100` in is not recorded in any artifact in this worktree, so
+this is context, not a claim about either of them.)
+
+**NOT Gate E** — `cusum`, `level_shift_idx` and `kpss` all ship in this fork, so the actual ρ is
+measured directly here on three synthetic 1,500-bar GBM walks (`python docs/measure_bocpd.py`,
+`comparator_rho()`), not deferred:
+
+| comparator | BOCPD_P5 seed 1 | seed 2 | seed 3 | BOCPD_RL seed 1 | seed 2 | seed 3 |
+|---|---|---|---|---|---|---|
+| `CUSUM_100` | 0.0821 | 0.0323 | 0.0503 | 0.1071 | −0.0568 | −0.1814 |
+| `LEVELSHIFTIDX_100` | 0.0815 | 0.0754 | −0.0229 | 0.1570 | −0.0310 | −0.1541 |
+| `KPSS_100` | −0.1434 | −0.0184 | −0.1315 | −0.1986 | −0.0386 | −0.1287 |
+
+(n=1,400 for `CUSUM_100`, 1,401 for `LEVELSHIFTIDX_100`/`KPSS_100` on each seed — `cusum`'s
+`length+1`-bar window costs one more leading NaN.) All eighteen values are far under 0.76; the
+synthetic walk is not the 89 BIST frames, so this corroborates the conditional bound above rather
+than replacing it.
 
 ## Gate F — suites
 
@@ -213,8 +240,7 @@ owed row failed rather than skipped):
 → **1 failed, 2201 passed, 7 skipped.** The one failure is
 `test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one`, reporting
 `['bocpd', 'ovlp']`: `ovlp` was already owed before this branch (per `rough_vol_120`'s receipt),
-and `bocpd` is the row this port owes — expected at this point, not a regression. (Re-run after
-round-1 review's fixes landed: count moved from 2200 to 2201, the one test added below.)
+and `bocpd` is the row this port owes — expected at this point, not a regression.
 
 Receipt session, 2026-12-06, after the launcher's Gate E run and `python docs/gate_e_ledger.py
 record` (same command):
@@ -223,6 +249,18 @@ record` (same command):
 `['ovlp']` — `bocpd`'s row is recorded (both columns SHIP, see Gate E above) and no longer
 missing; `ovlp` is unrelated to this port (pre-existing, per `rough_vol_120`'s receipt) and is not
 in this session's remit to fix.
+
+Review-fix session, 2026-12-06, same command plus `tests/test_public_hygiene.py` (the absolute-path
+finding below):
+
+    python -m pytest -q tests/test_bocpd.py tests/test_readme_counts.py \
+        tests/test_altport2_ports.py tests/test_wiring_accessors.py tests/test_ml_companions.py \
+        tests/test_gate_e_ledger.py tests/test_pine_coverage_csv.py \
+        tests/test_prose_counts_match_the_csvs.py tests/test_public_hygiene.py
+
+→ **1 failed, 2215 passed, 7 skipped.** Same single expected failure (`['ovlp']`);
+`test_public_hygiene.py::test_no_absolute_local_paths_in_tracked_text` passes now that the Gate E
+section uses `{runs}` instead of this session's absolute `/home/` path.
 
 CPU-feature variant (`AVX512F AVX512_SKX AVX2 FMA3` disabled, standing in for a GitHub runner
 without AVX-512; measured still-enabled set: `SSSE3, SSE41, POPCNT, SSE42, AVX, F16C, AVX512CD,
@@ -255,7 +293,8 @@ Gate E ledger: **recorded** 2026-12-06, both columns SHIP (see Gate E above).
 
 ## Recommendation
 
-**Gates A–D are through; Gate E is the launcher's job.** Supporting measurements from this
+**Gates A–F through; both columns SHIP** (max |ρ| 0.2294 `BOCPD_P5` vs `THERMO_pct`, 0.1770
+`BOCPD_RL` vs `ZIGZAG`, both well under the 0.76 line). Supporting measurements from this
 porting session:
 
 * the formula matches the issue's own closed-form statement exactly (the first-observation
@@ -271,5 +310,6 @@ porting session:
   correctly (a 20- vs 21-bar NaN run, both resuming at the same bar), now pinned as a regression
   test rather than discovered again later.
 
-Ship/revert is Gate E's call, deferred to the launcher's run against the 89 frozen BIST frames
-and `CUSUM_100` / `LEVELSHIFTIDX_100` / `KPSS_100` specifically.
+Gate E ran against the 89 frozen BIST frames: both columns SHIP (see Gate E above, including the
+conditional bound and the synthetic measurement against `CUSUM_100` / `LEVELSHIFTIDX_100` /
+`KPSS_100` specifically).
