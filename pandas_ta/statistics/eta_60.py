@@ -49,7 +49,14 @@ def eta_60(close, length=None, offset=None, **kwargs):
     # exactly the issue's NaN rule, with no separate scan needed.
     rolling = xs.rolling(length, min_periods=length)
     # The sample variance (ddof=1) of the window's `length` log closes -- the denominator.
-    denominator = rolling.var(ddof=1)
+    # `rolling.var` accumulates ONLINE (added on window-entry, subtracted on exit, same
+    # mechanism `ts_ac1_60`'s own docstring flags for its variance/sum accumulators), so a
+    # window that is flat except for rounding can round to a TINY NEGATIVE number on some
+    # numpy/CPU dispatch path rather than exactly 0 -- a sample variance is never negative in
+    # real arithmetic, so `clip(lower=0.0)` folds that residue into the same "zero variance"
+    # case the issue's own NaN rule already covers, instead of letting a sign flip divide a
+    # positive numerator into a large, spurious NEGATIVE eta.
+    denominator = rolling.var(ddof=1).clip(lower=0.0)
 
     # The numerator is the mean squared one-bar difference. `xs.diff()` is NaN wherever either of
     # the pair is NaN, so `rolling(length - 1, min_periods=length - 1).mean()` on its square is
@@ -57,8 +64,10 @@ def eta_60(close, length=None, offset=None, **kwargs):
     # both its closes, is implied by (and here checked independently of) the level window's own
     # all-good test above; the two windows are aligned so that both end on the same bar `T` and
     # read the same `length` closes, T - length + 1 .. T.
+    # Same online-accumulation residue risk as the denominator above, on a sum of squares this
+    # time: clipped for the same reason.
     sq_diff = xs.diff() ** 2
-    numerator = sq_diff.rolling(length - 1, min_periods=length - 1).mean()
+    numerator = sq_diff.rolling(length - 1, min_periods=length - 1).mean().clip(lower=0.0)
 
     # A window whose `length` log closes are identical has zero variance: the issue's own rule is
     # "zero", not "near zero" (unlike this fork's usual epsilon floor on a dimensionless quantity,
@@ -110,7 +119,15 @@ The issue's own departures from feets, each the issue-writer's choice:
 Reads near 0 for a smooth trend (consecutive closes close to each other relative to the window's
 own spread) and about 2 for an uncorrelated (iid) log-close path -- von Neumann's own asymptotic
 result for an uncorrelated series. Always >= 0 by construction (both the numerator and the
-denominator are sums of squares).
+denominator are sums of squares) -- enforced with `clip(lower=0.0)` on both rolling results before
+the division, because `pandas.Series.rolling`'s `.var`/`.mean` accumulate ONLINE (added on
+window-entry, subtracted on exit) and can round a near-flat window to a tiny NEGATIVE value on some
+numpy/CPU dispatch path instead of exactly 0; such a residue now collapses to the same NaN as an
+exact zero-variance window rather than surfacing as a spurious large negative ETA. Added after the
+launcher's Gate E run on real BIST data failed with no further detail surfaced to the session that
+measured Gates A-D (docs/Eta60Measured.md, 'Gate E'); not reproduced by a dedicated sweep over nine
+price levels and five sigmas on this machine's pandas 2.3.3, so this is a defensive floor on a
+mathematical invariant, not a fix for an observed bad value.
 
 Causal: bar T reads closes T - length + 1 .. T, via `pandas.Series.rolling`'s own trailing window.
 Measured by a future-perturbation sweep: 0 bars leak on a walk, a tick-rounded walk and an AR(1)

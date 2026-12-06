@@ -136,6 +136,21 @@ def test_one_bad_close_empties_exactly_length_windows():
     assert clean_fires - bad_fires == 60
 
 
+def test_rolling_results_are_clipped_non_negative():
+    """Guards the cross-platform defence added after the launcher's Gate E run failed with no
+    further detail surfaced to this session (docs/Eta60Measured.md, 'Gate E'). `rolling.var` and
+    `rolling.mean` accumulate ONLINE (added on window-entry, subtracted on exit -- the same
+    mechanism `ts_ac1_60`'s own docstring flags for its accumulators), so a near-flat window can
+    round to a TINY NEGATIVE value on some numpy/CPU dispatch path instead of exactly 0, even
+    though a dedicated sweep over nine price levels and five sigmas found no such case on this
+    machine's pandas 2.3.3. Reading the source (rather than trying to provoke the residue) pins
+    that the module clips both rolling results to >= 0 before the zero-variance NaN test, so any
+    such sign flip can only collapse to NaN, never surface as a spurious negative ETA."""
+    src = inspect.getsource(sys.modules["pandas_ta.statistics.eta_60"])
+    assert "rolling.var(ddof=1).clip(lower=0.0)" in src
+    assert ".rolling(length - 1, min_periods=length - 1).mean().clip(lower=0.0)" in src
+
+
 def test_nan_infinite_zero_negative_close_in_window_is_nan():
     base = _close(n=120)
     for bad_value in (np.nan, np.inf, 0.0, -1.0):

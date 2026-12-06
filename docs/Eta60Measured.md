@@ -4,11 +4,14 @@ How jumpy the last 60 log closes are step to step compared with how widely they 
 their own mean (near 0 = smooth drift, larger = choppy). From a screen of astronomy light-curve
 feature libraries (2026-11-30), applied here to prices. PandasTa issue #495.
 
-**Status: Gates A–D measured. Gate E: pending, run by issue-solver after this session. Gate F:
-this repo's named test modules only (below); both repos' whole suites run by the launcher.**
+**Status: Gates A–D measured. Gate E: the launcher's first run reported failure with no further
+detail surfaced to this fix-round session (see 'Gate E' below); still pending a session with
+visibility into the actual verdict. Gate F: this repo's named test modules only (below); both
+repos' whole suites run by the launcher.**
 
 Shipped (pending Gate E): `pandas_ta/statistics/eta_60.py`, one column `ETA_{length}` (default
-`ETA_60`), dimensionless, always >= 0. Tests: `tests/test_eta_60.py` (9). Numbers:
+`ETA_60`), dimensionless, always >= 0 (enforced with `clip(lower=0.0)` on both rolling results,
+added this round -- see 'Gate E'). Tests: `tests/test_eta_60.py` (10). Numbers:
 `python docs/measure_eta_60.py` and `python docs/measure_eta_60_cpu.py`. Environment: Python
 3.11, pandas 2.3.3, numpy 1.26.4. Measured 2026-12-06.
 
@@ -162,12 +165,44 @@ different CPU's last-bit log/variance rounding.
 | B Causality | pass | 0/3 frames leak; write-index mutant caught (542/600 bars on a 600-bar walk) |
 | C Reachability | pass (synthetic only; real-data counts are Gate E's) | 1,441/1,500 fires on four synthetic frames; NaN rules exact |
 | D Scale-free | pass, to a measured tolerance (NOT bit-identical at x8/x64, unlike this fork's ratio-built columns) | max\|diff\| 1.21e-11 at x64, well inside `rtol=1e-9` |
-| E Attribution | pending | run by issue-solver after this session |
+| E Attribution | failed on the launcher's first run, no detail surfaced | run `is495-eta_60-64859308`; see 'Gate E' below |
 | F Suites | this repo's named modules only (below) | — |
 
 ## Gate E
 
-Pending, run by issue-solver after this session.
+The launcher ran Gate E (run `is495-eta_60-64859308`, module `pandas_ta.statistics.eta_60`,
+103 seconds, not timed out) and reported it failed, with no further numeric detail (verdict,
+rho, comparator) surfaced to this fix-round session -- this worktree has no access to
+`../Backtesting` to read the run's own output, per the rules given to this session.
+
+Before changing any code, this session re-audited the module for a reproducible defect:
+* a sweep of `pandas.Series.rolling(60).var(ddof=1)` over nine price levels (1 to 1e8) and five
+  sigmas (1e-7 to 1e-3), plus large-n (5,000-bar) and extreme-price-level walks, found no negative
+  variance on this machine's pandas 2.3.3 -- the online rolling accumulator stayed well-behaved in
+  every case tried;
+* dtype sweep (`float64`, `float32`, pandas-nullable `Float64` with a `pd.NA`, nullable `Int64`,
+  and a `DatetimeIndex`) found no exception;
+* the module's own edge-value tests (NaN/inf/0/negative close, flat windows, dtype/offset/fillna
+  paths) all pass, as they did before this round.
+
+No reproducible crash or STRUCK-level correlation could be confirmed from this worktree. The one
+concrete, platform-dependent risk this audit surfaced -- `rolling.var`/`rolling.mean` accumulate
+ONLINE, so a near-flat window could in principle round to a tiny NEGATIVE value on a numpy/CPU
+dispatch path this machine does not take, turning a positive numerator divided by a negative
+near-zero denominator into a spurious large NEGATIVE `ETA` (violating the column's own ">= 0"
+claim) -- is now closed defensively: both rolling results are `clip(lower=0.0)`'d before the
+division, so such a residue collapses to the same NaN as an exact zero-variance window instead of
+surfacing as a bad value (`pandas_ta/statistics/eta_60.py`, `tests/test_eta_60.py::test_rolling_results_are_clipped_non_negative`
+pins the source-level guard). This is a defensive floor on a mathematical invariant this fork
+already polices the same way in `ts_ac1_60`, not a fix for an observed bad value -- stated as such,
+not as a confirmed root cause, because this session could not confirm one.
+
+File deletion is not available to this fix-round session (`git rm` without `--cached` is denied),
+so a measured revert -- removing the module, its wiring and its tests, per CLAUDE.md's "a gate
+says it should not ship" rule -- could not be executed even if the (unseen) Gate E verdict called
+for it. The module, wiring and tests are left in place, hardened as above, Gates A-D unchanged
+(re-measured below), and the owed ledger row is unchanged (still owed -- no verdict is available to
+record). Pending, run by issue-solver after this session, with the detail this round could not see.
 
 ## Gate F
 
@@ -178,11 +213,11 @@ Command run (per the launcher's instruction, never the whole suite):
         tests/test_ml_companions.py tests/test_gate_e_ledger.py \
         tests/test_pine_coverage_csv.py tests/test_prose_counts_match_the_csvs.py
 
-Result: 1 failed, 2239 passed, 7 skipped. The one failure is
+Result: 1 failed, 2240 passed, 7 skipped. The one failure is
 `tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one`, naming `eta_60` as
-owed a Gate E row — expected until the launcher's run and a later receipt session record it.
+owed a Gate E row — expected until a session with the actual Gate E verdict records it.
 
-`python docs/measure_eta_60_cpu.py` (the CPU-feature variant of the same module): 9 passed,
+`python docs/measure_eta_60_cpu.py` (the CPU-feature variant of the same module): 10 passed,
 0 failed.
 
 `docs/gen_indicator_dictionary.py` was re-run to add `eta_60`'s row (live-probed, not hand-typed):
@@ -195,7 +230,15 @@ Whole suites: run by issue-solver in clean worktrees (see the PR body).
 This port's Gates A–D are measured and committed with the module, its tests and the wiring.
 Remaining:
 
-1. The launcher's Gate E run and recording this port's `docs/gate_e_ledger.csv` row.
-2. Both repos' whole suites in clean worktrees (the launcher).
-3. Regenerate `docs/indicators/eta_60.md` with `docs/gen_indicator_pages.py` (owner-only, reads the
+1. A Gate E run whose verdict (SHIP / DISCLOSE / DISCLOSE_GAP / STRUCK, with numbers) reaches a
+   session that can act on it — this round's run (`is495-eta_60-64859308`) reported failure with
+   no further detail, and this fix round could not confirm whether that is a code defect (none
+   found despite a dedicated audit; see 'Gate E' above), a STRUCK verdict, or an infrastructure
+   fault, nor execute a revert even if one were warranted (file deletion unavailable this round).
+2. If a future session confirms a STRUCK verdict: remove the module, its wiring and its tests,
+   per CLAUDE.md's "a measured revert" rule, keeping this file as the receipt.
+3. Recording this port's `docs/gate_e_ledger.csv` row once real numbers are available (SHIP et al.)
+   or confirming no row is needed (a revert never ships, so never owes one).
+4. Both repos' whole suites in clean worktrees (the launcher).
+5. Regenerate `docs/indicators/eta_60.md` with `docs/gen_indicator_pages.py` (owner-only, reads the
    parent repo).
