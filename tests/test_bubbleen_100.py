@@ -12,8 +12,10 @@ What these pin, in order of how much it would hurt to lose:
   oracle. Plus one hand-built 8-return window, swap counts worked out by
   hand pair by pair.
 * CAUSALITY by future-perturbation over several offsets, and a mutant (the
-  window-to-bar write index moved one bar earlier -- `importlib`-free
-  source read, `exec`'d in memory) proved live and caught at every offset.
+  window-to-bar write index moved one bar earlier -- the module's source
+  located via `importlib`, read from disk and `exec`'d in memory as a
+  separate module object, no reload of the installed one) proved live and
+  caught at every offset.
 * SCALE-FREE under a positive price rescale: every swap count reads only
   the ORDER of the returns inside its own vector, and a price rescale `* k`
   cancels algebraically in the return ratio before any order comparison --

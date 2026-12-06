@@ -78,10 +78,11 @@ perturbation above.
 ## Gate C — reachability
 
 89 frozen ALTPORT-1 BIST frames, 398,849 pooled bars: 389,949 non-NaN and 389,949 non-zero
-(`overlap_max.csv` of run `is491-bubbleen_100-5ec2399b`, the same numbers in
+(`overlap_max.csv` of run `is491-bubbleen_100-36b4091a`, the same numbers in
 `docs/gate_e_ledger.csv`) — 8,900 blanks = 89 frames x the 100-bar warm-up, so the column fires on
-every real bar with a full window; `degenerate.csv` carries no `BUBBLEEN_100_6` row, its one row
-being the constant comparator `squeeze_SQZ_NO`.
+every real bar with a full window; `degenerate.csv`'s one row drops the pair against the constant
+comparator `squeeze_SQZ_NO` (`n_degenerate=1`); `BUBBLEEN_100_6` itself is not degenerate —
+389,949 non-zero of 389,949 non-NaN.
 
 As distinct-value/range evidence (seed 11 walk, synthetic, not real-data counts): 1,500-bar
 synthetic GBM walk (seed 11, σ=2%/bar), default `length=100`: 1,400 finite (100-bar warm-up —
@@ -133,7 +134,9 @@ on the 89 frozen BIST frames.
 the whole return series is built once with `sliding_window_view`; the per-bar group of vectors is a
 second `sliding_window_view` over that array's row axis (a view, not a copy); and every pairwise
 comparison inside every vector is one broadcasted `>` over `np.triu_indices(d, 1)` — no sort and no
-per-bar Python loop, evaluated in row-chunks so memory does not grow with `n * length`.
+per-bar Python loop; the pairwise-comparison arrays are evaluated in row-chunks, so their peak memory
+does not grow with `n * length`. The flat-window check allocates a full `(rows, length)` copy via
+boolean-mask indexing of the sliding-window view and is not chunked.
 
 ## CPU variant (CI runner without AVX-512)
 
@@ -155,17 +158,17 @@ value read back out — none of this module's assertions pin a bit-equal count a
 | E Attribution | **SHIP** | max\|ρ\| 0.0492 vs `BB_Squeeze_Age` (manifest), n=383,799 |
 | F Suites | this repo's named modules only (below) | — |
 
-## Gate E — measured 2026-12-05, SHIP
+## Gate E — measured 2026-12-06, SHIP
 
 Run by the launcher (private Backtesting harness, 89 BIST frames, 687 comparators):
-`<run dir>/gatee/is491-bubbleen_100-5ec2399b`.
+`<run dir>/gatee/is491-bubbleen_100-36b4091a`.
 
 | column | max\|ρ\| | against | n | per-frame max median \|ρ\| | verdict |
 |---|---|---|---|---|---|
 | `BUBBLEEN_100_6` | 0.0492 | `BB_Squeeze_Age` (manifest) | 383,799 | 0.0790 (`BB_Squeeze_Age`, 89 frames, 0.0% ≥0.90) | **SHIP** |
 
 0.0492 is far under the 0.76 ship line (CLAUDE.md Gate E bands). Recorded into
-`docs/gate_e_ledger.csv` (`python docs/gate_e_ledger.py record <run dir> --measured 2026-12-05`).
+`docs/gate_e_ledger.csv` (`python docs/gate_e_ledger.py record <run dir> --measured 2026-12-06`).
 
 ## Gate F
 
