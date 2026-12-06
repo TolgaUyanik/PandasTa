@@ -2328,6 +2328,11 @@ class AnalysisIndicators(BasePandasObject):
                              **kwargs)
         return self._post_process(result, **kwargs)
 
+    def levcorr_250(self, offset=None, **kwargs):
+        close = self._get_column(kwargs.pop("close", "close"))
+        result = levcorr_250(close=close, offset=offset, **kwargs)
+        return self._post_process(result, **kwargs)
+
     def level_shift_idx(self, length=None, offset=None, **kwargs):
         close = self._get_column(kwargs.pop("close", "close"))
         result = level_shift_idx(close=close, length=length, offset=offset, **kwargs)

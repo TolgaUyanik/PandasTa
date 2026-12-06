@@ -285,6 +285,7 @@ Category = {
         "kurtosis",
         "lean_hurst_100",
         "lean_tdd_20",
+        "levcorr_250",
         "level_shift_idx",
         "level_shift_size",
         "lot_zeroret_60",
