@@ -5,7 +5,7 @@ over the width of the 5%-95% span (Q95 - Q05). Volatility cancels in the ratio, 
 SHAPE column. From a screen of astronomy light-curve feature libraries (2026-11-30). PandasTa
 issue #496.
 
-**Status: Gates A–D cleared here; Gate E pending, run by issue-solver after this session.**
+**Status: Gates A–F cleared. `FPR_MID20_100` SHIP (Gate E max |ρ| 0.2515 vs `ZIGZAG`, well under the 0.76 ship line).**
 
 Shipped: `pandas_ta/statistics/fpr_mid20_100.py`, one column `FPR_MID20_{length}` (default
 `FPR_MID20_100`), dimensionless and scale-free, bounded in `[0, 1]` whenever it fires (a direct
@@ -75,8 +75,10 @@ in memory, never a hand copy, never the installed module reloaded) is proved liv
 
 ## Gate C — reachability
 
-89 frozen ALTPORT-1 BIST frames: **pending — the launcher's Gate E run supplies the real-data
-non-NaN/non-zero counts.** As distinct-value/range evidence (synthetic, not real-data counts):
+89 frozen ALTPORT-1 BIST frames, from the launcher's Gate E run (`overlap_max.csv`,
+`is496-fpr_mid20_100-2a131047`): 389,949 non-NaN `FPR_MID20_100` values pooled across the 89 frames,
+of which 372,898 (95.63%) are non-zero; 1 degenerate comparator column excluded from the 687. As
+distinct-value/range evidence (synthetic, not real-data counts):
 1,500-bar synthetic GBM walk (seed 11, σ=2%/bar), default `length=100`
 (`python docs/measure_fpr_mid20_100.py`):
 
@@ -159,16 +161,24 @@ disabled-feature run exactly as under the default dispatch.
 |---|---|---|
 | A Correctness | pass (math source kind) | independent quantile loop 2.776e-17; hand-built ramp 2/9 at 5 lengths (pins p-values); hand-built non-uniform window exact `796/11927` via `Fraction` (pins the interpolation rule) |
 | B Causality | pass | 7/7 offsets clean on 2 frames under a plain future-splice sweep; write-index mutant caught 7/7 |
-| C Reachability | synthetic only; real-data counts owed | 1,400/1,500 finite on a seed-11 walk, 932 distinct values |
+| C Reachability | pass | 389,949 non-NaN / 372,898 non-zero (95.63%) pooled over 89 BIST frames (Gate E run); 1,400/1,500 finite on a seed-11 synthetic walk, 932 distinct values |
 | D Scale-free | pass | x8/x64 bit-identical (algebraic cancellation, provable); x10/x3.7 within rtol=1e-9; bound [0,1] holds on 3 walk seeds |
-| E Attribution | **PENDING** | run by issue-solver after this session |
+| E Attribution | **SHIP** | max \|ρ\| 0.2515 vs `ZIGZAG`, n=32790; per-frame max median \|ρ\| 0.2370 vs `ZIGZAG` |
 | F Suites | this repo's named modules only (below) | — |
 
-## Gate E — pending, run by issue-solver after this session
+## Gate E — measured
 
-The launcher runs the private Backtesting harness (89 BIST frames, 687 comparators) after this
-session and records the row into `docs/gate_e_ledger.csv`. A later receipt session fills in the
-measured numbers here.
+Run `is496-fpr_mid20_100-2a131047`, recorded into `docs/gate_e_ledger.csv` (measured 2026-12-06).
+89 frozen ALTPORT-1 BIST frames, 687 comparators (329 `compute_all` + 358 `ml_features` manifest),
+pooled n=32790 non-degenerate pairs (390k pooled rows less 1 degenerate comparator).
+
+| column | max \|ρ\| | against | n | per-frame max median \|ρ\| | per-frame comparator | verdict |
+|---|---|---|---|---|---|---|
+| `FPR_MID20_100` | 0.2515 | `ZIGZAG` | 32790 | 0.2370 | `ZIGZAG` | **SHIP** |
+
+0 of 82 per-frame windows hit the ≥0.90 median band. Max |ρ| against `compute_all` alone: 0.2515
+(`ZIGZAG`); against the `ml_features` manifest alone: 0.2219 (`Pct_Up_Days_63`). Both well under the
+0.76 ship line (`r3-perframe-0.90`), so `FPR_MID20_100` ships unchanged.
 
 ## Gate F
 
@@ -179,15 +189,15 @@ Command run (per the launcher's instruction, never the whole suite):
         tests/test_ml_companions.py tests/test_gate_e_ledger.py \
         tests/test_pine_coverage_csv.py tests/test_prose_counts_match_the_csvs.py
 
-Result: 1 failed, 2261 passed, 7 skipped. The one failure is
-`tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one`:
+Result after the Gate E run and ledger record (this session): 1 failed, 2268 passed, 7 skipped. The
+one failure is `tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one`:
 
-    Failed: no Gate E ledger row for ['fpr_mid20_100', 'ovlp'] (new to Category, or a
-    grandfathered indicator whose default columns grew).
+    Failed: no Gate E ledger row for ['ovlp'] (new to Category, or a grandfathered
+    indicator whose default columns grew).
 
-`fpr_mid20_100` is this port's own owed row — expected per the issue-solver rules, not a finding,
-until the launcher's Gate E run and a later receipt session record it. `ovlp` is pre-existing (owed
-from a port merged into `dev` ahead of this branch, out of this port's file scope).
+`fpr_mid20_100`'s own row is now recorded (`docs/gate_e_ledger.csv`, run `is496-fpr_mid20_100-2a131047`,
+measured 2026-12-06) and no longer appears in the missing list. `ovlp` is pre-existing (owed from a
+port merged into `dev` ahead of this branch, out of this port's file scope).
 
 `python docs/measure_fpr_mid20_100_cpu.py` (the CPU-feature variant of the same module): 31 passed,
 0 failed.
@@ -199,12 +209,10 @@ Whole suites: run by issue-solver in clean worktrees (see the PR body).
 
 ## To close
 
-This port ships through Gates A–D with this receipt; the module, its tests and the wiring are
-committed. Remaining:
+This port ships through Gates A–F with this receipt; the module, its tests, the wiring and the
+Gate E ledger row are all committed. `FPR_MID20_100` SHIPs unchanged. Remaining, outside this
+session's scope:
 
-1. The launcher's Gate E run and recording the ledger row (`docs/gate_e_ledger.csv`).
-2. If Gate E's run is SHIP: nothing further here. If STRUCK: revert the column and update this
-   receipt's Status line to "measured and reverted" per the issue's own "Done when" clause.
-3. Both repos' whole suites in clean worktrees (the launcher).
-4. Regenerate `docs/indicators/fpr_mid20_100.md` with `docs/gen_indicator_pages.py` (owner-only,
+1. Both repos' whole suites in clean worktrees (the launcher).
+2. Regenerate `docs/indicators/fpr_mid20_100.md` with `docs/gen_indicator_pages.py` (owner-only,
    reads the parent repo).
