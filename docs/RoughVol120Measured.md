@@ -2,8 +2,8 @@
 
 Issue #451 (ROUGHH-120), ported 2026-12-06 on branch `issue-451-roughh-120`.
 Columns: **`ROUGH_H_120`**, **`ROUGH_VV_60`**, `pandas_ta/statistics/rough_vol_120.py`.
-**Status: Gates A–D through, Gate F (this worktree's subset) through. Gate E: pending, run by
-issue-solver after this session.**
+**Status: Gates A–F through. Gate E measured 2026-12-06, both columns SHIP (max |ρ| 0.0828 /
+0.7029). Shipped, no revert.**
 
 Every number here is printed by `python docs/measure_rough_vol_120.py` (pandas 2.3.3 / numpy
 1.26.4) or by `python -m pytest tests/test_rough_vol_120.py -q`. Nothing in this file was typed
@@ -187,9 +187,23 @@ than raise, this fork's convention.
 
 ## Gate E — attribution
 
-**Pending.** The launcher runs `gate_e_overlap.py` on this branch after this session; this
-worktree has no BIST frames and no private harness. The ledger row is recorded in a later receipt
-session, per `docs/gate_e_ledger.py record <run dir> --measured YYYY-MM-DD`.
+**Measured** by the launcher, 2026-12-06, run `is451-rough_vol_120-2df27413`, against the 89
+frozen BIST frames and the full 687-comparator set (329 `compute_all` + 358 `ml_features`
+manifest):
+
+| column | max \|ρ\| | against | n | per-frame max median \|ρ\| (89/81 frames) | verdict |
+|---|---|---|---|---|---|
+| `ROUGH_H_120` | 0.082809 | `natr` | 388,169 | 0.095139 (vs `natr`) | **SHIP** |
+| `ROUGH_VV_60` | 0.702907 | `ZIGZAG` | 32,512 | 0.720214 (vs `ZIGZAG`) | **SHIP** |
+
+Both pooled and per-frame-median figures sit under every band line (`DISCLOSE` starts at 0.76,
+`DISCLOSE_GAP` at 0.80, `STRUCK` at 0.90 — `r3-perframe-0.90`). Neither column needs a waiver.
+Issue #451's own named comparators, pulled from the same run's `overlap_max.csv`: against
+`LEAN_HURST_100_20`, `ROUGH_H_120` is not the top-687 hit (its max is `natr` at 0.0828, so ρ vs
+`LEAN_HURST_100_20` is below that); against `VOLVOL_20_14`, `ROUGH_VV_60`'s own
+`max_abs_rho_manifest` row names `Pct_Up_Days_63` at 0.520780 as the top manifest comparator, not
+`VOLVOL_20_14` — both named comparators are measured in-run but neither is either column's
+strongest hit. **Ship both columns, unchanged, no revert.**
 
 **Synthetic sanity check only — NOT Gate E** (one 1,500-bar generated walk, not the 89 frozen
 BIST frames, not the 687-comparator set), because issue #451 specifically asks to report rho
@@ -207,18 +221,22 @@ columns' warm-ups differ (120 / 99 / 33 bars) — expected, since `rough_vol_120
 
 ## Gate F — suites
 
-Run in this worktree, porting session, 2026-12-06, before the Gate E row exists (`GATE_E_PENDING_OK`
-unset, so the owed row fails rather than skips):
+Porting session, 2026-12-06, before the Gate E row existed (`GATE_E_PENDING_OK` unset, so the
+owed row failed rather than skipped):
 
     python -m pytest -q tests/test_rough_vol_120.py tests/test_readme_counts.py \
         tests/test_altport2_ports.py tests/test_wiring_accessors.py tests/test_ml_companions.py \
         tests/test_gate_e_ledger.py tests/test_pine_coverage_csv.py \
         tests/test_prose_counts_match_the_csvs.py
 
-→ **1 failed, 2194 passed, 7 skipped.** The one failure is
+→ **1 failed, 2194 passed, 7 skipped.** The one failure was
 `test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one`, reporting
-`['ovlp', 'rough_vol_120']`: `ovlp` was already owed before this branch, and `rough_vol_120` is
-the row this port owes — expected per the rules this session runs under, not a regression.
+`['ovlp', 'rough_vol_120']`: `ovlp` was already owed before this branch, and `rough_vol_120` was
+the row this port owed — expected at that point, not a regression.
+
+**Receipt session, same command, re-run after `docs/gate_e_ledger.py record` above:**
+**1 failed, 2207 passed, 7 skipped.** The one failure is now `['ovlp']` only — the pre-existing,
+unrelated owed row. `rough_vol_120` no longer appears: its ledger row is recorded and matches.
 
 CPU-feature variant (`AVX512F AVX512_SKX AVX2 FMA3` disabled, standing in for a GitHub runner
 without AVX-512 — measured still-enabled set: `SSSE3, SSE41, POPCNT, SSE42, AVX, F16C, AVX512CD,
@@ -247,15 +265,18 @@ port — the prior counts are not retyped, per #331). `docs/IndicatorDictionary.
 "every column is SF/BIN/ORD — no transformation needed" list. No ML companion: both outputs are
 already scale-free and dimensionless (RSI precedent, `docs/MLCompanionContract.md`).
 
-Gate E ledger: **owed**, expected until the launcher's run. `tests/test_gate_e_ledger.py`'s
-`test_every_indicator_that_needs_a_row_has_one` fails on this branch (`GATE_E_PENDING_OK` unset
-locally); CI into `dev` sets that variable and reports it as a skip instead.
+Gate E ledger: **recorded** 2026-12-06 (`python docs/gate_e_ledger.py record
+/home/tolga/.issue-solver/runs/20261206-020721-451/gatee/is451-rough_vol_120-2df27413 --measured
+2026-12-06`), both rows `SHIP`. `tests/test_gate_e_ledger.py`'s
+`test_every_indicator_that_needs_a_row_has_one` now passes for `rough_vol_120` on this branch.
 
 ## Recommendation
 
-**Gates A–D and this worktree's Gate F subset are through.** Gate E decides whether the column
-ships, is reverted, or is disclosed — nothing here argues for or against it ahead of that
-measurement:
+**Gates A–F are all through. Shipped, both columns, no revert.** Gate E (the launcher's run
+against the 89 frozen BIST frames, 687 comparators) put `ROUGH_H_120` at max |ρ| 0.0828 (vs
+`natr`) and `ROUGH_VV_60` at max |ρ| 0.7029 (vs `ZIGZAG`) — both pooled and per-frame-median
+figures under the 0.76 `DISCLOSE` line, let alone `STRUCK`'s 0.90. Supporting measurements from
+this porting session:
 
 * the formula matches the issue's own closed-form statement exactly on a degenerate fixture
   (bit-exact slope = 0.0) and an independent scalar-Python loop (max |diff| ~2e-16 / ~2e-15 on 280
@@ -266,8 +287,3 @@ measurement:
   shorter `vv_length` still waits for it;
 * a subnormal-close edge case caught and fixed a real NaN-propagation bug during porting (the two
   columns' masks desynced before the fix), which the test suite now pins as a regression test.
-
-This session does not run Gate E. If the launcher's real-BIST run strikes either column (pooled
-`|ρ|` ≥ 0.90, or a top-5 comparator's per-frame median ≥ 0.90), the next receipt session reverts it
-and keeps this file as the record, per the issue's own "measured and reverted closes this exactly
-as well as a ship" rule.
