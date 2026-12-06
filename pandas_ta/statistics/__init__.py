@@ -25,6 +25,7 @@ from .clmx import clmx
 from .corrdim_100 import corrdim_100
 from .diff1_pacf5 import diff1_pacf5
 from .diff2_acf1 import diff2_acf1
+from .dispen_100_2_6 import dispen_100_2_6
 from .entlz import entlz
 from .entropy import entropy
 from .firstzero_ac import firstzero_ac
