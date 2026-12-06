@@ -157,6 +157,7 @@ Category = {
         "trix",
         "trixh",
         "tsi",
+        "tsmomv",
         "uo",
         "vwd",
         "vwmacd",
