@@ -258,6 +258,7 @@ Category = {
         "cusum",
         "diff1_pacf5",
         "diff2_acf1",
+        "dispen_100_2_6",
         "entlz",
         "entropy",
         "ffd",
