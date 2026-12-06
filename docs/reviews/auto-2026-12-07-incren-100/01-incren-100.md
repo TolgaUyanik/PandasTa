@@ -47,7 +47,7 @@ not a finding, per this session's rules. `python docs/measure_incren_100_2_2_cpu
 (`NPY_DISABLE_CPU_FEATURES="AVX512F AVX512_SKX AVX2 FMA3"`): 15 passed, matching the default-CPU
 run.
 
-Committed all nine touched/new paths as `e52d6c6`.
+Committed all nine touched/new paths as `9eb608a`.
 
 ## Review round 1 — PASS
 

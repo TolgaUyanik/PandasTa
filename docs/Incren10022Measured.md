@@ -65,10 +65,11 @@ none above 0.11 — consistent with a word-pattern entropy, not a volatility pro
 
 `DISPEN_100_2_6` is not in the 687-comparator ladder (same `ladders` stamp hash as its own Gate E
 run, `a1575177...`; it is a pandas_ta sibling, not one of the engine's `compute_all`/manifest
-columns), so this run does not directly measure INCREN against it. The issue's "keep one of
-DISPEN and INCREN if Gate E shows they track each other" is answered by the synthetic reading
-below (ρ = 0.0018, uncorrelated): nothing here or there shows them tracking each other, so both
-ship.
+columns), so this run does not directly measure INCREN against it. The issue's condition "keep
+one of DISPEN and INCREN if Gate E shows they track each other" could therefore not be
+evaluated by Gate E at all. The synthetic reading below (ρ = 0.0018, one 1,500-bar GBM frame) is
+a weak supplementary data point, not that evaluation: the removal condition was never met, so
+both ship.
 
 The issue's own request — report ρ against `TS_BINENT_20_5`, `C22ENTROPYPAIRS_100` and
 `TS_PERMENT_20_3` — is addressed below as a direct report (not Gate E itself, since none of the
@@ -82,11 +83,13 @@ python -m pytest -q tests/test_incren_100_2_2.py tests/test_readme_counts.py \
   tests/test_ml_companions.py tests/test_gate_e_ledger.py \
   tests/test_pine_coverage_csv.py tests/test_prose_counts_match_the_csvs.py
 ```
-Result (measured 2026-12-07): 2287 passed, 1 failed, 7 skipped. The one failure is
-`tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one`, listing
-`['incren_100_2_2', 'ovlp']`: `incren_100_2_2`'s row is owed (Gate E pending, see above) and
-`ovlp` is a pre-existing unrelated gap already flagged by prior sessions. Expected, not a
-finding, per this session's rules.
+Result (re-measured 2026-12-07, after the Gate E ledger row was recorded): 2294 passed, 1
+failed, 7 skipped (7 more passed than the pre-ledger-row run, 2287: adding the row adds 7 new
+parametrized `test_gate_e_ledger.py` cases for `incren_100_2_2`). The one failure is
+`tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one`, listing `['ovlp']`
+only: `incren_100_2_2` already has its row (see Gate E above), and `ovlp` is a pre-existing
+unrelated gap already flagged by prior sessions. Expected, not a finding, per this session's
+rules.
 
 ```
 python docs/measure_incren_100_2_2_cpu.py
@@ -111,14 +114,16 @@ Not Gate E — a direct report the issue text requests. Spearman ρ of `INCREN_1
 | `DISPEN_100_2_6` (sibling) | 0.0018 |
 
 All four are essentially uncorrelated with `INCREN_100_2_2` on this one synthetic frame — in
-particular, `DISPEN_100_2_6` and `INCREN_100_2_2` do NOT track each other here, despite both
+particular, `DISPEN_100_2_6` and `INCREN_100_2_2` do not track each other here, despite both
 being pattern entropies of sign/size-coded return pairs: `DISPEN_100_2_6`'s class is relative to
 the WHOLE window's spread while `INCREN_100_2_2`'s is relative to each WORD's own two-value
-spread, and this one frame suggests that distinction is not cosmetic. Nothing here is Gate E and
-nothing here is evidence of predictive value — existence, not evidence, per the issue. The
-issue's own instruction ("keep one of DISPEN and INCREN if Gate E shows they track each other")
-is a Gate E question on real data, not this synthetic one, and is revisited once the launcher's
-run lands; this synthetic reading gives no reason on its own to expect that outcome.
+spread. Nothing here is Gate E and nothing here is evidence of predictive value — existence, not
+evidence, per the issue. Gate E ran (`is498-incren_100_2_2-03cae84b`) but could not evaluate the
+issue's "keep one of DISPEN and INCREN if Gate E shows they track each other" condition directly,
+since `DISPEN_100_2_6` sits outside the 687-comparator ladder; the max |ρ| over the 687 real
+comparators is 0.10902 (see Gate E above), showing no tracking with anything in the ladder, and
+this one-frame synthetic ρ = 0.0018 against `DISPEN_100_2_6` is a weak supplementary reading, not
+a settlement of the issue's condition. Both ship because that removal condition was never met.
 
 ## Bounds, precisely
 
