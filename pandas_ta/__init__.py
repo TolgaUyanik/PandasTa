@@ -263,6 +263,7 @@ Category = {
         "disten_100_2",
         "entlz",
         "entropy",
+        "eta_60",
         "ffd",
         "firstzero_ac",
         "flat_spots",
