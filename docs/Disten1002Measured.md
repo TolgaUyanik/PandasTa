@@ -39,9 +39,9 @@ kinds (`docs/ImplementingAnIndicator.md`, step 4).
 |---|---|---|
 | A Correctness | pass — a from-the-issue fixture, the **weakest of the four Gate A kinds** (no NeuroKit2 read, no prototype) | two independent re-derivations, neither sharing code with `_disten_rows`: (1) `tests/test_disten_100_2.py::test_hand_built_two_value_window_matches_the_closed_form` — a 100-return alternating LOW/HIGH window whose 99 vectors collapse to exactly two distinct points, giving a closed-form 2,401/4,851 vs 2,450/4,851 split over 2 of the 14 bins, matched at `abs=1e-9`; (2) `test_oracle_matches_the_module_over_several_bars` — a brute-force Python double loop (no `sliding_window_view`, no `np.triu_indices`), matched bar-by-bar over 15 bars of a 350-bar frame at `abs=1e-9` |
 | B Causality | pass | `tests/test_disten_100_2.py::test_real_module_never_reads_the_future` (29-offset future-perturbation sweep, 0 leaks) and `test_mutant_is_caught` (an `exec`'d two-bars-ahead mutant of the real module source, caught at all 29 offsets — see "Mutant depth" below) |
-| C Reachability | pass (synthetic; real data is the launcher's Gate E run) | 1,500-bar GBM walk (seed 1): 1,400 / 1,500 non-NaN (first 100 bars are the warm-up; none of the remaining 1,400 windows hit the `max(d) == min(d)` NaN rule on this continuous-return synthetic frame), 1,400 distinct values, range [0.755608, 0.890658], median 0.835418. A tick-rounded walk (same seed, 0.05 tick): 1,400 / 1,500 non-NaN, 1,400 distinct values, range [0.757289, 0.897424], median 0.834690 — rounding does not introduce exact-tie `max(d) == min(d)` windows at this tick size either |
+| C Reachability | pass (synthetic 1,400/1,500; real data 398,849 pooled bars, `DISTEN_100_2` non-NaN on 389,949 of them (97.77%), per the launcher's Gate E run) | 1,500-bar GBM walk (seed 1): 1,400 / 1,500 non-NaN (first 100 bars are the warm-up; none of the remaining 1,400 windows hit the `max(d) == min(d)` NaN rule on this continuous-return synthetic frame), 1,400 distinct values, range [0.755608, 0.890658], median 0.835418. A tick-rounded walk (same seed, 0.05 tick): 1,400 / 1,500 non-NaN, 1,400 distinct values, range [0.757289, 0.897424], median 0.834690 — rounding does not introduce exact-tie `max(d) == min(d)` windows at this tick size either |
 | D Scale-free | pass | ×8 / ×64 bit-identical with matching NaN masks; ×10 / ×3.7 max \|diff\| exactly 0.0 (both < the 1e-9 test tolerance); `test_column_is_not_constant` pins >1 distinct value; `test_column_is_bounded_in_unit_interval` pins the [0, 1] range on the same 1,500-bar frame |
-| E Attribution | pass — SHIP | max \|ρ\| 0.3241 vs `ZIGZAG` (compute_all), n 32,790; per-frame max median \|ρ\| 0.2942 vs `CHANNEL_WIDTH`, 82 frames, 0.0% ≥ 0.90; both well under the 0.76 SHIP ceiling |
+| E Attribution | pass — SHIP | max \|ρ\| 0.3241 vs `ZIGZAG` (compute_all), n 32,790; per-frame max median \|ρ\| 0.2942 vs `CHANNEL_WIDTH`, over 89 frames, 0.0% ≥ 0.90; both well under the 0.76 SHIP ceiling |
 | F Suites | this repo, named subset only | see below |
 
 ### Mutant depth
@@ -58,13 +58,14 @@ that happens to work.
 
 Measured by the launcher 2026-12-06 (`docs/gate_e_ledger.csv` row `disten_100_2`), run id
 `is494-disten_100_2-89b01c3c`, `compute_all` (329) ∪ `ml_features` manifest (358) = 687
-comparators, 389,949 pooled bars overall; the pooled ρ figure below is over 32,790 bars
-(`DISTEN_100_2` vs its `compute_all` comparator), the per-frame figure over 82 frames:
+comparators, 398,849 pooled bars overall, `DISTEN_100_2` non-NaN on 389,949 of them (97.77%);
+the pooled ρ figure below is over 32,790 bars (`DISTEN_100_2` vs its `compute_all` comparator),
+the per-frame figure over 89 frames:
 
 | | value |
 |---|---|
 | pooled max \|ρ\| | 0.3241 vs `ZIGZAG` (`compute_all`) |
-| per-frame max median \|ρ\| | 0.2942 vs `CHANNEL_WIDTH`, over 82 frames, 0.0% of frames ≥ 0.90 |
+| per-frame max median \|ρ\| | 0.2942 vs `CHANNEL_WIDTH`, over 89 frames, 0.0% of frames ≥ 0.90 (`ZIGZAG`'s own per-frame median is 0.2707 over the 82 frames where that pair overlaps) |
 | manifest-only max \|ρ\| | 0.2123 vs `Pct_Up_Days_63` |
 | verdict | **SHIP** (pooled \|ρ\| < 0.76 and per-frame max median < 0.90) |
 
@@ -81,15 +82,15 @@ python -m pytest -q tests/test_disten_100_2.py tests/test_readme_counts.py \
   tests/test_ml_companions.py tests/test_gate_e_ledger.py \
   tests/test_pine_coverage_csv.py tests/test_prose_counts_match_the_csvs.py
 ```
-Result (measured 2026-12-06): 2229 passed, 1 failed, 7 skipped. The one failure is
+Result (re-measured 2026-12-06, after this commit recorded the `disten_100_2` ledger row):
+**2236 passed, 1 failed, 7 skipped** (2,244 collected). The one failure is
 `tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one`, listing
-`['disten_100_2', 'ovlp']`: `disten_100_2`'s row is owed (Gate E pending, see above) and `ovlp`
+`['ovlp']` alone — `disten_100_2`'s row is now recorded (Gate E SHIP, see above) and `ovlp`
 is a pre-existing unrelated gap already flagged by prior sessions. Expected, not a finding, per
-this session's rules. (This is one passed item above the prior session's `18b9029` run of the
-same named subset, 2228/1/7: `test_gate_e_ledger.py::test_every_new_indicator_has_gate_b_and_d_tests`
-is parametrized over every non-grandfathered `Category` member, and `disten_100_2` joining
-`dispen_100_2_6` in that "new" set adds one more parametrized item — `test_disten_100_2.py`
-itself nets zero against the swapped-out `test_dispen_100_2_6.py`, both 15 items.)
+this session's rules. (The prior session's commits, `d9c1062` and `3d6fbc0`, both stated 2229
+passed for this same named subset; a fresh count in this session, taken three times with
+`--collect-only` confirming 2,244 total and two plain re-runs agreeing on 2236/1/7, does not
+reproduce that figure — recorded here as measured rather than carried forward unverified.)
 
 ```
 python docs/measure_disten_100_2_cpu.py
