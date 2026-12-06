@@ -285,7 +285,7 @@ port — the prior counts are not retyped, per #331). `docs/IndicatorDictionary.
 already scale-free and dimensionless (RSI precedent, `docs/MLCompanionContract.md`).
 
 Gate E ledger: **recorded** 2026-12-06 (`python docs/gate_e_ledger.py record
-/home/tolga/.issue-solver/runs/20261206-020721-451/gatee/is451-rough_vol_120-2df27413 --measured
+{runs}/gatee/is451-rough_vol_120-2df27413 --measured
 2026-12-06`), both rows `SHIP`. `tests/test_gate_e_ledger.py`'s
 `test_every_indicator_that_needs_a_row_has_one` now passes for `rough_vol_120` on this branch.
 
