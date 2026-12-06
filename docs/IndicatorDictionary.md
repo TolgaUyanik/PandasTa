@@ -277,6 +277,7 @@ No counts are printed here (#331: a retyped or generated total is a line every p
 | `diff1_pacf5` | C | `length=None` | `DIFF1PACF5_100` SF | 99 | The sum of the squares of partial-autocorrelation lags 1-5 of the rolling window's log returns, via the Durbin-Levinson recursion on the window's own… |
 | `diff2_acf1` | C | `length=None` | `DIFF2ACF1_100` SF | 99 | The lag-1 autocorrelation of the twice-differenced log close over a rolling window: difference log price once to get log returns, again to get the… |
 | `dispen_100_2_6` | C | — | `DISPEN_100_2_6` SF | 100 | How evenly consecutive pairs of Gaussian-mapped return sizes spread over 36 amplitude-class pairs, over a trailing 100-return window: low means the… |
+| `disten_100_2` | C | — | `DISTEN_100_2` SF | 100 | How evenly the Chebyshev distances between all pairs of 2-bar return states spread over their own range, over a trailing 100-return window: low means… |
 | `entlz` | C | `length=None`, `base=None` | `ENTLZ_20` SF | 20 | AFML ch. 18 "Entropy Features" encodes returns as a symbol sequence (sign, or k quantile bins) and estimates its entropy over a rolling window; low… |
 | `entropy` | C | `length=None`, `base=None` | `ENTP_10` SF | 18 | Introduced by Claude Shannon in 1948, entropy measures the unpredictability of the data, or equivalently, of its average information. A die has… |
 | `ffd` | C | `d=None`, `threshold=None` | `FFD_0.4_0.0001` SF | 281 | A rolling linear filter of log price that keeps more memory than a one-bar return: `FFD_t = sum_{k=0}^{W-1} w_k * y_{t-k}`, where `y = log(close /… |
@@ -696,6 +697,7 @@ Indicators whose every column is `SF`, `BIN`, or `ORD` — no transformation nee
 - `diff1_pacf5`
 - `diff2_acf1`
 - `dispen_100_2_6`
+- `disten_100_2`
 - `entlz`
 - `entropy`
 - `ffd`
