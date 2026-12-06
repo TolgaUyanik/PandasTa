@@ -4,15 +4,10 @@ How jumpy the last 60 log closes are step to step compared with how widely they 
 their own mean (near 0 = smooth drift, larger = choppy). From a screen of astronomy light-curve
 feature libraries (2026-11-30), applied here to prices. PandasTa issue #495.
 
-**Status: Gates A–D measured, Gate E OWED AGAIN (round 4). Round 3's SHIP verdict
-(`is495-eta_60-85f9d1c1`, max|rho| 0.5991 vs `ADX`) was measured against the PRE-round-4 module
-(`module_sha1 b31b9fb6…`). Round 4 changed the module's spelling (log-close now anchored to the
-series' first good close, for bit-identical scale-freedom -- see Gate D) and its ledger row has
-been removed accordingly: a sha1 that no longer matches the recorded row is a correctness bug in
-the ledger, not a thing to paper over. `tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one`
-is therefore expected to fail/skip again until Gate E is re-run on the current code and a new row
-recorded. Gate F: this repo's named test modules only (below); both repos' whole suites run by the
-launcher.**
+**Status: Gates A–F measured. Gate E's re-run on the current (post-round-4, anchored) module,
+`is495-eta_60-fb43a2e2`, SHIPs at max|rho| 0.5991 vs `ADX` (see 'Gate E' below) and is recorded in
+`docs/gate_e_ledger.csv`. Gate F: this repo's named test modules only (below); both repos' whole
+suites run by the launcher.**
 
 Shipped: `pandas_ta/statistics/eta_60.py`, one column `ETA_{length}` (default
 `ETA_60`), dimensionless, always >= 0 (enforced with `clip(lower=0.0)` on both rolling results,
@@ -204,7 +199,7 @@ device cancels the rescale before any SIMD-width-dependent `log` call runs; x10/
 | B Causality | pass | 0/3 frames leak; write-index mutant caught (542/600 bars on a 600-bar walk) |
 | C Reachability | pass (synthetic + real-data counts from the round-3 Gate E run) | 1,441/1,500 fires on four synthetic frames; 393,598/398,849 real bars (89 frames, warm-up only short); NaN rules exact |
 | D Scale-free | pass, bit-identical at x8/x64 (round-4 anchor fix), measured tolerance at x10/x3.7 | 0 bars differ at x8/x64; max\|diff\| ~1.2e-12 at x10/x3.7, well inside `rtol=1e-9` |
-| E Attribution | **OWED (round 4)** — round-3's SHIP ledger row was for the pre-anchor module and has been removed | round 3 (pre-round-4): run `is495-eta_60-85f9d1c1`, max\|rho\| 0.5991 vs `ADX`; not valid for the current `module_sha1` |
+| E Attribution | pass (SHIP) | run `is495-eta_60-fb43a2e2`, max\|rho\| 0.5991 vs `ADX`, n 393,598; per-frame max median 0.6076 vs `ADX`, 89 frames, 0.0% >= 0.90 |
 | F Suites | this repo's named modules only (below) | — |
 
 ## Gate E
@@ -329,6 +324,34 @@ expected, documented failure mode, `test_every_indicator_that_needs_a_row_has_on
 which is what a brand-new indicator shows before its first Gate E run. Gate E must be re-run by
 the launcher on the current code and a new row recorded by a later receipt session.
 
+### Round 5 — measured verdict (receipt session, post-round-4 anchored module)
+
+The launcher's Gate E run on the current code (`is495-eta_60-fb43a2e2`, `module`
+`pandas_ta.statistics.eta_60`, `pandas_ta_src_sha1 585407b61c6…`, canary AKBNK.IS/BIENY.IS/AGHOL.IS/SASA.IS
+bit-equal, 89 frames, 398,849 pooled bars, 687 comparators) completed and surfaced numbers via
+`overlap_max.csv` + `meta.json`:
+
+| metric | value |
+|---|---|
+| max\|rho\| (pooled) | 0.5990957406523979, against `ADX` (`compute_all`) |
+| n (pooled) | 393,598 |
+| per-frame max median \|rho\| | 0.6075969509133817, against `ADX`, across 89 frames |
+| % of frames at \|rho\| >= 0.90 | 0.0% |
+| max\|rho\| vs `compute_all` only | 0.5990957406523979 (`ADX`, n 393,598) |
+| max\|rho\| vs the `ml_features` manifest only | 0.49007695775869753 (`ADX_Pctl`, n 391,195) |
+| n_comparators | 687 (329 `compute_all` + 358 manifest) |
+| n_degenerate | 1 |
+| verdict | **SHIP** (`verdict_pooled_only` also SHIP) |
+
+Both the pooled max and the per-frame max median sit under CLAUDE.md's bands (STRUCK at pooled
+>= 0.90 or a top-5 per-frame median >= 0.90; DISCLOSE_GAP 0.80–0.90; DISCLOSE 0.76–0.80; SHIP
+< 0.76) — `ETA_60` ships as-is on the anchored (round-4) module, no column removal, no waiver.
+These numbers are numerically identical to round 3's (0.5990957406523979 vs round 3's
+0.599095740619665, matching to measurement precision — the anchor change is an identity in real
+arithmetic, as Gate D's own analysis predicted), confirming round 4's edit changed the module's
+bytes without changing what Gate E measures. Recorded in `docs/gate_e_ledger.csv`:
+`python docs/gate_e_ledger.py record <run dir> --measured 2026-12-06`.
+
 ## Gate F
 
 Command run (per the launcher's instruction, never the whole suite):
@@ -355,13 +378,10 @@ Whole suites: run by issue-solver in clean worktrees (see the PR body).
 
 ## To close
 
-Gates A-D and F are measured; Gate E is OWED again (round 4 changed the module's bytes, so round
-3's ledger row no longer describes this code and was removed). Remaining:
+Gates A-F are all measured; `ETA_60` SHIPs as-is (no column removal, no waiver). Remaining:
 
-1. Launcher re-runs Gate E on the current code; a later receipt session records the new row with
-   `python docs/gate_e_ledger.py record`.
-2. The owner decides the `ETA_60` / `HJORTHMOB_60` overlap (rho 0.9977, see 'Rho against
+1. The owner decides the `ETA_60` / `HJORTHMOB_60` overlap (rho 0.9977, see 'Rho against
    HJORTHMOB_60' above) before any release PR into `main` — Gate E's comparator set cannot see it.
-3. Both repos' whole suites in clean worktrees (the launcher).
-4. Regenerate `docs/indicators/eta_60.md` with `docs/gen_indicator_pages.py` (owner-only, reads the
+2. Both repos' whole suites in clean worktrees (the launcher).
+3. Regenerate `docs/indicators/eta_60.md` with `docs/gen_indicator_pages.py` (owner-only, reads the
    parent repo).
