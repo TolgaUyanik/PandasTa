@@ -8,7 +8,7 @@ classes from a normal-CDF map of a fixed 100-log-return window, patterns of cons
 length-2 classes (hctsa's embedding, not NeuroKit2's m = 3), Shannon entropy of the 36 pattern
 frequencies, normalised by `ln(36)`.
 
-**Status: Gates A-D cleared, wired. Gate E pending the launcher's run.**
+**Status: Gates A-F cleared, wired, SHIP.**
 
 Shipped: `pandas_ta/statistics/dispen_100_2_6.py`, one column `DISPEN_100_2_6`, dimensionless,
 in [0, 1]. Takes `close` and `offset` (int, default 0) plus the `fillna` kwarg, same as the
@@ -42,8 +42,21 @@ of either library's own source — the weakest of the four Gate A kinds
 | B Causality | pass | `tests/test_dispen_100_2_6.py::test_real_module_never_reads_the_future` (29-offset future-perturbation sweep, 0 leaks) and `test_mutant_is_caught` (an `exec`'d two-bars-ahead mutant of the real module source, caught at all 29 offsets — see "Mutant depth" below) |
 | C Reachability | pass (synthetic; real data is the launcher's Gate E run) | 1,500-bar GBM walk (seed 1): 1,400 / 1,500 non-NaN (first 100 bars are the warm-up; none of the remaining 1,400 windows hit the `s = 0` NaN rule on this continuous-return synthetic frame), 1,078 distinct values, range [0.910364, 0.985729], median 0.949433. A tick-rounded walk (same seed, 0.05 tick): 1,400 / 1,500 non-NaN, 1,083 distinct values, range [0.907111, 0.985679], median 0.949594 — rounding does not introduce exact-tie `s = 0` windows at this tick size either |
 | D Scale-free | pass | ×8 / ×64 bit-identical with matching NaN masks; ×10 / ×3.7 max \|diff\| exactly 0.0 (both < the 1e-9 test tolerance); `test_column_is_not_constant` pins >1 distinct value; `test_column_is_bounded_in_unit_interval` pins the [0, 1] range on the same 1,500-bar frame |
-| E Attribution | **pending** — run by issue-solver after this session | — |
+| E Attribution | pass — SHIP | launcher's run, see "Gate E" below |
 | F Suites | this repo only, this worktree | see below |
+
+### Gate E
+
+Launcher's run (`is493-dispen_100_2_6-2ad78963`, 89 frames, 687 comparators, pooled n = 389,949,
+`pandas_ta_src_sha1` `974b6947e6e3f4178d1e4eea0e23f3efe643ab03`):
+
+| column | max \|ρ\| | against | n | per-frame max median \|ρ\| | per-frame max median against | verdict |
+|---|---|---|---|---|---|---|
+| `DISPEN_100_2_6` | 0.3336 | `mcgd` | 389,949 | 0.2764 | `mcgd` | SHIP |
+
+Both the pooled max and the per-frame max median are well under the 0.76 SHIP ceiling (next
+band up, DISCLOSE, starts at 0.76) — ships as-is, no waiver needed. Recorded in
+`docs/gate_e_ledger.csv` (measured 2026-12-06).
 
 ### Mutant depth
 
@@ -61,11 +74,10 @@ python -m pytest -q tests/test_dispen_100_2_6.py tests/test_readme_counts.py \
   tests/test_ml_companions.py tests/test_gate_e_ledger.py \
   tests/test_pine_coverage_csv.py tests/test_prose_counts_match_the_csvs.py
 ```
-Result: 2221 passed, 1 failed, 7 skipped. The one failure is
-`tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one`: `dispen_100_2_6`
-is new to `Category["statistics"]` with no ledger row yet, and `GATE_E_PENDING_OK` is not set in
-this local run (it is set on CI's PRs into `dev`), so the "Gate E owed" condition fails here
-instead of skipping — expected per this session's instructions, not a defect in this port.
+Result (post-Gate-E, re-run 2026-12-06): 2228 passed, 1 failed, 7 skipped. The one failure is
+`tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one`: `ovlp` has no
+ledger row, unrelated to this port (`dispen_100_2_6`'s own row is now recorded — see "Gate E"
+above). Same pre-existing failure the prior session (`47529a7`) already flagged.
 
 ```
 python docs/measure_dispen_100_2_6_cpu.py
@@ -116,7 +128,6 @@ only timing measured.
 
 ## To close
 
-Gates A-D cleared and the indicator is wired into `Category["statistics"]`, the `core.py`
-accessor and `docs/IndicatorDictionary.md`. Gate E: pending, run by issue-solver after this
-session. A later receipt session records the ledger row (`docs/gate_e_ledger.csv`) and the
-measured Gate E numbers once that run lands.
+Gates A-F cleared. The indicator is wired into `Category["statistics"]`, the `core.py`
+accessor and `docs/IndicatorDictionary.md`. Gate E ledger row recorded (SHIP, max \|ρ\| 0.3336
+vs `mcgd`). Closed by shipping, per the issue's "Done when".
