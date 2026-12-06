@@ -36,7 +36,7 @@ own modelling choices, carried through unchanged as this port's parameters. This
 `lean_hurst_100` runs the analogous slope idea on log CLOSE, not on `ln|r|` — a different input,
 not a restatement.
 
-⚠ ta4j's own C# — well, Java — source was not read in this session (web access is unavailable);
+⚠ ta4j's own Java source was not read in this session (web access is unavailable);
 the formula under test is the one issue #451 states directly, in closed, line-by-line form. Source
 kind is **math** (docs/ImplementingAnIndicator.md step 4's weakest and last-resort case): no Pine
 line, no TA-Lib function, no upstream package to subprocess-diff against. Gate A below is a
@@ -77,7 +77,7 @@ rolling, every sum written out), 400-bar walk, 280 fired bars:
 
 ## Gate B — causality, by mutant
 
-Future-perturbation sweep over **33 J values** (J = 150..1450 step 40) on a 1,500-bar walk: every
+Future-perturbation sweep over **33 J values** (J = 150..1430 step 40) on a 1,500-bar walk: every
 bar from J onward re-scaled by an independent random factor, asserting nothing strictly before J
 moves in EITHER column. **Four** mutants, not just the two around `ROUGH_VV_60`'s (simpler)
 rolling call — the variogram loop that builds `ROUGH_H_120` is the indicator's actual Hurst-slope
@@ -96,15 +96,23 @@ independently confirms it leaks at all via a separate reach-based sweep.
 
 A fifth rolling call — the shared warm-up mask's `p_series.rolling(length, min_periods=length)
 .count()` — is also mutant-tested, but its `center=True` defect does not show up as a value leak
-on the sweep above: measured on a 400-bar frame, it leaves `first_valid_index` unchanged at 120
-(the start of the series cannot borrow a symmetric amount of "future" padding either) and instead
-**truncates the tail**, moving `last_valid_index` from 399 to 340. Pinned by
+on the sweep above: measured on a 400-bar frame, the centred mask DOES unmask bars 61..119 early
+(it only needs `p_1..p_120` inside its `[i-60, i+59]` window from bar 61 on), but the slope stays
+NaN there regardless, because the per-lag variogram `rolling(length - lag)` calls that feed it are
+still right-aligned and still need the full 120 bars — the mask was never what set the warm-up
+start, so `first_valid_index` is unchanged at 120. The mutant's only visible effect is on the tail:
+it **truncates** it, moving `last_valid_index` from 399 to 340. Pinned by
 `test_the_warmup_masks_rolling_call_is_also_mutant_tested`.
 
 ## Gate C — reachability
 
-**Real data is owed to Gate E** (the launcher's run; this worktree has no BIST frames). Synthetic,
-1,500-bar walk:
+**Real data, measured by Gate E's run** (`is451-rough_vol_120-2df27413`, `overlap_max.csv`): both
+`ROUGH_H_120` and `ROUGH_VV_60` are non-NaN and non-zero on **388,169 of 398,849 pooled bars**
+across the 89 ALTPORT-1 BIST frames — exactly `398,849 − 89 × 120`, one 120-bar shared warm-up per
+frame, which independently confirms the shared warm-up on real bars too (not just on the synthetic
+walk below).
+
+Synthetic, 1,500-bar walk (second leg, run in this worktree which has no BIST frames):
 
 * columns: `ROUGH_H_120`, `ROUGH_VV_60`
 * first valid index: **bar 120 for BOTH columns** (the 121st close) — the shared warm-up, measured
@@ -198,12 +206,23 @@ manifest):
 
 Both pooled and per-frame-median figures sit under every band line (`DISCLOSE` starts at 0.76,
 `DISCLOSE_GAP` at 0.80, `STRUCK` at 0.90 — `r3-perframe-0.90`). Neither column needs a waiver.
-Issue #451's own named comparators, pulled from the same run's `overlap_max.csv`: against
-`LEAN_HURST_100_20`, `ROUGH_H_120` is not the top-687 hit (its max is `natr` at 0.0828, so ρ vs
-`LEAN_HURST_100_20` is below that); against `VOLVOL_20_14`, `ROUGH_VV_60`'s own
-`max_abs_rho_manifest` row names `Pct_Up_Days_63` at 0.520780 as the top manifest comparator, not
-`VOLVOL_20_14` — both named comparators are measured in-run but neither is either column's
-strongest hit. **Ship both columns, unchanged, no revert.**
+Note on `n`: `ROUGH_VV_60`'s `n` = 32,512 above is the pairwise-overlap sample with its top hit
+`ZIGZAG` (a sparse column), **not** `ROUGH_VV_60`'s own fire count — that is the 388,169 of
+398,849 pooled bars measured in Gate C.
+
+Issue #451's own named comparators are not in `top25.csv`, so the exact ρ against them is not
+recoverable from the run's outputs — only an honest bound per candidate set, from
+`overlap_max.csv`'s `against_compute_all`/`against_manifest` rows:
+
+* `LEAN_HURST_100_20` — if it is a `compute_all` column, ρ(`ROUGH_H_120`, it) < 0.0828 (the
+  `compute_all` max, `natr`); if it is a `manifest` column, also < 0.0828 (the `manifest` max,
+  `Stop_2ATR_pct`, is the same 0.0828 figure in this run) — either way, under the `compute_all` max.
+* `VOLVOL_20_14` — if it is a `compute_all` column, ρ(`ROUGH_VV_60`, it) < 0.7029 (the
+  `compute_all` max, `ZIGZAG`); if it is a `manifest` column, < 0.5208 (the `manifest` max,
+  `Pct_Up_Days_63`). Which bound applies depends on which set `VOLVOL_20_14` sits in, which this
+  run's artifacts do not state.
+
+**Ship both columns, unchanged, no revert.**
 
 **Synthetic sanity check only — NOT Gate E** (one 1,500-bar generated walk, not the 89 frozen
 BIST frames, not the 687-comparator set), because issue #451 specifically asks to report rho

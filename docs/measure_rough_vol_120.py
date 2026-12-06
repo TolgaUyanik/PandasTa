@@ -74,6 +74,8 @@ def scalar_loop(close, length=LENGTH, vv_length=VV_LENGTH, max_lag=MAX_LAG):
         if not (math.isfinite(c0) and c0 > 0.0 and math.isfinite(c1) and c1 > 0.0):
             continue
         r = math.log(c1 / c0)
+        if not math.isfinite(r):
+            continue
         p[t] = math.log(abs(r) + EPS)
 
     ks = list(range(1, max_lag + 1))

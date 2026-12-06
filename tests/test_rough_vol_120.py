@@ -27,7 +27,7 @@ WHAT THIS FILE PINS, in order of how much it would hurt to lose.
    280 fired bars, max |diff| 2.4e-16 (H) / 2.0e-15 (VV), Spearman 1.000000 for both.
 
 2. **Gate B, by mutant, future-perturbation sweep -- FOUR mutants, not just the one on the
-   simpler `vv` call.** 33 J values (J = 150..1450 step 40) on a 1,500-bar walk, re-scaling every
+   simpler `vv` call.** 33 J values (J = 150..1430 step 40) on a 1,500-bar walk, re-scaling every
    bar from J onward by an independent random factor and asserting nothing strictly before J
    moves in EITHER column. Real module: **0/33**. The whole output frame shifted one bar early
    before `return` (back-dating) and the vol-of-vol rolling call turned `center=True`: both
@@ -47,10 +47,11 @@ WHAT THIS FILE PINS, in order of how much it would hurt to lose.
    which this file pins directly: first fired bar is 120 (the 121st close) for BOTH columns on
    every frame tried, including `vv_length=20`, where `ROUGH_VV_20` still waits for the full
    120-bar mask rather than firing at its own, shorter warm-up. A `center=True` mutant on that
-   mask's rolling call does NOT move the first valid bar (measured: still 120 -- the start of the
-   series cannot borrow a symmetric amount of "future" padding either), it instead TRUNCATES THE
-   TAIL (`last_valid_index` 399 -> 340 on a 400-bar frame), so it is checked that way rather than
-   via the value-equality sweep in item 2.
+   mask's rolling call DOES unmask bars 61-119 early (measured), but the slope stays NaN there
+   anyway -- the per-lag variogram rollings that feed it are still right-aligned and still need
+   120 bars, so the mask was never what set the warm-up start. The mutant's only visible effect is
+   on the OTHER end: it TRUNCATES THE TAIL (`last_valid_index` 399 -> 340 on a 400-bar frame), so
+   it is checked that way rather than via the value-equality sweep in item 2.
 
 4. **A non-finite r_t is a separate NaN rule from a non-positive close, and it is load-bearing.**
    Issue #451: "A non-finite r_t (NaN, or a non-positive close) makes p_t NaN" -- two conditions,
