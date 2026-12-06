@@ -18,7 +18,7 @@ def trmv(high, low, close, volume, n=None, p=None, m=None, offset=None, **kwargs
     n = int(n) if n and int(n) > 0 else 10
     p = int(p) if p and int(p) > 0 else 20
     m = int(m) if m and int(m) > 0 else 60
-    _min = max(n, p, m) + 1
+    _min = max(n + 1, p + 1, m)
     high = verify_series(high, _min)
     low = verify_series(low, _min)
     close = verify_series(close, _min)

@@ -153,7 +153,7 @@ MUTANTS = {
               "vol_n = volume.rolling(n).mean().shift(-1)"),
 }
 
-OFFSETS = range(70, 1100, 35)  # 30 offsets, clear of the 61-bar warm-up
+OFFSETS = range(70, 1100, 35)  # 30 offsets, clear of the 59-bar warm-up
 
 
 def _leaks(fn):
@@ -226,6 +226,7 @@ def test_fires_and_is_not_constant():
     high, low, close, volume = _walk()
     out = trmv(high, low, close, volume)
     assert out.notna().sum() > 1000
+    assert out.isna().any()  # the upper half of "0 < fires < n": the warm-up must not vanish
     assert out.dropna().nunique() > 100
 
 
