@@ -232,6 +232,7 @@ Category = {
         "adnorm_100",
         "arch_lm",
         "atten_100",
+        "bocpd",
         "burst_250",
         "c22_acf_first_min",
         "c22_ami2",
