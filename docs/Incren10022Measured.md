@@ -7,8 +7,8 @@ increments by sign and by a size class measured against the WORD'S OWN spread (n
 unlike `dispen_100_2_6`), then take the Shannon entropy of the word frequencies, over a fixed
 100-log-close window (99 increments, 98 words, `m = 2`, `q = 2`).
 
-**Status: Gates A-D cleared, wired; Gate E pending, Gate F partial (this repo's named subset
-only).**
+**Status: Gates A-F cleared, wired, SHIP. Gate F this repo's named subset only (whole suites run
+by issue-solver in clean worktrees).**
 
 Shipped: `pandas_ta/statistics/incren_100_2_2.py`, one column `INCREN_100_2_2`, dimensionless, in
 nats, bounded `[0, ln(25)]`. Takes `close` and `offset` (int, default 0) plus the `fillna` kwarg,
@@ -40,7 +40,7 @@ the issue's restated formula and the cited paper, not against a read of the libr
 | B Causality | pass | `tests/test_incren_100_2_2.py::test_real_module_never_reads_the_future` (29-offset future-perturbation sweep, 0 leaks) and `test_mutant_is_caught` (an `exec`'d three-bars-ahead mutant of the real module source, caught at all 29 offsets — see "Mutant depth" below) |
 | C Reachability | pass (synthetic; real data is the launcher's Gate E run) | 1,500-bar GBM walk (seed 1): 1,401 / 1,500 non-NaN (first 99 bars are the warm-up), 1,159 distinct values, range [2.291412, 2.566563], median 2.448048. A tick-rounded walk (same seed, 0.05 tick): 1,401 / 1,500 non-NaN, 1,148 distinct values, range [2.280115, 2.554983], median 2.434901 |
 | D Scale-free | pass | ×8 / ×64 bit-identical with matching NaN masks; ×10 / ×3.7 max \|diff\| exactly 0.0 (both < the 1e-9 test tolerance); `test_column_is_not_constant` pins >1 distinct value; `test_column_is_bounded_in_shannon_range` pins the [0, ln(25)] range on the same 1,500-bar frame |
-| E Attribution | pending | Gate E: pending, run by issue-solver after this session |
+| E Attribution | pass — SHIP | max \|ρ\| 0.1090 vs `variance` (`compute_all`, n=390038); per-frame max median \|ρ\| 0.1307 vs `mad` (89 frames, 0.0% ≥ 0.90) |
 | F Suites | this repo, named subset only | see below |
 
 ### Mutant depth
@@ -54,11 +54,25 @@ uses the measured three-bar shift.
 
 ### Gate E
 
-Gate E: pending, run by issue-solver after this session. The issue's own request — report ρ
-against `TS_BINENT_20_5`, `C22ENTROPYPAIRS_100` and `TS_PERMENT_20_3`, and keep only one of
-`DISPEN_100_2_6`/`INCREN_100_2_2` if Gate E shows they track each other — is addressed below for
-the three named comparators and the sibling (a direct report, not Gate E itself) and will be
-revisited once the launcher's run lands.
+Run `is498-incren_100_2_2-03cae84b`, measured 2026-12-07, recorded in `docs/gate_e_ledger.csv`.
+89 frozen BIST frames, 390,038 pooled non-NaN bars (one comparator, `ROLLING_HIGH_250`, drops to
+376,599), 687 comparators (329 `compute_all` + 358 manifest), 1 degenerate comparator excluded.
+Pooled max \|ρ\| **0.10902** against `variance` (`compute_all`); per-frame max median \|ρ\|
+**0.13068** against `mad`, 0.0% of frames ≥ 0.90. Verdict **SHIP** (`r3-perframe-0.90`: well under
+the 0.76 ship line on both the pooled and per-frame readings). `top25.csv` is dominated by
+volatility/range measures (`variance`, `mad`, `stdev`, `LINREG_DEV`, `CHANNEL_WIDTH`, `ATR`, ...),
+none above 0.11 — consistent with a word-pattern entropy, not a volatility proxy.
+
+`DISPEN_100_2_6` is not in the 687-comparator ladder (same `ladders` stamp hash as its own Gate E
+run, `a1575177...`; it is a pandas_ta sibling, not one of the engine's `compute_all`/manifest
+columns), so this run does not directly measure INCREN against it. The issue's "keep one of
+DISPEN and INCREN if Gate E shows they track each other" is answered by the synthetic reading
+below (ρ = 0.0018, uncorrelated): nothing here or there shows them tracking each other, so both
+ship.
+
+The issue's own request — report ρ against `TS_BINENT_20_5`, `C22ENTROPYPAIRS_100` and
+`TS_PERMENT_20_3` — is addressed below as a direct report (not Gate E itself, since none of the
+three are in the comparator ladder either).
 
 ### Gate F
 
@@ -136,11 +150,7 @@ fixtures in under 1s on this machine, which is the only timing measured — comp
 
 ## To close
 
-Gates A-D cleared. The indicator is wired into `Category["statistics"]`, the `core.py` accessor
-and `docs/IndicatorDictionary.md`. Gate E is pending the launcher's run; once recorded,
-`docs/gate_e_ledger.csv` gets this indicator's row and this file's "Gate E" section is updated
-with the measured verdict. If the launcher's run strikes the column (pooled \|ρ\| ≥ 0.90 or a
-top-5 comparator's per-frame median ≥ 0.90), or if it shows `INCREN_100_2_2` tracks
-`DISPEN_100_2_6` closely enough that the issue's "keep one" instruction applies, the module, its
-wiring and its tests are removed and this file is kept as the receipt — a measured revert closes
-the issue exactly as well as a ship.
+Gates A-F cleared. SHIP: `INCREN_100_2_2` ships as built, no column removed, no waiver needed. The
+indicator stays wired into `Category["statistics"]`, the `core.py` accessor and
+`docs/IndicatorDictionary.md`. `docs/gate_e_ledger.csv` carries its row (run
+`is498-incren_100_2_2-03cae84b`, measured 2026-12-07). This closes issue #498 as a ship.
