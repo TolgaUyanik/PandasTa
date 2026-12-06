@@ -274,6 +274,7 @@ Category = {
         "g191_189",
         "g191_190",
         "halflife",
+        "hill_250",
         "hjorthcx_60",
         "hjorthmob_60",
         "hlz_100",

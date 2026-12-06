@@ -39,6 +39,7 @@ from .g191_044 import g191_044
 from .g191_165 import g191_165
 from .g191_189 import g191_189
 from .g191_190 import g191_190
+from .hill_250 import hill_250
 from .hjorthcx_60 import hjorthcx_60
 from .hjorthmob_60 import hjorthmob_60
 from .hurstrs_100 import hurstrs_100
