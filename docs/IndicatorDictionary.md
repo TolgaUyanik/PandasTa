@@ -298,6 +298,7 @@ No counts are printed here (#331: a retyped or generated total is a line every p
 | `hlz_100` | C | — | `HLZ_100` SF | 99 | The z-score of price against its own moving average, where the averaging length is re-fit every bar as the rounded half-life of mean reversion. |
 | `hurstrs_100` | C | `length=None` | `HURSTRS_100` SF | 100 | The persistence exponent of log returns over a trailing window: how fast the range of cumulated mean-adjusted deviations grows with the sub-series… |
 | `ie_asym` | C | `length=None`, `mult=None` | `IEASYM_260_2.0` SF | 260 | The empirical form of Jiang, Wu, Zhu and Chen's distribution-based return asymmetry measure (as described in Quantpedia strategy #0664, "Return… |
+| `incren_100_2_2` | C | — | `INCREN_100_2_2` SF | 99 | How varied the sign-and-relative-size shapes of consecutive pairs of daily moves are, over 100 closes: low means the same few shapes repeat, high… |
 | `kpss` | C | `length=None` | `KPSS_100` SF | 99 | The Kwiatkowski-Phillips-Schmidt-Shin statistic of log price over a rolling window, under the trend-stationary null: regress log price on a constant… |
 | `kurtosis` | C | `length=None` | `KURT_30` SF | 29 | Sources: |
 | `lean_hurst_100` | C | `length=None`, `max_lag=None` | `LEAN_HURST_100_20` SF | 99 | How fast the spread of a log-price move grows with the horizon it is measured over. Inside a rolling window of `length` closes, take the lagged… |
@@ -721,6 +722,7 @@ Indicators whose every column is `SF`, `BIN`, or `ORD` — no transformation nee
 - `hlz_100`
 - `hurstrs_100`
 - `ie_asym`
+- `incren_100_2_2`
 - `kpss`
 - `kurtosis`
 - `lean_hurst_100`

@@ -280,6 +280,7 @@ Category = {
         "hlz_100",
         "hurstrs_100",
         "ie_asym",
+        "incren_100_2_2",
         "kpss",
         "kurtosis",
         "lean_hurst_100",

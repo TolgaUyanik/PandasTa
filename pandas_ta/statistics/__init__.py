@@ -44,6 +44,7 @@ from .hjorthcx_60 import hjorthcx_60
 from .hjorthmob_60 import hjorthmob_60
 from .hurstrs_100 import hurstrs_100
 from .ie_asym import ie_asym
+from .incren_100_2_2 import incren_100_2_2
 from .kpss import kpss
 from .kurtosis import kurtosis
 from .lean_hurst_100 import lean_hurst_100
