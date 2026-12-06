@@ -532,7 +532,6 @@ No counts are printed here (#331: a retyped or generated total is a line every p
 | `rd_obv_dev5` | C/V | `length=None`, `vol_length=None` | `RD_OBV_DEV5_5_20` SF | 19 | On Balance Volume minus its own 5-bar SMA, divided by a 20-bar average volume -- a scale-free read of how far OBV's current level sits from its own… |
 | `rd_vwio_10` | O/C/V | `length=None` | `RD_VWIO_10` SF | 9 | The EMA of volume signed by the direction of the SAME bar's own body (`close` vs. `open`), divided by the EMA of volume itself -- a smoothed read of… |
 | `tod_profile` | C/V | `length=None`, `bb_length=None`, `bb_std=None`, `min_samples=None`, `scope=None`, `tz=None` | `TOD_SLOT_RVOL_20_20` ??<br>`TOD_SLOT_VVOL_20_20` ?? | — | Ports the PROFILE ACCUMULATOR (Pine L101-175) of the TradingView community indicator "Volume & Volatility Time-of-Day - Seasonality Forecast" (source… |
-| `trmv` | H/L/C/V | `n=None`, `p=None`, `m=None` | `TRMV_10_20_60` SF | 59 | Perry Kaufman, Trading Systems and Methods (5th ed., Wiley 2013), ch. 9, "Adding Volume to Momentum" and "Scaling by a Percentage or Volatility": an… |
 | `tsv` | C/V | `length=None` | `TSVB_18` SF | 18 | Which way volume-weighted price change has pushed over the last `length` bars, as a bounded flow ratio. |
 | `vcnt_20` | V | `length=None` | `VCNT_20` SF | 20 | Issue #444. Perry Kaufman, *Trading Systems and Methods* (5th ed., Wiley 2013), ch. 12 "Volume, Open Interest, and Breadth", section "Volume Count… |
 | `vdu` | V | `short=None`, `long=None` | `VDU_5_50` SF | 49 | The quietest single-bar volume of the last `short` bars, divided by the average volume of the last `long` bars. 1 means the quietest recent bar was… |
@@ -891,7 +890,6 @@ Indicators whose every column is `SF`, `BIN`, or `ORD` — no transformation nee
 - `rd_corr_c_obv_20`
 - `rd_obv_dev5`
 - `rd_vwio_10`
-- `trmv`
 - `tsv`
 - `vcnt_20`
 - `vdu`

@@ -3928,15 +3928,6 @@ class AnalysisIndicators(BasePandasObject):
                              offset=offset, **kwargs)
         return self._post_process(result, **kwargs)
 
-    def trmv(self, n=None, p=None, m=None, offset=None, **kwargs):
-        high = self._get_column(kwargs.pop("high", "high"))
-        low = self._get_column(kwargs.pop("low", "low"))
-        close = self._get_column(kwargs.pop("close", "close"))
-        volume = self._get_column(kwargs.pop("volume", "volume"))
-        result = trmv(high=high, low=low, close=close, volume=volume,
-                      n=n, p=p, m=m, offset=offset, **kwargs)
-        return self._post_process(result, **kwargs)
-
     def tsv(self, length=None, offset=None, **kwargs):
         close = self._get_column(kwargs.pop("close", "close"))
         volume = self._get_column(kwargs.pop("volume", "volume"))

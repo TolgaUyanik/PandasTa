@@ -10,13 +10,18 @@ p=20, m=60, the true range average as a plain SIMPLE mean (not this fork's Wilde
 not-comparable-across-tickers average volume) are the issue-writer's choices, not the
 book's.
 
-**Status: Gates A–D cleared. Gate E pending, run by issue-solver after this session.**
-`trmv` is in `Category`, so any `df.ta.strategy()` sweep in the parent repo picks it up.
+**Status: REVERTED on Gate E (2026-12-06). Gates A–D cleared; Gate E STRUCK its only
+column, nothing left to ship.** `trmv` has been removed: the module
+(`pandas_ta/volume/trmv.py`), its exports (`pandas_ta/volume/__init__.py`, `Category` in
+`pandas_ta/__init__.py`, the `df.ta.trmv()` accessor in `pandas_ta/core.py`) and its tests
+(`tests/test_trmv.py`, `docs/measure_trmv.py`, `docs/measure_trmv_cpu.py`). This file is
+kept as the receipt. The ledger row (`docs/gate_e_ledger.csv`, run `is457-trmv-125b5b45`)
+stays, STRUCK, no waiver, matching the `rsichg` (#462) and `macp2_10_30` (#442) reverts.
 
-Shipped: `pandas_ta/volume/trmv.py`, one column `TRMV_<n>_<p>_<m>` (default
-`TRMV_10_20_60`), signed, scale-free. Tests: `tests/test_trmv.py` (16). Numbers:
-`python docs/measure_trmv.py`. Environment: pandas 2.3.3, numpy 1.26.4, Python 3.11.2.
-Measured 2026-12-06.
+Was shipped (pre-revert): `pandas_ta/volume/trmv.py`, one column `TRMV_<n>_<p>_<m>`
+(default `TRMV_10_20_60`), signed, scale-free. Tests: `tests/test_trmv.py` (16). Numbers
+below from `python docs/measure_trmv.py`. Environment: pandas 2.3.3, numpy 1.26.4, Python
+3.11.2. Measured 2026-12-06.
 
 ## The formula, as implemented
 
@@ -81,7 +86,7 @@ zero denominator — a case that would otherwise be a real `+-inf`:
 | B Causality | pass | 30-offset future-perturbation sweep (offsets 70..1085, clear of the 59-bar warm-up): real module 0 leaks; two look-ahead mutants (`tr` shifted ahead, `vol_n`'s window shifted ahead), each `importlib`-read and `exec`'d in memory, proven live, then caught at every offset |
 | C Reachability | synthetic only | 1,200-bar synthetic walk (seed 7): 1,141 of 1,200 finite (59-bar warm-up = `m-1`), 1,141 distinct values, range [-8.4826, 6.6573], 473 positive / 667 negative / 1 exactly zero. **Real-data counts owed to Gate E.** |
 | D Scale-free | pass, on both axes independently | price axis (high/low/close) and volume axis each: bit-identical at x8/x64 (measured max\|diff\| = 0.0 on both axes, both scales); x10/x3.7 within measured max\|diff\| 1.066e-14 (price) / 1.776e-15 (volume) at x10 and 1.421e-14 (price) / 3.553e-15 (volume) at x3.7 — all far inside the 1e-10 test tolerance; `0 < 1,141 fires < 1,200` and 1,141 distinct values, so a constant column cannot pass |
-| E Attribution | **pending** | run by issue-solver after this session (`gate_e_overlap.py`); also report ρ against `TTR_SNR_20` per the issue |
+| E Attribution | **STRUCK** | pooled max \|ρ\| 0.9652 vs `mom_pct` (manifest, n=393,598); per-frame max median \|ρ\| 0.9685 vs `mom_pct`, ≥0.90 on 100% of 89 frames — both legs clear the 0.90 `r3-perframe-0.90` STRUCK line |
 | F Suites | this repo only, listed modules (below) | — |
 
 ## NaN propagation, measured
@@ -95,9 +100,9 @@ by bar, over the whole series.
 
 ## Proxy overlap (NOT Gate E)
 
-The issue asks for ρ against `TTR_SNR_20`; the real measurement is a Gate E deliverable
-(89 BIST frames, the full comparator set) and is pending. As a non-authoritative check on
-the same 1,200-bar synthetic GBM walk (seed 7) used above:
+The issue asks for ρ against `TTR_SNR_20`. The real Gate E measurement (below) does not
+report that specific comparator (see "Gate E — measured, STRUCK"). As a non-authoritative
+check on the same 1,200-bar synthetic GBM walk (seed 7) used above:
 
 | comparator | pooled n | Spearman ρ |
 |---|---|---|
@@ -107,39 +112,59 @@ Well inside CLAUDE.md's SHIP band (< 0.76) on this one synthetic walk. This is n
 and decides nothing; it only says the column is not an obvious restatement of
 `TTR_SNR_20` on the one series checked here.
 
-## Gate E
+## Gate E — measured, STRUCK
 
-Pending, run by issue-solver after this session. The ledger row
-(`docs/gate_e_ledger.csv`) is recorded by a later receipt session once the run exists:
-`tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one` fails until
-then, which is expected (CLAUDE.md, "Owed, not failed, on the way to `dev`").
+Run `is457-trmv-125b5b45` (issue-solver, 2026-12-06), `pandas_ta_src_sha1`
+`54489539fdddf66650cb8307a44fa22244985c70`, 89 BIST frames, 687 comparators (329
+`compute_all` + 358 `ml_features` manifest), 393,598 pooled bars, canary bit-equal.
+Recorded in `docs/gate_e_ledger.csv` (`python docs/gate_e_ledger.py record ... --measured
+2026-12-06`).
 
-## Gate F
+| column | pooled max \|ρ\| | against | n | per-frame max median \|ρ\| | against (per-frame) | % of 89 frames ≥ 0.90 | verdict |
+|---|---|---|---|---|---|---|---|
+| `TRMV_10_20_60` | 0.9651661550180561 | `mom_pct` (manifest) | 393,598 | 0.9685123451102282 | `mom_pct` | 100.0% | **STRUCK** |
 
-Commands run this session, in this worktree:
+Against `compute_all` alone the pooled max is lower, 0.8914819003757111 vs
+`ATR_POSITION` (n=393,598) — but the band (`r3-perframe-0.90`) is pooled-or-per-frame over
+the full 687-comparator set, and both the pooled-manifest and the per-frame legs clear
+0.90, so the column is STRUCK regardless.
+
+The issue also asks for ρ against `TTR_SNR_20` specifically. It is not among this run's
+top-25 comparators (`top25.csv`; the 25th-ranked |ρ| there is 0.8290), so its exact value
+is not in the run's output and is not reported as a Gate E number here — no fabricated
+figure. The non-authoritative synthetic-walk proxy below (-0.2340) is the only measured
+number against that specific comparator, and it predates and is superseded by this real
+Gate E STRUCK verdict on the overall column.
+
+**Nothing is left to ship: `TRMV_10_20_60` is `trmv`'s only column, so the port is
+reverted** (CLAUDE.md: "Deleting an over-correlated column you just built is the expected
+outcome, not a failure"; the issue: "a measured revert closes this exactly as well as a
+ship"). Module, wiring and tests removed; this file kept as the receipt.
+
+## Gate F (post-revert: no `trmv` test module remains)
+
+Command run this session, in this worktree, after the revert (there is no
+`tests/test_trmv.py` any more to list):
 
 ```
-python -m pytest -q tests/test_trmv.py tests/test_readme_counts.py tests/test_altport2_ports.py tests/test_wiring_accessors.py tests/test_ml_companions.py tests/test_gate_e_ledger.py tests/test_pine_coverage_csv.py tests/test_prose_counts_match_the_csvs.py
+python -m pytest -q tests/test_readme_counts.py tests/test_altport2_ports.py tests/test_wiring_accessors.py tests/test_ml_companions.py tests/test_gate_e_ledger.py tests/test_pine_coverage_csv.py tests/test_prose_counts_match_the_csvs.py
 ```
 
-Result: 1 failed (`tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one`
-— expected: `trmv` has no ledger row yet, recorded by a later receipt session after Gate E
-runs), 2,212 passed, 7 skipped.
-
-Also run under numpy's CPU dispatch restricted to the GitHub-runner-equivalent set
-(`AVX512F AVX512_SKX AVX2 FMA3` disabled, confirmed disabled by the wrapper before the
-test run — this machine's dispatchable set after the restriction is `SSSE3 SSE41 POPCNT
-SSE42 AVX F16C AVX512CD AVX512_CLX AVX512_CNL AVX512_ICL`), via `python
-docs/measure_trmv_cpu.py`: 16 of 16 `tests/test_trmv.py` tests pass.
+Result: 1 failed, 2,197 passed, 7 skipped. The failure,
+`tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one: no Gate E
+ledger row for ['ovlp']`, names `ovlp`, not `trmv`. `ovlp` is a different, already-merged
+port (`feat(candles): port BH_Lib overlapPct as ovlp (#514)`, commit `6dc14c4`, several
+commits back on this branch, predating this issue's work) with its own Gate E measurement
+still owed on this tree; outside this issue's scope and not touched here.
 
 Whole suites: run by issue-solver in clean worktrees (see the PR body).
 
-## To close
+## Closed
 
-1. Run Gate E (`gate_e_overlap.py build` then `run --module pandas_ta.volume.trmv --name
-   trmv`), record the ledger row, and apply CLAUDE.md's bands. Include the real ρ against
-   `TTR_SNR_20` the issue asks for.
-2. On STRUCK, revert the module, export, `Category` entry, accessor and tests, and keep
-   this file as the receipt (a measured revert closes the issue as well as a ship).
-3. On SHIP/DISCLOSE/DISCLOSE_GAP, regenerate `docs/indicators/trmv.md`
-   (`docs/gen_indicator_pages.py`, owner-only: it reads the parent repo).
+Gate E STRUCK `trmv`'s only column (`TRMV_10_20_60`, pooled max \|ρ\| 0.9652 and
+per-frame max median \|ρ\| 0.9685, both vs `mom_pct`, both over the 0.90
+`r3-perframe-0.90` line). Nothing left to ship, so the port is reverted: module, exports,
+`Category` entry, accessor and tests removed; `docs/gate_e_ledger.csv` keeps the STRUCK
+row (run `is457-trmv-125b5b45`) as the record, unwaived, same pattern as `rsichg` (#462)
+and `macp2_10_30` (#442). This file is the receipt. Per the issue: "a measured revert
+closes this exactly as well as a ship."
