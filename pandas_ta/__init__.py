@@ -296,6 +296,7 @@ Category = {
         "rd_knot_pos_40",
         "rd_quadfit_resid_20",
         "rolling_sum",
+        "rough_vol_120",
         "sadf",
         "sampen_60",
         "sdfc_100",
