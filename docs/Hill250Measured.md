@@ -126,8 +126,19 @@ ever has a single member): **every** column is NaN on **every** bar.
 
 ## Gate E
 
-Pending, run by issue-solver after this session. `tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one`
-fails locally for `hill_250` (and, pre-existing and unrelated, `ovlp`) until that run is recorded.
+Run `is497-hill_250-919b22c8`, 89 BIST frames, 687 comparators (329 `compute_all` + 358 manifest),
+recorded into `docs/gate_e_ledger.csv` (measured 2026-12-06):
+
+| column | max\|rho\| | against | n | per-frame max median\|rho\| | verdict |
+|---|---|---|---|---|---|
+| `HILL_250_UP` | 0.2691 | `ZIGZAG` | 30502 | 0.2518 | SHIP |
+| `HILL_250_LO` | 0.2153 | `ZIGZAG` | 30426 | 0.2277 | SHIP |
+| `HILL_250_ABS` | 0.2868 | `ZIGZAG` | 30475 | 0.2918 | SHIP |
+| `HILL_250_ASYM` | 0.0948 | `Dist_from_Low_252_pct` | 362233 | 0.1439 | SHIP |
+
+All four pooled and per-frame-max-median values sit under the 0.76 SHIP line (`r3-perframe-0.90`
+bands); none reach DISCLOSE, DISCLOSE_GAP or STRUCK. All four columns ship as built, unchanged
+from the Gate A-D sections above, no column removed, no waiver needed.
 
 ## Gate F
 
@@ -138,8 +149,9 @@ python -m pytest -q tests/test_hill_250.py tests/test_readme_counts.py tests/tes
   tests/test_wiring_accessors.py tests/test_ml_companions.py tests/test_gate_e_ledger.py \
   tests/test_pine_coverage_csv.py tests/test_prose_counts_match_the_csvs.py
 ```
-Result: 1 failed (`test_every_indicator_that_needs_a_row_has_one`, Gate E owed for `hill_250` and
-the pre-existing unrelated `ovlp` row -- expected, not a finding), 2264 passed, 7 skipped.
+Re-run after the Gate E ledger row above was recorded: 1 failed
+(`test_every_indicator_that_needs_a_row_has_one`, now only the pre-existing unrelated `ovlp` row,
+still owed -- expected, not a finding), 2289 passed, 7 skipped.
 
 ```
 python docs/measure_hill_250_cpu.py
