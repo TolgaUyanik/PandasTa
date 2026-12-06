@@ -292,6 +292,7 @@ No counts are printed here (#331: a retyped or generated total is a line every p
 | `g191_189` | C | `mean_length=None`, `mad_length=None` | `G191_189_6_6` SF | 10 | Guotai Junan's (2017, "GTJA191") alpha `#189`, per issue #61. Builds a rolling mean of `close`, takes the per-bar absolute deviation of `close` from… |
 | `g191_190` | C | `length=None` | `G191_190_20` SF | 38 | Guotai Junan's (2017, "GTJA191") alpha `#190`, per issue #59. Splits a trailing 20-bar window into days whose one-bar return beat the window's own… |
 | `halflife` | C | `length=None` | `HLIFE_100` SF | 100 | How many bars a deviation from the window's mean level takes to halve, if price is mean-reverting: regress the one-bar change dP_t on the previous… |
+| `hill_250` | C | — | `HILL_250_UP` SF<br>`HILL_250_LO` SF<br>`HILL_250_ABS` SF<br>`HILL_250_ASYM` SF | 250 | How heavy the tails of the last 250 log returns are, from the largest 5-10% of moves only, upper and lower separately: Hill's (1975) estimator of the… |
 | `hjorthcx_60` | C | `length=None` | `HJORTHCX_60` SF | 60 | How much the SHAPE of the last `length` log returns changes from step to step, relative to its own change rate -- Hjorth's (1970) complexity, as… |
 | `hjorthmob_60` | C | `length=None` | `HJORTHMOB_60` SF | 60 | How choppy the last `length` log closes are around their own trend line, relative to how much that trend line itself has moved -- Hjorth's (1970)… |
 | `hlz_100` | C | — | `HLZ_100` SF | 99 | The z-score of price against its own moving average, where the averaging length is re-fit every bar as the rounded half-life of mean reversion. |
@@ -714,6 +715,7 @@ Indicators whose every column is `SF`, `BIN`, or `ORD` — no transformation nee
 - `g191_189`
 - `g191_190`
 - `halflife`
+- `hill_250`
 - `hjorthcx_60`
 - `hjorthmob_60`
 - `hlz_100`
