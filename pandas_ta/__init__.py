@@ -234,6 +234,7 @@ Category = {
         "arch_lm",
         "atten_100",
         "bocpd",
+        "bubbleen_100",
         "burst_250",
         "c22_acf_first_min",
         "c22_ami2",
