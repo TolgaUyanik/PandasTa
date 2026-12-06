@@ -13,14 +13,12 @@ Pinned, in order of how much it would hurt to lose:
 3. **The issue's own NaN rules**, each exact rather than a tolerance: a perfectly flat window
    (zero variance) is NaN; a single bad close empties exactly `length` windows (the ones it sits
    in); the first fired bar is `length - 1`.
-4. **Gate D (scale-free), to a measured tolerance, not bit-identical.** Unlike this fork's
-   ratio-built columns (`ts_ac1_60`, `tf_autocorr_1e_60`), ETA's x8/x64 rescale is NOT
-   bit-identical: `x = ln(close)` carries the rescale as an ADDITIVE constant
-   (`ln(k*c) = ln(k) + ln(c)`), and `ln`'s own rounding does not reproduce that constant to the
-   bit across different arguments, so the cancellation in the diffs and the variance is exact in
-   real arithmetic but not in float64. Measured on a 1,500-bar walk: max |diff| 1.21e-11 at x64,
-   3.53e-12 at x8 (docs/Eta60Measured.md, section E) -- both far inside the `rtol=1e-9` this test
-   uses for every one of the four factors, with NaN masks matching exactly at all four.
+4. **Gate D (scale-free), bit-identical at x8/x64, tolerance at x10/x3.7.** `x = ln(close /
+   anchor)`, anchor = the series' own first good close, same device as `hjorthmob_60`: the
+   rescale cancels exactly in the ratio BEFORE the log is taken, so x8/x64 are bit-identical
+   (measured: 0 bars differ on a 1,500-bar walk, docs/Eta60Measured.md section E). x10/x3.7 are
+   not exact powers of two over the anchor division and stay at ~1e-12 floating-point noise,
+   far inside the `rtol=1e-9` this test uses.
 """
 import inspect
 import sys
@@ -81,10 +79,15 @@ def test_no_look_ahead_and_the_mutant_is_caught():
 
 
 def test_scale_free():
-    """Tolerance at all four factors -- NOT bit-identical at x8/x64. See the module docstring."""
+    """Bit-identical at x8/x64 (the anchor-ratio log cancels a power-of-two rescale exactly);
+    tolerance at x10/x3.7, which do not cancel to the bit. See the module docstring."""
     close = _close()
     base = eta_60(close)
-    for f in (8.0, 64.0, 10.0, 3.7):
+    for f in (8.0, 64.0):
+        out = eta_60(close * f)
+        assert out.isna().equals(base.isna()), f
+        pd.testing.assert_series_equal(out.dropna(), base.dropna(), check_names=False)
+    for f in (10.0, 3.7):
         out = eta_60(close * f)
         assert out.isna().equals(base.isna()), f
         np.testing.assert_allclose(out.dropna(), base.dropna(), rtol=1e-9, atol=0)
@@ -119,13 +122,10 @@ def test_flat_window_is_nan():
 
 
 def test_flat_window_divides_with_no_runtime_warning():
-    """Round 2 fix (Gate E re-failed with no detail surfaced): a flat window makes numerator AND
-    denominator both exactly 0.0, so the module used to compute 0.0/0.0 at the numpy level before
-    masking the result to NaN, raising `RuntimeWarning: invalid value encountered in true_divide`
-    on every flat window -- silent under this repo's default pytest config, but a crash under a
-    warnings-as-errors numpy environment, which real BIST data (halted/limit-frozen stocks) hits
-    far more often than the synthetic random walks this module's other tests use. The module now
-    masks the zero denominator to NaN BEFORE dividing, so the division is NaN/x, not x/0."""
+    """A flat window makes numerator AND denominator both exactly 0.0; the module masks the
+    zero-denominator entries to NaN BEFORE dividing, so the division is NaN/x, never a literal
+    0.0/0.0 at the numpy level -- this test wraps the flat-window call in
+    `warnings.simplefilter("error", RuntimeWarning)` to confirm no such divide ever fires."""
     flat = pd.Series([100.0] * 120)
     with warnings.catch_warnings():
         warnings.simplefilter("error", RuntimeWarning)

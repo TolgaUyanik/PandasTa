@@ -18,6 +18,7 @@ from pandas_ta.statistics.eta_60 import eta_60
 from pandas_ta.statistics.ts_ac1_60 import ts_ac1_60
 from pandas_ta.statistics.tf_autocorr_1e_60 import tf_autocorr_1e_60
 from pandas_ta.statistics.lean_hurst_100 import lean_hurst_100
+from pandas_ta.statistics.hjorthmob_60 import hjorthmob_60
 from pandas_ta.volatility.ttr_snr_20 import ttr_snr_20
 
 
@@ -161,7 +162,8 @@ def section_g_mutant():
 
 
 def section_h_rho_against_named_columns():
-    print("\n--- H: Spearman rho against TTR_SNR_20, LEAN_HURST_100_20, TFAUTOCORR1E_60, TS_AC1_60 ---")
+    print("\n--- H: Spearman rho against TTR_SNR_20, LEAN_HURST_100_20, TFAUTOCORR1E_60, TS_AC1_60,"
+          " HJORTHMOB_60 ---")
     s = walk(3000)
     eta = eta_60(s)
     high = s * 1.002
@@ -171,6 +173,7 @@ def section_h_rho_against_named_columns():
         "LEAN_HURST_100_20": lean_hurst_100(s),
         "TFAUTOCORR1E_60": tf_autocorr_1e_60(s),
         "TS_AC1_60": ts_ac1_60(s),
+        "HJORTHMOB_60": hjorthmob_60(s),
     }
     for name, col in comparators.items():
         df = pd.concat([eta, col], axis=1).dropna()

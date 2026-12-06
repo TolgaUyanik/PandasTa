@@ -15,10 +15,12 @@ from pandas import Series
 
 from pandas_ta.utils import get_offset, verify_series
 
-#: A window of two closes gives exactly one diff and `ddof=1` variance needs at least two levels
-#: to be defined at all, so two is the floor; the issue fixes the window at 60 and a smaller or
-#: missing `length` falls back to that default, same convention as `ts_ac1_60`/`tf_autocorr_1e_60`.
-MIN_LENGTH = 2
+#: At `length=2` the ratio is identically 2.0 on every fired bar (one diff `d`, and `ddof=1`
+#: variance of two levels is `d**2 / 2`, so numerator/denominator = 2 regardless of `d`) -- a
+#: constant column, the thing Gate D's `nunique > 1` exists to catch. Three is the floor that
+#: keeps the column non-degenerate; the issue fixes the window at 60 and a smaller or missing
+#: `length` falls back to that default, same convention as `ts_ac1_60`/`tf_autocorr_1e_60`.
+MIN_LENGTH = 3
 
 
 def eta_60(close, length=None, offset=None, **kwargs):
@@ -40,7 +42,19 @@ def eta_60(close, length=None, offset=None, **kwargs):
     # guard this fork already applies to every other log-price or log-return column
     # (`tf_autocorr_1e_60`, `ts_ac1_60`).
     good = np.isfinite(c) & (c > 0.0)
-    x = np.log(np.where(good, c, np.nan))
+    good_c = np.where(good, c, np.nan)
+    # `var(x + k)` and `(x_i - x_{i-1})` are both invariant to an additive shift `k` in REAL
+    # arithmetic, so anchoring every close to the series' own first good one before taking the
+    # log changes no window's numerator or denominator -- but it DOES make a price rescale cancel
+    # to the BIT in float64: `(k*c) / (k*anchor)` cancels the rescale exactly before `log` is ever
+    # called, whereas `log(k*c)` and `log(c) + log(k)` round differently per `c` and do not agree
+    # to the bit. Same device as `hjorthmob_60.py` (shipped #459, same category, same construction
+    # -- dispersion of a log-close diff over dispersion of the log-close level) and `kalman_trend`.
+    first_valid = np.flatnonzero(good)
+    anchor = good_c[first_valid[0]] if first_valid.size else np.nan
+    with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
+        ratio = good_c / anchor
+    x = np.log(ratio)
     xs = Series(x, index=close.index)
 
     # `rolling(window=length, min_periods=length)` only reports a bar whose window holds `length`
@@ -72,13 +86,9 @@ def eta_60(close, length=None, offset=None, **kwargs):
     # A window whose `length` log closes are identical has zero variance: the issue's own rule is
     # "zero", not "near zero" (unlike this fork's usual epsilon floor on a dimensionless quantity,
     # e.g. `ts_ac1_60`'s `NOISE_FLOOR` on return variance), so the test is the exact equality the
-    # issue states and not a tolerance. A flat window makes numerator and denominator BOTH exactly
-    # 0.0 (every diff inside it is 0.0 too), so dividing first and masking after -- the previous
-    # form of this line -- computed 0.0/0.0 at the numpy level on every flat window, raising
-    # `RuntimeWarning: invalid value encountered in true_divide` before `.where()` ever ran; a
-    # strict warnings-as-errors numpy environment turns that into a crash. Replacing the
-    # zero-denominator entries with NaN BEFORE dividing means the division is NaN/x or x/NaN,
-    # which numpy propagates silently with no warning, for the identical NaN result.
+    # issue states and not a tolerance. The zero-denominator entries are masked to NaN BEFORE
+    # dividing, not after, so a flat window (numerator and denominator both exactly 0.0) never
+    # forms a literal 0.0/0.0 at the numpy level.
     eta = numerator / denominator.where(denominator != 0.0)
 
     # Offset
@@ -129,36 +139,26 @@ denominator are sums of squares) -- enforced with `clip(lower=0.0)` on both roll
 the division, because `pandas.Series.rolling`'s `.var`/`.mean` accumulate ONLINE (added on
 window-entry, subtracted on exit) and can round a near-flat window to a tiny NEGATIVE value on some
 numpy/CPU dispatch path instead of exactly 0; such a residue now collapses to the same NaN as an
-exact zero-variance window rather than surfacing as a spurious large negative ETA. Added after the
-launcher's Gate E run on real BIST data failed with no further detail surfaced to the session that
-measured Gates A-D (docs/Eta60Measured.md, 'Gate E'); not reproduced by a dedicated sweep over nine
-price levels and five sigmas on this machine's pandas 2.3.3, so this is a defensive floor on a
-mathematical invariant, not a fix for an observed bad value.
-
-Round 2 (Gate E re-failed, again with no detail surfaced): a flat window makes numerator AND
-denominator both exactly 0.0 by construction, so computing `numerator / denominator` and masking
-the zero-variance case afterward -- the previous spelling -- divides 0.0 by 0.0 at the numpy level
-on every flat window, raising `RuntimeWarning: invalid value encountered in true_divide` before the
-mask ever runs. Silent here (this repo's default pytest config does not turn warnings into
-failures), but a crash under a warnings-as-errors numpy environment -- plausible for the private
-Gate E harness, and real BIST data (halted or limit-frozen stocks) hits an exactly flat 60-bar
-window far more often than this module's synthetic random-walk tests do. Fixed by masking the
-zero-denominator entries to NaN BEFORE dividing, so the division is NaN/x rather than 0.0/0.0, for
-the identical NaN result with no warning (`tests/test_eta_60.py::test_flat_window_divides_with_no_runtime_warning`).
+exact zero-variance window rather than surfacing as a spurious large negative ETA. Measured on the
+89 frozen BIST frames (Gate E run `is495-eta_60-85f9d1c1`): `non_nan` 393,598 of 398,849 pooled
+bars, short by exactly 89 * 59 -- the warm-up and nothing else, so no flat window or bad close
+occurred anywhere in that cache; this clip is a defensive floor on a mathematical invariant, not a
+fix for an observed bad value.
 
 Causal: bar T reads closes T - length + 1 .. T, via `pandas.Series.rolling`'s own trailing window.
 Measured by a future-perturbation sweep: 0 bars leak on a walk, a tick-rounded walk and an AR(1)
 path (docs/Eta60Measured.md, section D).
 
-Scale-free, but to a measured TOLERANCE, not bit-identical at x8/x64 -- unlike this fork's
-ratio-built columns (`ts_ac1_60`, `tf_autocorr_1e_60`). A rescaled price shifts every log close by
-the same additive constant in REAL arithmetic (`log(k*c) = log(k) + log(c)`), which cancels
-exactly in both the one-bar differences and the variance of a real number. In float64 it does not
-cancel to the bit, because `log`'s own rounding error is a function of its argument, so
-`log(k*c) - log(c)` is not bit-identically the same constant for every `c` in the window. Measured
-on a 1,500-bar walk: max |diff| 3.53e-12 at x8 and 1.21e-11 at x64 (both well inside the module's
-own `rtol=1e-9` test, and the same order as the x10/x3.7 deltas, 2.70e-12 and 1.20e-12), with NaN
-masks matching exactly at all four factors (docs/Eta60Measured.md, section E).
+Scale-free, bit-identical at x8/x64 and to a measured tolerance at x10/x3.7 -- same device as
+`hjorthmob_60` and `kalman_trend`. Every close is converted to a ratio against the series' own
+first good close BEFORE the logarithm is taken: `x = ln(close / anchor)`. In REAL arithmetic this
+is the same quantity as `ln(close)` up to an additive constant (`var(x + k) == var(x)`, and the
+constant cancels in every one-bar difference), but in float64 it is also bit-identical under a
+price rescale, because `(k*close) / (k*anchor)` cancels the rescale exactly BEFORE `log` is ever
+called -- unlike `log(k*c)` vs `log(c) + log(k)`, which round differently per `c` and do not agree
+to the bit. Measured on a 1,500-bar walk and a tick-rounded frame: 0 bars differ at x8/x64
+(`pandas.Series.equals`, exact), and max |diff| at x10/x3.7 stays at the same ~1e-12 floating-point
+noise level as before anchoring (docs/Eta60Measured.md, section E).
 
 NaN on the first `length - 1` bars; NaN on any window holding a close that is not finite or not
 positive (NaN, infinite, zero, or negative); NaN on any window whose `length` log closes have a
@@ -176,8 +176,9 @@ Calculation:
 
 Args:
     close (pd.Series): Series of 'close's
-    length (int): Log closes per window. At least 2 -- fewer leaves no sample variance to divide
-        by -- and a smaller or missing value falls back to the default. Default: 60
+    length (int): Log closes per window. At least 3 -- at `length=2` the ratio is identically 2.0
+        on every fired bar, a constant column -- and a smaller or missing value falls back to the
+        default. Default: 60
     offset (int): How many periods to offset the result. Default: 0
 
 Kwargs:
