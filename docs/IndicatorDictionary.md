@@ -165,6 +165,7 @@ No counts are printed here (#331: a retyped or generated total is a line every p
 | `trix` | C | `length=None`, `signal=None`, `scalar=None`, `drift=None` | `TRIX_30_9` SF<br>`TRIXs_30_9` SF | 38 | TRIX is a momentum oscillator to identify divergences. |
 | `trixh` | C | `length=None`, `signal=None`, `scalar=None`, `drift=None` | `TRIX_18_9` SF<br>`TRIXs_18_9` SF<br>`TRIXh_18_9` SF | 26 | TRIX Histogram extends the TRIX indicator by adding a signal line and histogram. The histogram represents the difference between TRIX and its signal… |
 | `tsi` | C | `fast=None`, `slow=None`, `scalar=None`, `drift=None` | `TSI_13_25` SF | 24 | The True Strength Index is a momentum indicator used to identify short-term swings while in the direction of the trend as well as determining… |
+| `tsmomv` | C | `length1=None`, `length2=None`, `length3=None` | `TSMOMV_63_126_252` SF | 252 | Issue #475. Equal-weighted vote of the sign of the 3-, 6- and 12-trading-month (63-, 126- and 252-bar) returns, after the trend-following… |
 | `uo` | H/L/C | `fast=None`, `medium=None`, `slow=None`, `fast_w=None`, `medium_w=None`, `slow_w=None`, `drift=None` | `UO_7_14_28` SF | 27 | The Ultimate Oscillator is a momentum indicator over three different periods. It attempts to correct false divergence trading signals. |
 | `vwd` | H/L/C | — | `VWD_7_14` SF | 13 | The percent gap of the 14-bar SMA over the 7-bar EMA, times the bar's close location and its 14-bar mean absolute value. |
 | `vwmacd` | C/V | `fast=None`, `slow=None`, `signal=None` | `VWMACD_12_26_9` PX<br>`VWMACDh_12_26_9` PX<br>`VWMACDs_12_26_9` PX | 33 | Buff Dormeier's Volume-Weighted MACD: Appel's MACD with the two exponential averages replaced by volume-weighted moving averages. The signal line… |
@@ -642,6 +643,7 @@ Indicators whose every column is `SF`, `BIN`, or `ORD` — no transformation nee
 - `trix`
 - `trixh`
 - `tsi`
+- `tsmomv`
 - `uo`
 - `vwd`
 - `wavetrend`

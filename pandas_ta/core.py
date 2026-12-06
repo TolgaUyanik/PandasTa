@@ -1552,6 +1552,11 @@ class AnalysisIndicators(BasePandasObject):
         result = tsi(close=close, fast=fast, slow=slow, drift=drift, offset=offset, **kwargs)
         return self._post_process(result, **kwargs)
 
+    def tsmomv(self, length1=None, length2=None, length3=None, offset=None, **kwargs):
+        close = self._get_column(kwargs.pop("close", "close"))
+        result = tsmomv(close=close, length1=length1, length2=length2, length3=length3, offset=offset, **kwargs)
+        return self._post_process(result, **kwargs)
+
     def uo(self, fast=None, medium=None, slow=None, fast_w=None, medium_w=None, slow_w=None, drift=None, offset=None, **kwargs):
         high = self._get_column(kwargs.pop("high", "high"))
         low = self._get_column(kwargs.pop("low", "low"))

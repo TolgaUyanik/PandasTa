@@ -81,6 +81,7 @@ from .td_seq import td_seq
 from .trix import trix
 from .trixh import trixh
 from .tsi import tsi
+from .tsmomv import tsmomv
 from .uo import uo
 from .vwd import vwd
 from .vwmacd import vwmacd
