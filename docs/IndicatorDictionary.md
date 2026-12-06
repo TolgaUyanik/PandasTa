@@ -281,6 +281,7 @@ No counts are printed here (#331: a retyped or generated total is a line every p
 | `disten_100_2` | C | — | `DISTEN_100_2` SF | 100 | How evenly the Chebyshev distances between all pairs of 2-bar return states spread over their own range, over a trailing 100-return window: low means… |
 | `entlz` | C | `length=None`, `base=None` | `ENTLZ_20` SF | 20 | AFML ch. 18 "Entropy Features" encodes returns as a symbol sequence (sign, or k quantile bins) and estimates its entropy over a rolling window; low… |
 | `entropy` | C | `length=None`, `base=None` | `ENTP_10` SF | 18 | Introduced by Claude Shannon in 1948, entropy measures the unpredictability of the data, or equivalently, of its average information. A die has… |
+| `eta_60` | C | `length=None` | `ETA_60` SF | 59 | How jumpy the last `length` log closes are step to step compared with how widely they spread around their own mean: the mean squared one-bar… |
 | `ffd` | C | `d=None`, `threshold=None` | `FFD_0.4_0.0001` SF | 281 | A rolling linear filter of log price that keeps more memory than a one-bar return: `FFD_t = sum_{k=0}^{W-1} w_k * y_{t-k}`, where `y = log(close /… |
 | `firstzero_ac` | C | `length=None` | `FIRSTZEROAC_100` ORD | 100 | Over a rolling window of one-bar returns, take the sample autocorrelation at every lag 1 .. length - 1 and report the first lag whose autocorrelation… |
 | `flat_spots` | C | `length=None` | `FLATSPOTS_100` CONST | 99 | Over a rolling window of closes, split the window into 10 equal-size chunks and, inside each chunk, find the longest run of consecutive bars whose… |
@@ -703,6 +704,7 @@ Indicators whose every column is `SF`, `BIN`, or `ORD` — no transformation nee
 - `disten_100_2`
 - `entlz`
 - `entropy`
+- `eta_60`
 - `ffd`
 - `firstzero_ac`
 - `fpr_mid20_100`

@@ -30,6 +30,7 @@ from .dispen_100_2_6 import dispen_100_2_6
 from .disten_100_2 import disten_100_2
 from .entlz import entlz
 from .entropy import entropy
+from .eta_60 import eta_60
 from .firstzero_ac import firstzero_ac
 from .flat_spots import flat_spots
 from .fpr_mid20_100 import fpr_mid20_100
