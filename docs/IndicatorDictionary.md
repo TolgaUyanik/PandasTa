@@ -284,6 +284,7 @@ No counts are printed here (#331: a retyped or generated total is a line every p
 | `ffd` | C | `d=None`, `threshold=None` | `FFD_0.4_0.0001` SF | 281 | A rolling linear filter of log price that keeps more memory than a one-bar return: `FFD_t = sum_{k=0}^{W-1} w_k * y_{t-k}`, where `y = log(close /… |
 | `firstzero_ac` | C | `length=None` | `FIRSTZEROAC_100` ORD | 100 | Over a rolling window of one-bar returns, take the sample autocorrelation at every lag 1 .. length - 1 and report the first lag whose autocorrelation… |
 | `flat_spots` | C | `length=None` | `FLATSPOTS_100` CONST | 99 | Over a rolling window of closes, split the window into 10 equal-size chunks and, inside each chunk, find the longest run of consecutive bars whose… |
+| `fpr_mid20_100` | C | `length=None` | `FPR_MID20_100` SF | 100 | How peaked the last `length` daily log returns are: the width of the middle 20% of returns (Q60 - Q40) over the width of the 5%-95% span (Q95 - Q05).… |
 | `g191_026` | H/L/C | `mean_length=None`, `corr_length=None`, `lag=None` | `G191_026_7_230_5` SF | 234 | Guotai Junan's (2017, "GTJA191") alpha `#26`, per issue #56. A mean-reversion gap (how far the close sits below its own trailing 7-bar average, as a… |
 | `g191_044` | H/L/C/V | `mean_v_length=None`, `corr_length=None`, `decay1_length=None`, `tsrank1_length=None`, `delta_length=None`, `decay2_length=None`, `tsrank2_length=None` | `G191_044_10_7_6_4_3_10_15` SF | 26 | Guotai Junan's (2017, "GTJA191") alpha `#44`, per issue #60. Sums two time-series percentile ranks: how unusually high the (6-bar decay-smoothed)… |
 | `g191_165` | C | `length=None` | `G191_165_48` SF | 47 | Guotai Junan's (2017, "GTJA191") alpha `#165`, per issue #55. The classical rescaled-range (R/S) statistic (Hurst 1951) over a trailing window: the… |
@@ -704,6 +705,7 @@ Indicators whose every column is `SF`, `BIN`, or `ORD` — no transformation nee
 - `entropy`
 - `ffd`
 - `firstzero_ac`
+- `fpr_mid20_100`
 - `g191_026`
 - `g191_044`
 - `g191_165`

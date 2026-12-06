@@ -266,6 +266,7 @@ Category = {
         "ffd",
         "firstzero_ac",
         "flat_spots",
+        "fpr_mid20_100",
         "g191_026",
         "g191_044",
         "g191_165",
