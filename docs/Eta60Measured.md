@@ -4,14 +4,17 @@ How jumpy the last 60 log closes are step to step compared with how widely they 
 their own mean (near 0 = smooth drift, larger = choppy). From a screen of astronomy light-curve
 feature libraries (2026-11-30), applied here to prices. PandasTa issue #495.
 
-**Status: Gates A–D measured. Gate E: the launcher's first run reported failure with no further
-detail surfaced to this fix-round session (see 'Gate E' below); still pending a session with
-visibility into the actual verdict. Gate F: this repo's named test modules only (below); both
-repos' whole suites run by the launcher.**
+**Status: Gates A–D measured. Gate E: the launcher's run failed TWICE (round 1 and round 2) with no
+further detail surfaced to either fix-round session (see 'Gate E' below); round 2 found and fixed a
+concrete 0.0/0.0 divide that round 1's synthetic audit did not reproduce, so this round has a
+measured root-cause candidate rather than only a defensive floor, but the actual Gate E verdict is
+still unseen. Gate F: this repo's named test modules only (below); both repos' whole suites run by
+the launcher.**
 
 Shipped (pending Gate E): `pandas_ta/statistics/eta_60.py`, one column `ETA_{length}` (default
 `ETA_60`), dimensionless, always >= 0 (enforced with `clip(lower=0.0)` on both rolling results,
-added this round -- see 'Gate E'). Tests: `tests/test_eta_60.py` (10). Numbers:
+added round 1; division order fixed round 2 to avoid a `0.0/0.0` on every flat window -- see
+'Gate E'). Tests: `tests/test_eta_60.py` (11). Numbers:
 `python docs/measure_eta_60.py` and `python docs/measure_eta_60_cpu.py`. Environment: Python
 3.11, pandas 2.3.3, numpy 1.26.4. Measured 2026-12-06.
 
@@ -165,7 +168,7 @@ different CPU's last-bit log/variance rounding.
 | B Causality | pass | 0/3 frames leak; write-index mutant caught (542/600 bars on a 600-bar walk) |
 | C Reachability | pass (synthetic only; real-data counts are Gate E's) | 1,441/1,500 fires on four synthetic frames; NaN rules exact |
 | D Scale-free | pass, to a measured tolerance (NOT bit-identical at x8/x64, unlike this fork's ratio-built columns) | max\|diff\| 1.21e-11 at x64, well inside `rtol=1e-9` |
-| E Attribution | failed on the launcher's first run, no detail surfaced | run `is495-eta_60-64859308`; see 'Gate E' below |
+| E Attribution | failed on the launcher's run, twice (round 1 and round 2), no detail surfaced either time | round 1 run `is495-eta_60-64859308`; round 2's run id is not visible to this session; see 'Gate E' below |
 | F Suites | this repo's named modules only (below) | — |
 
 ## Gate E
@@ -204,6 +207,42 @@ for it. The module, wiring and tests are left in place, hardened as above, Gates
 (re-measured below), and the owed ledger row is unchanged (still owed -- no verdict is available to
 record). Pending, run by issue-solver after this session, with the detail this round could not see.
 
+### Round 2
+
+The launcher ran Gate E again after round 1's commit and reported failure again, with the same
+lack of detail (no run id, verdict, rho or comparator surfaced to this session). Re-reading the
+division line rather than re-running the same synthetic sweeps found a concrete, previously-missed
+defect: `eta = (numerator / denominator).where(denominator != 0.0)` computes the division BEFORE
+masking it. On a perfectly flat window every one of the window's one-bar diffs is exactly 0.0, so
+`numerator` (their mean) is also exactly 0.0 -- the same bar where `denominator` is exactly 0.0 by
+the issue's own rule. That is a literal `0.0 / 0.0` at the numpy level, which raises
+`RuntimeWarning: invalid value encountered in true_divide` the instant it runs, regardless of the
+`.where()` mask applied a moment later -- standard, well-documented numpy `true_divide` ufunc
+behaviour (warns on `invalid value encountered` for 0/0 and `divide by zero encountered` for x/0
+by default), not something this worktree needed to provoke to confirm. pytest's default config
+here does not escalate warnings to failures, which is exactly why this module's own 10-test suite
+passed clean every round despite the old line hitting `0.0/0.0` on every flat-window test case.
+
+This matters for Gate E specifically because flat 60-bar windows are a feature of real BIST data
+that the round-1 synthetic audit's random walks essentially never produce: a halted stock, a
+limit-frozen stock (Borsa Istanbul's price bands can pin a name at the same close for several
+sessions), or a thinly-traded name can go 60+ bars with an unchanged close, and the private Gate E
+harness may run under a numpy/warnings configuration that turns `RuntimeWarning` into an exception
+(this worktree's default pytest config does not, by design of this audit's own control test
+above) -- in which case every one of the 89 frames with such a run would crash the module's call,
+which a harness could legitimately report as "failed" with no numeric verdict to surface, matching
+exactly what both rounds' findings looked like.
+
+Fixed by masking the zero-denominator entries to NaN BEFORE dividing
+(`denominator.where(denominator != 0.0)`), so the division is `NaN / x` or `x / NaN` for every
+previously-0.0/0.0 case -- numpy propagates NaN silently with no warning -- for the identical NaN
+result (confirmed: `tests/test_eta_60.py::test_flat_window_is_nan` still passes, and the new
+`test_flat_window_divides_with_no_runtime_warning` wraps the flat-window call in
+`warnings.simplefilter("error", RuntimeWarning)` and passes). This is a measured root-cause
+candidate, not a confirmed one -- this worktree still cannot see the actual Gate E run's verdict or
+exception, so whether this was in fact the cause of both rounds' failures remains unconfirmed until
+a session with visibility into the launcher's run output says so.
+
 ## Gate F
 
 Command run (per the launcher's instruction, never the whole suite):
@@ -213,11 +252,12 @@ Command run (per the launcher's instruction, never the whole suite):
         tests/test_ml_companions.py tests/test_gate_e_ledger.py \
         tests/test_pine_coverage_csv.py tests/test_prose_counts_match_the_csvs.py
 
-Result: 1 failed, 2240 passed, 7 skipped. The one failure is
+Result (round 2, after adding `test_flat_window_divides_with_no_runtime_warning`): 1 failed, 2241
+passed, 7 skipped. The one failure is
 `tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one`, naming `eta_60` as
 owed a Gate E row — expected until a session with the actual Gate E verdict records it.
 
-`python docs/measure_eta_60_cpu.py` (the CPU-feature variant of the same module): 10 passed,
+`python docs/measure_eta_60_cpu.py` (the CPU-feature variant of the same module): 11 passed,
 0 failed.
 
 `docs/gen_indicator_dictionary.py` was re-run to add `eta_60`'s row (live-probed, not hand-typed):
@@ -231,10 +271,12 @@ This port's Gates A–D are measured and committed with the module, its tests an
 Remaining:
 
 1. A Gate E run whose verdict (SHIP / DISCLOSE / DISCLOSE_GAP / STRUCK, with numbers) reaches a
-   session that can act on it — this round's run (`is495-eta_60-64859308`) reported failure with
-   no further detail, and this fix round could not confirm whether that is a code defect (none
-   found despite a dedicated audit; see 'Gate E' above), a STRUCK verdict, or an infrastructure
-   fault, nor execute a revert even if one were warranted (file deletion unavailable this round).
+   session that can act on it — two rounds now (round 1 run `is495-eta_60-64859308`, round 2's run
+   id unseen) have reported failure with no further detail. Round 2 found and fixed a concrete
+   `0.0/0.0` divide on every flat window (see 'Gate E' / round 2 above) that could plausibly crash
+   a warnings-as-errors harness, but this fix round still cannot confirm whether that was the
+   actual cause, a STRUCK verdict, or something else, nor execute a revert even if one were
+   warranted (file deletion unavailable this round).
 2. If a future session confirms a STRUCK verdict: remove the module, its wiring and its tests,
    per CLAUDE.md's "a measured revert" rule, keeping this file as the receipt.
 3. Recording this port's `docs/gate_e_ledger.csv` row once real numbers are available (SHIP et al.)

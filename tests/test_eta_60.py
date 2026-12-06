@@ -24,6 +24,7 @@ Pinned, in order of how much it would hurt to lose:
 """
 import inspect
 import sys
+import warnings
 
 import numpy as np
 import pandas as pd
@@ -114,6 +115,21 @@ def test_flat_window_is_nan():
     with no tolerance band (unlike this fork's usual epsilon floor elsewhere)."""
     flat = pd.Series([100.0] * 120)
     out = eta_60(flat)
+    assert out.notna().sum() == 0
+
+
+def test_flat_window_divides_with_no_runtime_warning():
+    """Round 2 fix (Gate E re-failed with no detail surfaced): a flat window makes numerator AND
+    denominator both exactly 0.0, so the module used to compute 0.0/0.0 at the numpy level before
+    masking the result to NaN, raising `RuntimeWarning: invalid value encountered in true_divide`
+    on every flat window -- silent under this repo's default pytest config, but a crash under a
+    warnings-as-errors numpy environment, which real BIST data (halted/limit-frozen stocks) hits
+    far more often than the synthetic random walks this module's other tests use. The module now
+    masks the zero denominator to NaN BEFORE dividing, so the division is NaN/x, not x/0."""
+    flat = pd.Series([100.0] * 120)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", RuntimeWarning)
+        out = eta_60(flat)
     assert out.notna().sum() == 0
 
 

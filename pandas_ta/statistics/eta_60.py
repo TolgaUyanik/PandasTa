@@ -72,8 +72,14 @@ def eta_60(close, length=None, offset=None, **kwargs):
     # A window whose `length` log closes are identical has zero variance: the issue's own rule is
     # "zero", not "near zero" (unlike this fork's usual epsilon floor on a dimensionless quantity,
     # e.g. `ts_ac1_60`'s `NOISE_FLOOR` on return variance), so the test is the exact equality the
-    # issue states and not a tolerance.
-    eta = (numerator / denominator).where(denominator != 0.0)
+    # issue states and not a tolerance. A flat window makes numerator and denominator BOTH exactly
+    # 0.0 (every diff inside it is 0.0 too), so dividing first and masking after -- the previous
+    # form of this line -- computed 0.0/0.0 at the numpy level on every flat window, raising
+    # `RuntimeWarning: invalid value encountered in true_divide` before `.where()` ever ran; a
+    # strict warnings-as-errors numpy environment turns that into a crash. Replacing the
+    # zero-denominator entries with NaN BEFORE dividing means the division is NaN/x or x/NaN,
+    # which numpy propagates silently with no warning, for the identical NaN result.
+    eta = numerator / denominator.where(denominator != 0.0)
 
     # Offset
     if offset != 0:
@@ -128,6 +134,17 @@ launcher's Gate E run on real BIST data failed with no further detail surfaced t
 measured Gates A-D (docs/Eta60Measured.md, 'Gate E'); not reproduced by a dedicated sweep over nine
 price levels and five sigmas on this machine's pandas 2.3.3, so this is a defensive floor on a
 mathematical invariant, not a fix for an observed bad value.
+
+Round 2 (Gate E re-failed, again with no detail surfaced): a flat window makes numerator AND
+denominator both exactly 0.0 by construction, so computing `numerator / denominator` and masking
+the zero-variance case afterward -- the previous spelling -- divides 0.0 by 0.0 at the numpy level
+on every flat window, raising `RuntimeWarning: invalid value encountered in true_divide` before the
+mask ever runs. Silent here (this repo's default pytest config does not turn warnings into
+failures), but a crash under a warnings-as-errors numpy environment -- plausible for the private
+Gate E harness, and real BIST data (halted or limit-frozen stocks) hits an exactly flat 60-bar
+window far more often than this module's synthetic random-walk tests do. Fixed by masking the
+zero-denominator entries to NaN BEFORE dividing, so the division is NaN/x rather than 0.0/0.0, for
+the identical NaN result with no warning (`tests/test_eta_60.py::test_flat_window_divides_with_no_runtime_warning`).
 
 Causal: bar T reads closes T - length + 1 .. T, via `pandas.Series.rolling`'s own trailing window.
 Measured by a future-perturbation sweep: 0 bars leak on a walk, a tick-rounded walk and an AR(1)
