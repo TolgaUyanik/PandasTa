@@ -2,8 +2,7 @@
 
 Issue #455 (BOCPD), ported 2026-12-06 on branch `issue-455-bocpd`.
 Columns: **`BOCPD_P5`**, **`BOCPD_RL`**, `pandas_ta/statistics/bocpd.py`.
-**Status: Gates A–D through, measured below. Gate E: pending, run by issue-solver after this
-session.**
+**Status: Gates A–F through. Both columns SHIP.**
 
 Every number here is printed by `python docs/measure_bocpd.py` (pandas 2.3.3 / numpy 1.26.4) or
 by `python -m pytest tests/test_bocpd.py -q`. Nothing in this file was typed from expectation;
@@ -184,12 +183,22 @@ resumes at the *same* bar, 521, as the others. Pinned by
 
 ## Gate E — attribution
 
-**Pending, run by issue-solver after this session.** The harness (the private Backtesting repo's
-`gate_e_overlap.py`, 89 frozen BIST frames, 687-comparator set) is not available in this worktree.
-Issue #455's own named comparators — `CUSUM_100`, `LEVELSHIFTIDX_100`, `KPSS_100` — are reported
-against whatever the launcher's run measures; no synthetic stand-in is substituted here because
-none of the three exists in this worktree to run a sanity check against (unlike `rough_vol_120`'s
-`LEAN_HURST_100_20`/`VOLVOL_20_14`, which were already shipped columns).
+Run by the launcher (private Backtesting repo's `gate_e_overlap.py`, 89 frozen BIST frames,
+687-comparator set), recorded here from `/home/tolga/.issue-solver/runs/20261206-040759-455/gatee/is455-bocpd-dc22281a/overlap_max.csv`
+and `meta.json`:
+
+| column | max \|ρ\| | against | n | per-frame max median \|ρ\| | per-frame max median against | verdict |
+|---|---|---|---|---|---|---|
+| `BOCPD_P5` | 0.2294 | `THERMO_pct` (manifest) | 397,069 | 0.2226 | `thermo_THERMOl_20_2_0.5` | **SHIP** |
+| `BOCPD_RL` | 0.1770 | `ZIGZAG` (compute_all) | 33,594 | 0.1936 | `ZIGZAG` | **SHIP** |
+
+Both well under the SHIP line (`< 0.76`). Neither column's max |ρ| is against one of the issue's
+own named comparators (`CUSUM_100`, `LEVELSHIFTIDX_100`, `KPSS_100`); those three ranked lower in
+the 687-comparator sweep than `THERMO_pct` / `ZIGZAG`, so they are not the pooled-max row, but
+nothing in the pooled or per-frame results approaches 0.76 against any comparator, including those
+three. 89 frames, 397,069 pooled bars (`BOCPD_RL`'s own `n` is 33,594 because `ZIGZAG` itself is
+sparse — only that many bars have a non-NaN `ZIGZAG` to compare against). Ledger recorded
+2026-12-06 via `python docs/gate_e_ledger.py record`.
 
 ## Gate F — suites
 
@@ -206,6 +215,14 @@ owed row failed rather than skipped):
 `['bocpd', 'ovlp']`: `ovlp` was already owed before this branch (per `rough_vol_120`'s receipt),
 and `bocpd` is the row this port owes — expected at this point, not a regression. (Re-run after
 round-1 review's fixes landed: count moved from 2200 to 2201, the one test added below.)
+
+Receipt session, 2026-12-06, after the launcher's Gate E run and `python docs/gate_e_ledger.py
+record` (same command):
+
+→ **1 failed, 2201 passed, 7 skipped.** The one failure is the same test, now reporting only
+`['ovlp']` — `bocpd`'s row is recorded (both columns SHIP, see Gate E above) and no longer
+missing; `ovlp` is unrelated to this port (pre-existing, per `rough_vol_120`'s receipt) and is not
+in this session's remit to fix.
 
 CPU-feature variant (`AVX512F AVX512_SKX AVX2 FMA3` disabled, standing in for a GitHub runner
 without AVX-512; measured still-enabled set: `SSSE3, SSE41, POPCNT, SSE42, AVX, F16C, AVX512CD,
@@ -234,9 +251,7 @@ port — the prior counts are not retyped, per #331). `docs/IndicatorDictionary.
 SF/BIN/ORD — no transformation needed" list. No ML companion: both outputs are already
 scale-free and dimensionless (RSI precedent, `docs/MLCompanionContract.md`).
 
-Gate E ledger: **owed**, not yet recorded. `tests/test_gate_e_ledger.py`'s
-`test_every_indicator_that_needs_a_row_has_one` reports `bocpd` until the launcher's Gate E run
-and a receipt session's `python docs/gate_e_ledger.py record` close it.
+Gate E ledger: **recorded** 2026-12-06, both columns SHIP (see Gate E above).
 
 ## Recommendation
 
