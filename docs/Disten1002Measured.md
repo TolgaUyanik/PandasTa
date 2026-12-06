@@ -8,8 +8,7 @@ vectors, take the Chebyshev distance of all 4,851 unordered pairs, bin them into
 over their own range, and measure how evenly the distances fill those bins. No match radius,
 unlike the filed SAMPEN_60 (#473) — every pairwise distance is binned, not thresholded.
 
-**Status: Gates A-D cleared, wired; Gate E pending, Gate F partial (this repo's named subset
-only).**
+**Status: Gates A-E cleared (SHIP), wired; Gate F partial (this repo's named subset only).**
 
 Shipped: `pandas_ta/statistics/disten_100_2.py`, one column `DISTEN_100_2`, dimensionless, in
 [0, 1]. Takes `close` and `offset` (int, default 0) plus the `fillna` kwarg, same as the rest of
@@ -42,7 +41,7 @@ kinds (`docs/ImplementingAnIndicator.md`, step 4).
 | B Causality | pass | `tests/test_disten_100_2.py::test_real_module_never_reads_the_future` (29-offset future-perturbation sweep, 0 leaks) and `test_mutant_is_caught` (an `exec`'d two-bars-ahead mutant of the real module source, caught at all 29 offsets — see "Mutant depth" below) |
 | C Reachability | pass (synthetic; real data is the launcher's Gate E run) | 1,500-bar GBM walk (seed 1): 1,400 / 1,500 non-NaN (first 100 bars are the warm-up; none of the remaining 1,400 windows hit the `max(d) == min(d)` NaN rule on this continuous-return synthetic frame), 1,400 distinct values, range [0.755608, 0.890658], median 0.835418. A tick-rounded walk (same seed, 0.05 tick): 1,400 / 1,500 non-NaN, 1,400 distinct values, range [0.757289, 0.897424], median 0.834690 — rounding does not introduce exact-tie `max(d) == min(d)` windows at this tick size either |
 | D Scale-free | pass | ×8 / ×64 bit-identical with matching NaN masks; ×10 / ×3.7 max \|diff\| exactly 0.0 (both < the 1e-9 test tolerance); `test_column_is_not_constant` pins >1 distinct value; `test_column_is_bounded_in_unit_interval` pins the [0, 1] range on the same 1,500-bar frame |
-| E Attribution | pending | Gate E: pending, run by issue-solver after this session |
+| E Attribution | pass — SHIP | max \|ρ\| 0.3241 vs `ZIGZAG` (compute_all), n 32,790; per-frame max median \|ρ\| 0.2942 vs `CHANNEL_WIDTH`, 82 frames, 0.0% ≥ 0.90; both well under the 0.76 SHIP ceiling |
 | F Suites | this repo, named subset only | see below |
 
 ### Mutant depth
@@ -57,10 +56,22 @@ that happens to work.
 
 ### Gate E
 
-Gate E: pending, run by issue-solver after this session. The issue's own request — report ρ
-against `TS_KURT_60`, `TFIQRRET_60` and `TS_BINENT_20_5`, and keep the column only if the
-measured Gate E ρ is below the gate — is addressed below for the three named comparators (a
-direct report, not Gate E itself) and will be revisited once the launcher's run lands.
+Measured by the launcher 2026-12-06 (`docs/gate_e_ledger.csv` row `disten_100_2`), run id
+`is494-disten_100_2-89b01c3c`, `compute_all` (329) ∪ `ml_features` manifest (358) = 687
+comparators, 389,949 pooled bars overall; the pooled ρ figure below is over 32,790 bars
+(`DISTEN_100_2` vs its `compute_all` comparator), the per-frame figure over 82 frames:
+
+| | value |
+|---|---|
+| pooled max \|ρ\| | 0.3241 vs `ZIGZAG` (`compute_all`) |
+| per-frame max median \|ρ\| | 0.2942 vs `CHANNEL_WIDTH`, over 82 frames, 0.0% of frames ≥ 0.90 |
+| manifest-only max \|ρ\| | 0.2123 vs `Pct_Up_Days_63` |
+| verdict | **SHIP** (pooled \|ρ\| < 0.76 and per-frame max median < 0.90) |
+
+Both the pooled and per-frame bands clear the 0.76 SHIP ceiling by a wide margin — the column
+ships as-is, no waiver needed. The issue's own request — report ρ against `TS_KURT_60`,
+`TFIQRRET_60` and `TS_BINENT_20_5` — is addressed separately below (a direct report, not Gate E
+itself; those three names are not in Gate E's own top comparators here).
 
 ### Gate F
 
@@ -136,9 +147,7 @@ column's O(L^2) pairwise-distance cost against `dispen_100_2_6`'s O(L) mean/std 
 
 ## To close
 
-Gates A-D cleared. The indicator is wired into `Category["statistics"]`, the `core.py` accessor
-and `docs/IndicatorDictionary.md`. Gate E is pending the launcher's run; once recorded,
-`docs/gate_e_ledger.csv` gets this indicator's row and this file's "Gate E" section is updated
-with the measured verdict. If the launcher's run strikes the column (pooled \|ρ\| ≥ 0.90 or a
-top-5 comparator's per-frame median ≥ 0.90), the module, its wiring and its tests are removed and
-this file is kept as the receipt — a measured revert closes the issue exactly as well as a ship.
+Gates A-E cleared (SHIP, no waiver needed). The indicator is wired into
+`Category["statistics"]`, the `core.py` accessor and `docs/IndicatorDictionary.md`, and recorded
+in `docs/gate_e_ledger.csv`. Ships as-is. Gate F: this repo's named subset is green (see above);
+both repos' whole suites are the launcher's clean-worktree run.
