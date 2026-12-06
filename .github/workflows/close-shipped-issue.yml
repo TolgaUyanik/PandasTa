@@ -1,0 +1,67 @@
+# Closes issue N when the owner's PR from an `issue-N-*` branch merges into `dev`.
+#
+# GitHub's own "Closes #N" keywords act only on merges into the default branch
+# (`main`); solver PRs merge into `dev` and say "Refs #N", so the issue stayed
+# open and its number could be picked up again. This job closes it with the
+# merge commit, once, after the merge (the merge queue's merge counts).
+# It closes N on any merged owner PR from `issue-N-*`, whatever the body says
+# ("Refs" or "Closes"). To keep N open, use a branch not named `issue-N-*`, or
+# reopen N after the merge.
+#
+# Security: no checkout, no PR code runs. The only write is `issues: write`.
+# PR fields reach the shell through env vars, never `${{ }}` inside `run:`.
+# Only same-repo PRs by the repository owner qualify; a fork PR's token is
+# read-only anyway.
+name: Close shipped issue
+
+on:
+  pull_request:
+    types: [closed]
+    branches: [dev]
+
+permissions:
+  issues: write
+
+jobs:
+  close:
+    if: >-
+      github.event.pull_request.merged == true &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login == github.repository_owner &&
+      startsWith(github.event.pull_request.head.ref, 'issue-')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Close the issue named by the branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.merge_commit_sha }}
+        run: |
+          set -euo pipefail
+          # issue-<N>-<slug>: N is the issue number; anything else is left alone
+          if [[ ! "$HEAD_REF" =~ ^issue-([1-9][0-9]*)- ]]; then
+            echo "branch $HEAD_REF does not name an issue"; exit 0
+          fi
+          n="${BASH_REMATCH[1]}"
+          # no such issue here (404 / 410; 301 = transferred) is a warning; any other
+          # failure (auth, 5xx) fails the job, never reads as "nothing to close"
+          if ! info=$(gh api "repos/$REPO/issues/$n" \
+                --jq '[(if .pull_request then "pr" else "issue" end), .state, .repository_url] | @tsv' 2>err.txt); then
+            if grep -qE 'HTTP (404|410)' err.txt; then
+              echo "::warning::#$n not found in $REPO; nothing to close"; exit 0
+            fi
+            cat err.txt; exit 1
+          fi
+          read -r kind state url <<< "$info"
+          if [[ "$url" != */repos/"$REPO" ]]; then
+            echo "::warning::#$n was transferred out of $REPO; nothing to close"; exit 0
+          fi
+          # a number that is a PR, or an issue already closed, is left alone
+          if [[ "$kind" != "issue" || "$state" != "open" ]]; then
+            echo "#$n is a $kind, $state: nothing to close"; exit 0
+          fi
+          gh issue close "$n" -R "$REPO" --comment "Done in #$PR (merged into dev, ${SHA:0:7})."
+          echo "closed #$n"

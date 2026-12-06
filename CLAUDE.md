@@ -51,6 +51,10 @@ only once the workflow file is on it, because `pull_request_target` reads the wo
 ⚠ Measured 2026-10-31: no `pull_request_target` run has ever happened here, and `main` has no
 workflows; per GitHub's current rule (not measured here) that event reads the workflow from the
 default branch, `main`, so `guard` does not run for PRs until a release puts it on `main`.
+`.github/workflows/close-shipped-issue.yml` (job `close`) closes issue N with "Done in #PR (merged
+into dev, sha)." when the owner's PR from an `issue-N-*` branch merges into `dev`, whatever its body
+says ("Refs" or "Closes"; GitHub's own keywords act only on merges into `main`). To keep N open, use
+a branch not named `issue-N-*`, or reopen N after the merge.
 
 **Merging into `dev`: the merge queue.** GitHub's native merge queue is not available on this
 repository, so `.github/workflows/merge-queue.yml` (logic in `.github/scripts/merge-queue.sh`)
