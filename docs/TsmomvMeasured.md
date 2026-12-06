@@ -20,9 +20,9 @@ Shipped: `pandas_ta/momentum/tsmomv.py`, one column `TSMOMV_<length1>_<length2>_
 `tests/test_tsmomv.py` (15). Numbers below: `python docs/measure_tsmomv.py`. Environment:
 Python 3.11.2, pandas 2.3.3, numpy 1.26.4. Measured 2026-12-06.
 
-> **Status: Gates A-D cleared on synthetic frames. Gate E: pending, run by issue-solver
-> after this session.** Gate F this repo only (named modules); both repos' whole suites
-> are run by the launcher in clean worktrees.
+> **Status: Gates A-E cleared. Gate E verdict: DISCLOSE_GAP (ships, not STRUCK).** Gate F
+> this repo only (named modules); both repos' whole suites are run by the launcher in
+> clean worktrees.
 
 ## Horizons, no-skip-month, equal weights, all-three-required are the issue's own choices
 
@@ -48,25 +48,30 @@ one-off hard-coded exception. The shipped default behaviour and column name
 | B Causality | pass | Future-perturbation sweep, 33 offsets (400..1200 step 25) past the 252-bar warm-up on a 1,600-bar walk: real module **0 of 33** leaks. A look-ahead mutant (`importlib` source read, all three `close.shift(length_i)` negated into `close.shift(-length_i)` — reading the horizon ahead instead of behind — `exec`'d in memory) is shown live (differs from the real module), then caught at **32 of 33** — not 33/33: the output is a sign vote quantized to seven values, so an unrelated future draw can coincidentally land on the same vote at one offset by chance, the way a continuous ratio (e.g. `osap_intmom`'s) essentially never does. Measured, not idealised to "every offset"; see `tests/test_tsmomv.py::test_mutant_is_caught`'s docstring |
 | C Reachability | synthetic only (real-data reachability comes from Gate E's pooled count, not re-derived here) | 900-bar synthetic geometric walk (seed 17, σ=1.5%/bar), shipped defaults (`length1=63, length2=126, length3=252`): **648 of 900** bars non-NaN (72.00%) — exactly `n - 252`, i.e. only the combined 252-bar warm-up is excluded, no wider gap. Only **4 distinct values** observed among the 648 — `{-1, -1/3, 1/3, 1}` — not all seven possible (`{-1, -2/3, -1/3, 0, 1/3, 2/3, 1}`): no bar in this 900-bar continuous-float walk has an exactly flat 63-, 126- or 252-bar return, so no `sign = 0` term and no two-zero combination (`±2/3`) occurred on this frame, matching the issue's own prediction ("zeros appear only on exactly flat horizons, so in practice mostly ±1/3 and ±1"). Range [-1.0, 1.0], median -0.333333 |
 | D Scale-free | pass — bit-identical (×8/×64), within tolerance (×10/×3.7), per CLAUDE.md's own Gate D split | A positive rescale cannot reverse a sign (IEEE-754 multiplication is correctly rounded and monotonic), so the column is scale-free; that rules out a sign flip, not a near-zero difference rounding to a tie differently under one scale than another, so this is NOT claimed as an unconditional bit-identical guarantee at every scale — only measured as such where it holds. ×8/×64 (exact power-of-two float multiply): **bit-identical, 0.0 max\|diff\|**. ×10/×3.7 (each operand rounded independently before the subtraction): also measured **bit-identical, 0.0 max\|diff\|** on this frame, asserted in the test at a 1e-9 tolerance rather than exact equality, matching CLAUDE.md's own ×10/×3.7 convention. NaN masks match at all four. `0 < 648 fires < 900` and 4 distinct values rule out a constant column |
-| E Attribution | **pending** | Run by the launcher after this session (`gate_e_overlap.py` against `pandas_ta.momentum.tsmomv`, 89 ALTPORT-1 BIST frames, 687 comparators). The issue's opening paragraph additionally asks: "Also report rho against `INTMOM_126_252`, `YTD_RET` and `MTD_RET`." All three are already shipped `Category` columns inside the launcher's standard comparator set, so the receipt session reports those three by name alongside the pooled/per-frame maxima once the run lands |
+| E Attribution | **DISCLOSE_GAP** (0.80 ≤ ρ < 0.90, per CLAUDE.md's bands — ships, not STRUCK) | Run `is475-tsmomv-729119a3`, `pandas_ta.momentum.tsmomv` against 89 ALTPORT-1 BIST frames, 687 comparators (329 `compute_all` + 358 `ml_features` manifest), pooled n=376,421 bars. Pooled max \|ρ\| **0.8574** vs `Range_Pos_252` (manifest). Per-frame max median \|ρ\| **0.8533** vs `Dist_to_SMA_200_pct` (89 frames, only 1.12% of frames ≥0.90 for that comparator; `Range_Pos_252` itself reaches 6.74% of frames ≥0.90, median 0.8523). Neither clears the STRUCK bar (pooled ≥0.90 or a top-5 comparator's per-frame median ≥0.90). 1 degenerate comparator dropped (`squeeze_SQZ_NO`, constant); 374,880 of 376,421 compared values non-zero. The issue's opening paragraph additionally asks: "Also report rho against `INTMOM_126_252`, `YTD_RET` and `MTD_RET`." The harness's exported `top25.csv` lists only its top 25 pooled comparators (all ≥0.636); none of these three names appear in it, `perframe.csv` (top-comparator detail only) or `degenerate.csv`, so this run's output files do not carry a measured ρ for any of the three — reporting a number for them here would be a guess, not a measurement. Not re-run against the full 687-comparator set to extract them: out of scope for this receipt session (no Gate E harness access) |
 | F Suites | this repo only, named modules | see below |
 
 ## Gate F
 
-Command run in this session:
+Command run in the prior (porting) session, before the Gate E row existed:
 
     python -m pytest -q tests/test_tsmomv.py tests/test_readme_counts.py tests/test_altport2_ports.py tests/test_wiring_accessors.py tests/test_ml_companions.py tests/test_gate_e_ledger.py tests/test_pine_coverage_csv.py tests/test_prose_counts_match_the_csvs.py
     -> 1 failed, 2213 passed, 7 skipped
     (the 1 failure is tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one:
-    "no Gate E ledger row for ['ovlp', 'tsmomv']" -- tsmomv is expected per CLAUDE.md's "Owed,
-    not failed" until the launcher's Gate E run and a receipt session record the ledger row;
-    ovlp is a different, already-merged port with its own Gate E measurement still owed on
-    this tree, outside this issue's scope and not touched here)
+    "no Gate E ledger row for ['ovlp', 'tsmomv']")
 
     python docs/measure_tsmomv_cpu.py
     (tests/test_tsmomv.py with NPY_DISABLE_CPU_FEATURES = AVX512F AVX512_SKX AVX2 FMA3,
     this machine's set, standing in for a GitHub Actions runner without AVX-512)
     -> 15 passed
+
+Re-run in this receipt session, after recording the tsmomv Gate E ledger row:
+
+    python -m pytest -q tests/test_tsmomv.py tests/test_readme_counts.py tests/test_altport2_ports.py tests/test_wiring_accessors.py tests/test_ml_companions.py tests/test_gate_e_ledger.py tests/test_pine_coverage_csv.py tests/test_prose_counts_match_the_csvs.py
+    -> 1 failed, 2220 passed, 7 skipped
+    (the remaining failure is the same test, now only "no Gate E ledger row for ['ovlp']" --
+    tsmomv's row is present; ovlp is a different, already-merged port with its own Gate E
+    measurement still owed on this tree, outside this issue's scope and not touched here)
 
 Whole suites: run by issue-solver in clean worktrees (see the PR body).
 
@@ -84,8 +89,8 @@ contract does not mandate one for every indicator.
 
 ## To close
 
-Gate E: owed. Once the launcher's run lands, a receipt session fills in this file's Gate E
-row (pooled/per-frame max ρ, the named comparators `INTMOM_126_252`/`YTD_RET`/`MTD_RET`,
-and the verdict band) and records `docs/gate_e_ledger.csv`. Per the issue's "Done when",
-either a SHIP/DISCLOSE/DISCLOSE_GAP verdict ships as-is, or a STRUCK verdict reverts the
-module, wiring and tests with this file kept as the receipt — both close the issue.
+Gate E measured: DISCLOSE_GAP, pooled max \|ρ\| 0.8574 vs `Range_Pos_252`, per-frame max
+median 0.8533 vs `Dist_to_SMA_200_pct` — below the STRUCK bar, so the column ships as-is
+per the issue's "Done when". `docs/gate_e_ledger.csv` records the row
+(`tsmomv:TSMOMV_63_126_252`, DISCLOSE_GAP, measured 2026-12-06). Closed by shipping, not by
+reverting.
