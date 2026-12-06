@@ -282,8 +282,8 @@ a session with visibility into the launcher's run output says so.
 ### Round 3 — measured verdict (receipt session)
 
 The launcher's third Gate E run (`is495-eta_60-85f9d1c1`, module `pandas_ta.statistics.eta_60`)
-completed and surfaced numbers to this session (`meta.json` + `overlap_max.csv` under
-`/home/tolga/.issue-solver/runs/20261206-193622-495/gatee/is495-eta_60-85f9d1c1`):
+completed and surfaced numbers to this session (`meta.json` + `overlap_max.csv` under the
+launcher's run folder, `gatee/is495-eta_60-85f9d1c1`):
 
 | metric | value |
 |---|---|
