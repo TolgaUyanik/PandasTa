@@ -16,7 +16,8 @@ What these tests pin, in order of how much it would hurt to lose:
   ladder where the exact fraction (0.2) is known analytically, not just "about".
 * CAUSALITY by future-perturbation and a write-index mutant (one bar early).
 * SCALE-FREE: invariant under any positive rescale of price (the column depends on price only
-  through differences of `ln(close)`), measured within tolerance under x8/x64/x10/x3.7.
+  through differences of `ln(close)`), bit-identical under x8/x64 and within tolerance under
+  x10/x3.7.
 * Edge cases: NaN until 60 closes; a flat window (constant close) is NaN everywhere; a bad close
   blanks exactly the 60 windows that touch it.
 * Wiring: `Category`, the accessor, and the column name.
@@ -165,17 +166,22 @@ def test_mutant_is_caught():
 # ------------------------------------------------------------ scale-free
 
 
-@pytest.mark.parametrize("k", [8.0, 64.0, 10.0, 3.7])
-def test_scale_invariant_within_tolerance(k):
+@pytest.mark.parametrize("k", [8.0, 64.0])
+def test_power_of_two_scale_is_bit_identical(k):
     close = _walk(tick=0.05)
     base, scaled = medbrp_60(close), medbrp_60(close * k)
     assert base.isna().equals(scaled.isna()), k
     m = base.notna()
-    # MEDBRP_60 depends on price only through differences of ln(close) (m, h and each |x_i - m|
-    # are all differences of logs), so a positive rescale leaves it invariant in exact arithmetic;
-    # in floating point `ln(k*c)` is not exactly `ln(c) + ln(k)`, so this is a tight tolerance, not
-    # a bit-identical claim -- see docs/MedBrp60Measured.md Section D for the measured ceiling.
-    assert (base[m] - scaled[m]).abs().max() <= 1.0 / N + 1e-9, k
+    assert (base[m] == scaled[m]).all(), k
+
+
+@pytest.mark.parametrize("k", [10.0, 3.7])
+def test_other_scales_within_tolerance(k):
+    close = _walk(tick=0.05)
+    base, scaled = medbrp_60(close), medbrp_60(close * k)
+    assert base.isna().equals(scaled.isna()), k
+    m = base.notna()
+    assert (base[m] - scaled[m]).abs().max() <= TOL, k
 
 
 # ------------------------------------------------------------- edge cases

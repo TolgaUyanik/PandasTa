@@ -149,7 +149,11 @@ def section_f_rho_against_comparators():
     from pandas_ta.statistics.c22_mode_10 import c22_mode_10
     from pandas_ta.volatility.ttr_snr_20 import ttr_snr_20
     close = walk(2000)
-    high = low = close  # synthetic proxy only -- flat OHLC, real Gate E is the launcher's
+    # synthetic proxy only -- real Gate E is the launcher's; a non-degenerate band keeps
+    # NM_PRICE_DENSITY_10's range numerator away from zero (a flat high=low=close band makes it
+    # identically 0, and Spearman against a constant is undefined).
+    high = close * 1.002
+    low = close * 0.998
     out = medbrp_60(close)
     density = nm_price_density_10(high, low)
     mode10 = c22_mode_10(close)

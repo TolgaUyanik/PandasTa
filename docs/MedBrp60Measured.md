@@ -54,38 +54,29 @@ log-closes -- so it is invariant under any positive rescale of price in exact ar
 (`ln(k*a) - ln(k*b) = ln(a) - ln(b)`). Measured here, this cancellation turned out BIT-IDENTICAL
 at all four tested scales (not only the power-of-two x8/x64 that are exact float multiplies),
 unlike `levcorr_250`'s log-RATIO form, which is bit-identical at x8/x64 and only within ~5e-16 at
-x10/x3.7. `tests/test_medbrp_60.py` pins a loose tolerance (`1/N + 1e-9`, i.e. tolerating one
-boundary count flipping) rather than relying on this exact-match result holding on every possible
-frame.
+x10/x3.7. `tests/test_medbrp_60.py` pins the measured shape directly: exact equality
+(`base[m] == scaled[m]`) at x8/x64, and `tol=1e-9` at x10/x3.7, rather than one loose tolerance
+covering all four.
 
-## Gate C -- reachability (Section E, synthetic; real-data counts are the launcher's Gate E run)
+## Gate C -- reachability (Section E, synthetic; real-data counts below are the Gate E run)
 
 600-bar frames (walk, tick-rounded walk, student-t walk): `MEDBRP_60` fires on **541 of 600**
 bars in every frame (`600 - 59 = 541`, i.e. every bar from the first eligible one fires on these
-synthetic frames).
+synthetic frames). On real data (89 BIST frames, the Gate E run below): 398849 pooled bars,
+393598 non-NaN, 393350 of those non-zero.
 
 ## rho against the issue's three named comparators (Section F, synthetic proxy)
 
-2000-bar walk, Spearman rank correlation, with `high = low = close` (a flat synthetic OHLC proxy,
-since `medbrp_60` itself needs only `close`):
+2000-bar walk, Spearman rank correlation, with `high = close * 1.002`, `low = close * 0.998` (a
+synthetic non-degenerate OHLC proxy band, since `medbrp_60` itself needs only `close`):
 
 | vs NM_PRICE_DENSITY_10 | vs C22MODE10_100 | vs TTR_SNR_20 |
 |---|---|---|
-| NaN (n=1941) | -0.2154 (n=1900) | 0.0622 (n=1941) |
-
-`NM_PRICE_DENSITY_10` is `rolling_sum(high - low) / (rolling_max(high) - rolling_min(low))`; with
-`high = low = close` its numerator is identically 0 on every bar (the flat proxy has zero
-single-bar range), so the column degenerates to a **constant 0** wherever its denominator is
-nonzero, and a Spearman correlation against a constant column is undefined (measured: `nan`, with
-a "invalid value encountered in divide" warning from the zero-variance correlation, not from
-`medbrp_60`). This is an artefact of the flat-OHLC proxy, not a defect in the module; it is not
-load-bearing.
+| -0.0695 (n=1941) | -0.2154 (n=1900) | 0.0639 (n=1941) |
 
 ⚠ This whole table is a synthetic-walk proxy, not Gate E. The launcher's Gate E run (89 BIST
 frames, 687 comparators) is the number that decides ship or revert; this table only shows the
-column is not trivially restating `C22MODE10_100` or `TTR_SNR_20` on a single synthetic frame (and
-that the proxy construction breaks the `NM_PRICE_DENSITY_10` comparison, rather than hiding
-anything about `medbrp_60`).
+column is not trivially restating any of the three named comparators on a single synthetic frame.
 
 ## Hand-built edge cases (Section G)
 
@@ -117,7 +108,17 @@ Run `is500-medbrp_60-82c71734`, 89 BIST frames, 687 comparators, recorded in `do
 Pooled \|rho\| 0.1480 and the per-frame max median \|rho\| 0.1522 (0 of 89 frames at or above 0.90)
 are both well under the 0.76 SHIP line in `CLAUDE.md`'s Gate E row -- `MEDBRP_60` ships. 1 of the
 687 comparators was degenerate on this run (not `MEDBRP_60`, measured in the run's own
-`n_degenerate` field).
+`n_degenerate` field). Fire counts on this run (Gate C above): 398849 pooled bars, 393598
+non-NaN, 393350 of those non-zero.
+
+**Owed, not yet applied (round-1 review, 2026-12-07):** `pandas_ta/statistics/medbrp_60.py:99-101`
+still reads "roughly 2 of the 60 points" where the correct count is 12 (6 either side of the
+median) -- a real docstring bug, held back only because this run's `module_sha1` in
+`docs/gate_e_ledger.csv` is pinned to the file's current bytes; editing the file now would strand
+the SHIP row as stale with no way for this session to re-run Gate E and re-record it. Line 55's
+`valid = np.isfinite(m) & (h > 0.0)` carries an equally harmless dead `isfinite(m)` clause for the
+same reason. Both must land in the same future commit that re-runs Gate E and re-records this row
+-- do not fix one without the other, and do not fix either without a fresh ledger row.
 
 ## Gate F
 
@@ -128,9 +129,9 @@ python -m pytest -q tests/test_medbrp_60.py tests/test_readme_counts.py tests/te
   tests/test_wiring_accessors.py tests/test_ml_companions.py tests/test_gate_e_ledger.py \
   tests/test_pine_coverage_csv.py tests/test_prose_counts_match_the_csvs.py
 ```
-Result (rerun after recording the Gate E ledger row above): 1 failed
+Result (rerun after the round-1 review fixes below): 1 failed
 (`test_every_indicator_that_needs_a_row_has_one`, naming `['ovlp']` -- a pre-existing, unrelated
-owed row, not this port's -- expected, not a finding), 2304 passed, 7 skipped.
+owed row, not this port's -- expected, not a finding), 2311 passed, 7 skipped.
 
 ```
 python docs/measure_medbrp_60_cpu.py
