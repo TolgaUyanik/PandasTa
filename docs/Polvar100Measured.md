@@ -4,9 +4,8 @@ The share of the last 99 steps that start a non-overlapping run of 4 calm steps 
 or of 4 large steps (`POLVAR_100_HI`). From a screen of the hctsa time-series feature library
 (2026-11-30). PandasTa issue #503, POLVAR-100.
 
-**Status: Gates A-D measured below, both columns pending Gate E. Gate E: pending, run by
-issue-solver after this session. Gate F: this repo's named test modules only (below); both
-repos' whole suites run by the launcher.**
+**Status: Gates A-E measured below, both columns SHIP. Gate F: this repo's named test modules
+only (below); both repos' whole suites run by the launcher.**
 
 Shipped: `pandas_ta/statistics/polvar_100.py`, two columns `POLVAR_100_LO`, `POLVAR_100_HI`, both
 dimensionless proportions in `[0, 0.25]`, scale-free. Tests: `tests/test_polvar_100.py` (15).
@@ -150,12 +149,19 @@ x10/x3.7 diffs happen to be exactly 0.0 here, not merely "within tolerance".
 `rtol=1e-9` rather than exact equality, since a near-boundary flip on some other frame remains
 possible in principle.
 
-## Gate E — attribution (owed)
+## Gate E — attribution
 
-Gate E: pending, run by issue-solver after this session. The launcher's run will attribute both
-columns against the 89 frozen BIST frames and 687 comparators per CLAUDE.md's Gate E harness; this
-session cannot run it (private engine, no `../Backtesting` access per the rules governing this
-session).
+Run by the launcher (`gate_e_overlap.py`), recorded in `docs/gate_e_ledger.csv`, run dir
+`is503-polvar_100-7d35062c`. 89 frozen BIST frames, 687 comparators, pooled 398,849 bars.
+
+| column | max\|rho\| | against | n | per-frame max median \|rho\| | verdict |
+|---|---|---|---|---|---|
+| `POLVAR_100_LO` | 0.2462 | `ZIGZAG` (compute_all) | 32,802 | 0.2125 | SHIP |
+| `POLVAR_100_HI` | 0.0851 | `natr` (compute_all) | 390,038 | 0.1161 | SHIP |
+
+Both pooled and per-frame max|rho| are far under CLAUDE.md's 0.76 ship line (next band up,
+DISCLOSE, starts at 0.76). `perframe_pct_frames_ge_090` is 0.0 for both columns: no comparator
+reaches |rho| >= 0.90 on even one frame's median. Both columns ship as written.
 
 ## Rho against the issue's named comparator (NOT Gate E)
 
@@ -208,38 +214,29 @@ runs.
 | B Causality | pass | 0/3 frames leak; write-index mutant caught (115/23 of 600 bars) |
 | C Reachability | pass (synthetic only; real data is owner-only) | 1,401/1,500 fires on four synthetic frames; both columns take >1 distinct value; NaN rules exact |
 | D Scale-free | pass, bit-identical at x8/x64, measured at x10/x3.7 | 0 bars differ at any factor on this walk/tick-rounded frame |
-| E Attribution | pending | run by issue-solver after this session |
+| E Attribution | pass, SHIP both | max\|rho\| 0.2462 (`POLVAR_100_LO` vs `ZIGZAG`), 0.0851 (`POLVAR_100_HI` vs `natr`); both < 0.76 |
 | F Suites | this repo's named modules only (below) | — |
 
 ## Gate F
 
-Command run (per the launcher's instruction, never the whole suite):
+Command run (per the launcher's instruction, never the whole suite), after recording this port's
+Gate E ledger row:
 
     python -m pytest -q tests/test_polvar_100.py tests/test_readme_counts.py \
         tests/test_altport2_ports.py tests/test_wiring_accessors.py \
         tests/test_ml_companions.py tests/test_gate_e_ledger.py \
         tests/test_pine_coverage_csv.py tests/test_prose_counts_match_the_csvs.py
 
-Result: 1 failed, 2339 passed, 7 skipped. The one failure is
-`tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one`, naming
-`['ovlp', 'polvar_100']` — `ovlp` is a different, already-merged indicator (#514) owed its own
-Gate E row, unrelated to this port; `polvar_100` is owed exactly as the rules governing this
-session say to expect (Gate E runs by the launcher after this session).
-
-`python docs/measure_polvar_100_cpu.py` (the same subset, with `NPY_DISABLE_CPU_FEATURES=AVX512F
-AVX512_SKX AVX2 FMA3`): identical result, 1 failed, 2339 passed, 7 skipped (same `['ovlp',
-'polvar_100']` failure).
-
-`docs/gen_indicator_dictionary.py` was re-run to add `polvar_100`'s row (live-probed, not
-hand-typed); see the next section for its own confirmation.
+Result (2026-12-07, receipt session): 1 failed, 2339 passed, 7 skipped. The one failure is
+`tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one`, naming `['ovlp']` —
+a different, already-merged indicator (#514) owed its own Gate E row, unrelated to this port.
+`polvar_100` no longer appears in that list: its row is recorded in `docs/gate_e_ledger.csv`
+(run `is503-polvar_100-7d35062c`, both columns SHIP).
 
 Whole suites: run by issue-solver in clean worktrees (see the PR body).
 
 ## To close
 
-Gates A-D are measured above; Gate E is owed (recorded by a later receipt session once the
-launcher's run lands); Gate F is the named subset above (whole suites: the launcher). Per the
-issue's own "Done when": shipped through Gates A-F with the numbers here, or measured and reverted
-with this file kept as the receipt. This port ships pending Gate E's verdict — if the launcher's
-Gate E run strikes either column, it is reverted or waived before a release, per CLAUDE.md's "Owed,
-not failed, on the way to `dev`" rule.
+Gates A-E are measured above, both columns SHIP; Gate F is the named subset above (whole suites:
+the launcher). Per the issue's own "Done when": shipped through Gates A-F with the numbers here.
+Done.
