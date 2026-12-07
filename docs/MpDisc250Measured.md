@@ -119,7 +119,17 @@ the affected range does not overlap the warm-up NaN floor). For all three bad va
 
 ## Gate E
 
-Gate E: pending, run by issue-solver after this session.
+Run `is501-mpdisc_250-6f00a4de`, 89 BIST frames, 687 comparators (329 `compute_all` + 358
+`ml_features` manifest), `pooled_bars` 398,849 (`n` in the overlap row is per-column non-NaN
+pairs, 376,665). Canary bit-equal on AKBNK.IS, BIENY.IS, AGHOL.IS, SASA.IS.
+
+| column | max\|rho\| | against | n | perframe max median \|rho\| | verdict |
+|---|---|---|---|---|---|
+| `MPDISC_250` | 0.5849 | `EFFICIENCY_RATIO` (compute_all) | 376665 | 0.5872 (against `EFFICIENCY_RATIO`, 89 frames) | **SHIP** |
+
+Band (`r3-perframe-0.90`): 0.5849 < 0.76 -- clears SHIP with room, nowhere near DISCLOSE (0.76)
+or DISCLOSE_GAP (0.80). Recorded in `docs/gate_e_ledger.csv`
+(`is501-mpdisc_250-6f00a4de`, measured 2026-12-07).
 
 ## Gate F
 
@@ -130,9 +140,13 @@ python -m pytest -q tests/test_mpdisc_250.py tests/test_readme_counts.py tests/t
   tests/test_wiring_accessors.py tests/test_ml_companions.py tests/test_gate_e_ledger.py \
   tests/test_pine_coverage_csv.py tests/test_prose_counts_match_the_csvs.py
 ```
-Result: 1 failed (`test_every_indicator_that_needs_a_row_has_one`, naming
-`['mpdisc_250', 'ovlp']` -- `ovlp` is a pre-existing, unrelated owed row; `mpdisc_250` is this
-port's own Gate-E-owed row -- both expected, not a finding), 2314 passed, 7 skipped.
+Result (before the Gate E ledger record above): 1 failed (`test_every_indicator_that_needs_a_row_has_one`,
+naming `['mpdisc_250', 'ovlp']` -- `ovlp` a pre-existing, unrelated owed row; `mpdisc_250` this
+port's own Gate-E-owed row), 2314 passed, 7 skipped.
+
+Re-run after `docs/gate_e_ledger.py record` (receipt session, 2026-12-07): 1 failed (same test,
+naming only `['ovlp']` now -- `mpdisc_250` has its row), 2321 passed, 7 skipped. `ovlp` is a
+pre-existing, unrelated owed row, not a finding of this port.
 
 ```
 python docs/measure_mpdisc_250_cpu.py
