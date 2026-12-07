@@ -9,12 +9,10 @@ copied); both citations confirmed against Crossref. Issue #505: delay embedding 
 100 log closes, a recurrence matrix from a 10%-rank distance threshold with a Theiler window of 3,
 DET and LAM as shares of recurrent points on diagonal and vertical lines of length >= 2.
 
-**Status: Gates A-D cleared. Gate E: pending, run by issue-solver after this session -- this
-round's fixes (BHR review round 1, below) edited `pandas_ta/statistics/rqa_100_3.py` (the hand
-fixture's companion wording fixes), so the module's sha1 no longer matches the ledger row recorded
-on 2026-12-07 (`is505-rqa_100_3-6738af72`); that row's own numbers (max \|rho\| 0.4273, SHIP) are
-kept below as the historical measurement, not re-asserted as current. Gate F: run by issue-solver
-in clean worktrees (see the PR body).**
+**Status: Gates A-E cleared (SHIP, max \|rho\| 0.4273 vs `Cloud_Thickness_pct`; ledger row
+`rqa_100_3:RQADET_100_3`, run `is505-rqa_100_3-dd5a45ed`, recorded 2026-12-07, module sha1
+`f822a4cb6250188bcc0b612bb0b22612c412fc32` matching HEAD). Gate F: run by issue-solver in clean
+worktrees (see the PR body).**
 
 ## Decision: DET ships, LAM does not
 
@@ -102,7 +100,7 @@ bars, for both DET and LAM.
 | B Causality | pass | `tests/test_rqa_100_3.py::test_real_module_never_reads_the_future` (29-offset future-perturbation sweep, 0 leaks) and `test_mutant_is_caught` (an `exec`'d one-bar-ahead mutant of the real module source, caught at >= 14 of 29 offsets -- see "Mutant-catch rate" below for why not 29/29) |
 | C Reachability | pass (synthetic only; real-data reachability is owner-only, from the Gate E run) | 1,500-bar GBM walk (seed 1): 1,401 / 1,500 non-NaN (first 99 bars are the warm-up), 98 distinct values, range [0.7588, 0.9781], median 0.8706 |
 | D Scale-free | pass -- stronger than this fork's usual bar | bit-identical at x8, x64, x10 AND x3.7 (`tests/test_rqa_100_3.py::test_scale_is_bit_identical`, parametrized over all four factors); `test_column_is_not_constant` pins >1 distinct value. Stronger than the usual "x8/x64 exact, x10/x3.7 tolerance" split because RQADET_100_3 depends only on the RANK ORDER of pairwise distances, not their absolute scale (module docstring) |
-| E Attribution | PENDING -- re-run owed. The ledger row below is the HISTORICAL run against the module as it stood before this review round's wording fixes (SHIP, max \|rho\| 0.4273); this round edited the module's comments/docstrings (not its arithmetic), so `module_sha1` no longer matches and `tests/test_gate_e_ledger.py::test_row_still_describes_its_module` now also fails locally, expected per the "owed" mechanism (`GATE_E_PENDING_OK=1` skips it toward `dev`) | ledger row `rqa_100_3:RQADET_100_3` (stale), run `is505-rqa_100_3-6738af72`, recorded 2026-12-07, max \|rho\| 0.4273 vs `Cloud_Thickness_pct`, per-frame max median \|rho\| 0.4197 (89 frames, 0% >= 0.90) |
+| E Attribution | pass -- SHIP, well under the 0.76 ship line | ledger row `rqa_100_3:RQADET_100_3`, run `is505-rqa_100_3-dd5a45ed`, recorded 2026-12-07, max \|rho\| 0.4273 vs `Cloud_Thickness_pct` (manifest, n = 390,038), per-frame max median \|rho\| 0.4197 (89 frames, 0% >= 0.90), module sha1 `f822a4cb6250188bcc0b612bb0b22612c412fc32` matching HEAD |
 | F Suites | this repo only, this worktree -- see below | -- |
 
 ### Mutant-catch rate (Gate B)
@@ -125,27 +123,15 @@ python -m pytest -q tests/test_rqa_100_3.py tests/test_readme_counts.py \
   tests/test_ml_companions.py tests/test_gate_e_ledger.py \
   tests/test_pine_coverage_csv.py tests/test_prose_counts_match_the_csvs.py
 ```
-Result (before the Gate E record): 1 failed, 2372 passed, 7 skipped. The one failure was
-`test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one`, expected per this task's
-rules (Gate E owed) -- and it named TWO indicators: `rqa_100_3` (this port) and `ovlp`, a
-pre-existing gap in `pandas_ta/__init__.py`'s `candles` category untouched by this session (verified
-via `git diff pandas_ta/__init__.py`, which shows only the one `"rqa_100_3",` line added to
-`statistics`). After `python docs/gate_e_ledger.py record ... --measured 2026-12-07` (receipt
-session, this run), re-running the same subset leaves only the pre-existing `ovlp` failure --
-`rqa_100_3` now has its row. `ovlp` is out of this port's scope and left alone.
-
-**After this BHR review round's fixes** (hand fixture, wording corrections in the module's
-docstrings/comments): re-running the same command gives 2 failed, 2379 passed, 7 skipped
-(15 of the 15 tests in `tests/test_rqa_100_3.py` pass, one more than before -- the new hand-fixture
-test). The two failures: the pre-existing `ovlp` gap in `test_every_indicator_that_needs_a_row_has_one`
-(unchanged, out of scope), and a NEW one,
-`test_gate_e_ledger.py::test_row_still_describes_its_module[rqa_100_3:RQADET_100_3]` -- expected
-collateral of editing `pandas_ta/statistics/rqa_100_3.py`'s comments/docstrings per this review's
-findings: the module's `module_sha1` no longer matches the row recorded before this round, so the
-row is "owed" again under CLAUDE.md's own rule ("a row whose module ... moved since its run"), the
-same failure category as the first one, not a new kind of problem. Toward `dev`,
-`GATE_E_PENDING_OK=1` skips both; the launcher's Gate E run and a later receipt session will
-re-record this row against the module as it now stands.
+**Receipt session (2026-12-07), after `python docs/gate_e_ledger.py record
+/home/tolga/.issue-solver/runs/20261207-121603-505/gatee/is505-rqa_100_3-dd5a45ed --measured
+2026-12-07`** (this run's `module_sha1`, `f822a4cb6250188bcc0b612bb0b22612c412fc32`, matches HEAD's
+`pandas_ta/statistics/rqa_100_3.py`): 1 failed, 2380 passed, 7 skipped (15 of 15 in
+`tests/test_rqa_100_3.py`). The one failure is the pre-existing `ovlp` gap in
+`test_every_indicator_that_needs_a_row_has_one` (`pandas_ta/__init__.py`'s `candles` category,
+untouched by this port -- verified via `git diff pandas_ta/__init__.py` against this session's
+starting point, which shows no change outside the already-present `rqa_100_3` row). `rqa_100_3`'s
+own row now matches its module and output; `ovlp` is out of this port's scope and left alone.
 
 ```
 python docs/measure_rqa_100_3_cpu.py
@@ -200,15 +186,14 @@ independently profiled against a target budget here; `python docs/measure_rqa_10
 
 ## To close
 
-Gates A-D cleared, each with two independent Gate A artifacts (oracle + hand fixture).
-`RQALAM_100_3` was measured and not shipped (rho(DET, LAM) in [0.8837, 0.9308] on the 10 GBM-noise
-frames, mean 0.9070, median 0.9072 -- off the measure script's own stdout; individually 6 of 10
-clear the 0.90 line, 4 do not; the one structured frame reads clearly lower at 0.5014) -- a
-measured decision, not a ship-then-revert. Gate E: the historical run against the pre-this-round
-module was SHIP (max |rho| 0.4273, `RQADET_100_3` vs `Cloud_Thickness_pct`, manifest; per-frame max
-median |rho| 0.4197, 0% of frames >= 0.90, well under the 0.76 line; ledger row
-`rqa_100_3:RQADET_100_3`, run `is505-rqa_100_3-6738af72`, recorded 2026-12-07) -- but this review
-round edited the module's comments/docstrings, so that row is now stale (`module_sha1` mismatch)
-and Gate E is PENDING again: owed, to be re-run by the launcher and re-recorded by a later receipt
-session. `RQADET_100_3`'s arithmetic is unchanged by this round; nothing in the historical SHIP
-verdict is expected to move, but it is not re-asserted as current until re-measured.
+Gates A-E cleared, Gate A with two independent artifacts (oracle + hand fixture). `RQALAM_100_3`
+was measured and not shipped (rho(DET, LAM) in [0.8837, 0.9308] on the 10 GBM-noise frames, mean
+0.9070, median 0.9072 -- off the measure script's own stdout; individually 6 of 10 clear the 0.90
+line, 4 do not; the one structured frame reads clearly lower at 0.5014) -- a measured decision, not
+a ship-then-revert. Gate E (run against the module at HEAD, `module_sha1`
+`f822a4cb6250188bcc0b612bb0b22612c412fc32`): SHIP, max |rho| 0.4273 (`RQADET_100_3` vs
+`Cloud_Thickness_pct`, manifest, n = 390,038); per-frame max median |rho| 0.4197, 0% of 89 frames
+>= 0.90; well under the 0.76 ship line. Ledger row `rqa_100_3:RQADET_100_3`, run
+`is505-rqa_100_3-dd5a45ed`, recorded 2026-12-07 (`docs/gate_e_ledger.csv`). Only `RQADET_100_3`
+ships. Gate F: this repo's named test subset green (one pre-existing, out-of-scope `ovlp` gap
+aside); whole suites run by issue-solver in clean worktrees.
