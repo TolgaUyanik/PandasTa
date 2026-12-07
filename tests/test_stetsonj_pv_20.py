@@ -252,6 +252,14 @@ def test_volume_scale_within_tolerance(k):
     assert (base - scaled).abs().max() < 1e-9
 
 
+@pytest.mark.parametrize("k", [10.0, 3.7])
+def test_both_scales_within_tolerance(k):
+    close, volume = _walk(), _vol()
+    base, scaled = stetsonj_pv_20(close, volume), stetsonj_pv_20(close * k, volume * k)
+    assert (base.isna() == scaled.isna()).all()
+    assert (base - scaled).abs().max() < 1e-9
+
+
 def test_column_is_not_constant():
     close = _walk()
     out = stetsonj_pv_20(close, _vol()).dropna()

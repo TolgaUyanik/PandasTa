@@ -10,13 +10,14 @@ price series' own two derived bands: the bar-to-bar log return of close and
 the bar-to-bar change of log volume. "Existence, not evidence" (the issue's
 own words) — nothing here tests whether this coincidence predicts anything.
 
-**Status: Gates A-E cleared (SHIP), wired, tests green. Gate F: this
-session's targeted run is green; the whole suites (both repos) are the
-launcher's run, not this session's.**
+**Status: Gates A-E cleared (SHIP), wired. Gate F: this session's targeted
+suite is 1 failed / 2398 passed / 7 skipped, the one failure pre-existing
+`ovlp` Gate E debt (unrelated to this issue); whole suites (both repos) are
+the launcher's run, not this session's.**
 
 Shipped: `pandas_ta/volume/stetsonj_pv_20.py`, one column `STETSONJ_PV_20`
 (parameterised as `STETSONJ_PV_{length}`), bounded `[-1, 1]`, not clipped.
-Tests: `tests/test_stetsonj_pv_20.py` (23). Numbers below:
+Tests: `tests/test_stetsonj_pv_20.py` (25). Numbers below:
 `python docs/measure_stetsonj_pv_20.py`, run from the repo root. Environment:
 Python 3.11.2, pandas 2.3.3, numpy 1.26.4. Measured 2026-12-07.
 
@@ -119,7 +120,7 @@ checks `|J| <= 1 + 1e-9` on a separate 500-bar walk.
 |---|---|---|
 | A Correctness | pass | hand-computed proportional window (`length=3`): `0.8164965809277263` vs. `2*sqrt(1.5)/3 = 0.8164965809277259`; matches an independent per-window loop to < 1e-9 on 400 bars |
 | B Causality | pass | 16-offset future-splice sweep: real module 0 leaks; two mutants (`backdated_write`, `shifted_result`) each proven live, then caught 16 of 16 |
-| C Reachability | synthetic only (89-frame real-data run below is Gate E's, not a reachability count) | 1,200-bar walk: 1,180 of 1,200 fire (warm-up 20), 1,180 distinct values, 578 positive / 602 negative / 0 exact zero, bounded `[-0.511, 0.442]` |
+| C Reachability | pass | synthetic 1,200-bar walk: 1,180 of 1,200 fire (warm-up 20), 1,180 distinct values, 578 positive / 602 negative / 0 exact zero, bounded `[-0.511, 0.442]`; real data (run `is506-stetsonj_pv_20-e60d9c0c`): 387,130 non-NaN and non-zero of 398,849 pooled bars, 89 frames |
 | D Scale-free | pass | price/volume/both x8, x64 bit-identical (0 mismatches); x10, x3.7 within 1.4e-14, NaN masks equal in every axis; 0 < 1,180 fires < 1,200, 1,180 distinct values |
 | E Attribution | **SHIP** | run `is506-stetsonj_pv_20-e60d9c0c`, measured 2026-12-07; see **Gate E (measured)** below |
 | F Suites | this repo, targeted run only | see **Suite run** below; whole suites are the launcher's run |
@@ -141,16 +142,24 @@ pooled. `0.6255 < 0.76` (the SHIP line in CLAUDE.md's Gate E row): ships,
 no revert.
 
 The issue also asks to report ρ against `PVCORR_20`, `RD_CORR_C_OBV_20` and
-`VPCI_5_20` by name. None of the three appear in the run's `top25.csv` (the
-25 highest \|ρ\| comparators, floor `0.4322`) or its 5-row `perframe.csv`
-(the top 5 by per-frame median) or `degenerate.csv`. The harness's output
-files only surface the top-N comparators and the pooled max, not a full
-687-row dump, so this run does not expose their individual ρ values —
-measured fact available here is only the bound **\|ρ\| < 0.4322** for all
-three (below the 25th-highest comparator, `smi_SMI_5_20_5` at
-0.43215862327308074). `PVCORR_20`, the issue's own flagged
-closest-by-construction comparator, is accordingly nowhere near the ship
-line either.
+`VPCI_5_20` by name. This run's comparator set is frozen at 687
+(`n_comparators` reads 687 on all 292 rows of `docs/gate_e_ledger.csv`,
+counted directly) — including on `pvcorr`'s own row (#18, recorded
+2026-10-31), `vpci`'s (pr348, 2026-11-22) and `rd_corr_c_obv_20`'s (#168,
+2026-11-25). If adding any of the three to `pandas_ta` had grown the
+comparator set, a run recorded after its addition would show
+`n_comparators` > 687; none does, so the set does not track new pandas_ta
+ports and whether it contains these three specifically is unestablished.
+Nothing in this run's `gatee/` output (`top25.csv`, `perframe.csv`,
+`degenerate.csv`, `meta.json`) states either way. Absence
+from `top25.csv`'s 25 rows or `perframe.csv`'s 5 rows is not evidence either
+way for a column outside the top handful: it would be equally consistent
+with "not a comparator at all" and with "a comparator scoring below the
+25th-highest, 0.43215862327308074". **This session cannot measure ρ against
+these three columns**: doing so needs the harness's private 89-frame BIST
+cache (`../Backtesting`), which this session is barred from reading. The
+requirement is owed to the launcher's Gate E run or a later receipt session,
+not answered here.
 
 ## Non-redundancy, disclosed up front (not Gate E)
 
@@ -161,10 +170,12 @@ square-rooted), `RD_CORR_C_OBV_20` (price level vs. OBV level, a different
 pair of series entirely) and `VPCI_5_20` (a volume-weighted-price ratio
 chain, no log-return or log-volume-change term at all). `PVCORR_20` is the
 closest by construction — same two underlying series, a correlation-shaped
-combination — so it was flagged as the most likely of the three to score
-high on Gate E. Measured (see **Gate E (measured)** above): none of the
-three surfaced in the harness's top-25 or top-5-per-frame output, so all
-three sit below `0.4322`, well under the SHIP line.
+combination — so it is the most interesting of the three to measure, and
+(see **Gate E (measured)** above) also the one this run cannot speak to:
+its own ledger row (`docs/gate_e_ledger.csv:178`, run `is18-pvcorr-24bedf24`,
+recorded 2026-10-31) peaks at ρ 0.647491564221929 against the same `PVT_Slope_norm`
+this column peaks at (0.6255) — the one direct number that would show
+whether the two are redundant, and it is owed, not measured here.
 
 ## Wiring
 
@@ -190,8 +201,9 @@ Module `sha1` (LF-normalised, as recorded in `docs/gate_e_ledger.csv`):
         tests/test_ml_companions.py tests/test_gate_e_ledger.py \
         tests/test_pine_coverage_csv.py tests/test_prose_counts_match_the_csvs.py
 
-**Re-run this receipt session (after the ledger record, 2026-12-07): 1
-failed, 2396 passed, 7 skipped.** `stetsonj_pv_20` now has its ledger row
+**Re-run this receipt session (after the ledger record, 2026-12-07, and the
+round-1 review fixes below): 1 failed, 2398 passed, 7 skipped.**
+`stetsonj_pv_20` now has its ledger row
 and is no longer in the failure. The one remaining failure is
 `tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one`
 for `ovlp` (added to `Category` 2026-12-04, commit `6dc14c4`, unrelated to
@@ -200,7 +212,7 @@ debt, not introduced here.
 
 Also run under numpy's `AVX512F AVX512_SKX AVX2 FMA3` dispatch disabled
 (`python docs/measure_stetsonj_pv_20_cpu.py`, standing in for a GitHub
-runner without AVX-512): **23 passed**, dispatchable features confirmed
+runner without AVX-512): **25 passed**, dispatchable features confirmed
 disabled first (`SSSE3, SSE41, POPCNT, SSE42, AVX, F16C, AVX512CD,
 AVX512_CLX, AVX512_CNL, AVX512_ICL` remained enabled; none of the four
 target features did).
