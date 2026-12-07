@@ -2462,6 +2462,11 @@ class AnalysisIndicators(BasePandasObject):
         result = rough_vol_120(close=close, length=length, vv_length=vv_length, max_lag=max_lag, offset=offset, **kwargs)
         return self._post_process(result, **kwargs)
 
+    def rqa_100_3(self, offset=None, **kwargs):
+        close = self._get_column(kwargs.pop("close", "close"))
+        result = rqa_100_3(close=close, offset=offset, **kwargs)
+        return self._post_process(result, **kwargs)
+
     def sadf(self, length=None, min_length=None, offset=None, **kwargs):
         close = self._get_column(kwargs.pop("close", "close"))
         result = sadf(close=close, length=length, min_length=min_length, offset=offset, **kwargs)

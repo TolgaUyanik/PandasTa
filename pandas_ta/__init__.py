@@ -312,6 +312,7 @@ Category = {
         "rd_quadfit_resid_20",
         "rolling_sum",
         "rough_vol_120",
+        "rqa_100_3",
         "sadf",
         "sampen_60",
         "sdfc_100",
