@@ -2415,6 +2415,11 @@ class AnalysisIndicators(BasePandasObject):
         result = quantile(close=close, length=length, q=q, offset=offset, **kwargs)
         return self._post_process(result, **kwargs)
 
+    def quantlg_250(self, offset=None, **kwargs):
+        close = self._get_column(kwargs.pop("close", "close"))
+        result = quantlg_250(close=close, offset=offset, **kwargs)
+        return self._post_process(result, **kwargs)
+
     def rachev(self, length=None, alpha=None, beta=None, offset=None, **kwargs):
         close = self._get_column(kwargs.pop("close", "close"))
         result = rachev(close=close, length=length, alpha=alpha, beta=beta,

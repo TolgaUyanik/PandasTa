@@ -303,6 +303,7 @@ Category = {
         "otsu_60",
         "polvar_100",
         "quantile",
+        "quantlg_250",
         "rachev",
         "rank",
         "rd_gap_fill_rate_60",
