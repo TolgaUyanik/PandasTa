@@ -4,9 +4,8 @@ How cleanly the last 60 log closes fall into a low group and a high group (a ste
 range) versus one even spread. From a screen of astronomy light-curve feature libraries
 (2026-11-30), applied here to prices. PandasTa issue #502, OTSU-60.
 
-**Status: Gates A-D measured below. Gate E: pending, run by issue-solver after this session.
-Gate F: this repo's named test modules only (below); both repos' whole suites run by the
-launcher.**
+**Status: Gates A-E measured below, all three columns SHIP. Gate F: this repo's named test
+modules only (below); both repos' whole suites run by the launcher.**
 
 Shipped: `pandas_ta/statistics/otsu_60.py`, three columns `OTSU_ETA2_{length}`,
 `OTSU_GAP_{length}`, `OTSU_LOWSHARE_{length}` (default `OTSU_ETA2_60`, `OTSU_GAP_60`,
@@ -141,6 +140,21 @@ All NaN masks match at every factor. x10/x3.7 carry ~1e-14 floating-point noise,
 integers unaffected by the log's rounding once `k*` itself is unchanged (confirmed empirically,
 not merely argued).
 
+## Gate E — attribution (launcher's run, ledger recorded)
+
+Launcher's run `is502-otsu_60-61130728`, 89 frozen BIST frames, 687 comparators (`compute_all` ∪
+`ml_features` manifest), `pandas_ta_src_sha1 423c2c40bb9cbf12861b702a7beb84ac9e6ecd6b`. Recorded
+into `docs/gate_e_ledger.csv` via `python docs/gate_e_ledger.py record ... --measured 2026-12-07`.
+
+| column | max\|rho\| | against | n | per-frame max median \|rho\| | verdict |
+|---|---|---|---|---|---|
+| `OTSU_ETA2_60` | 0.2846 | `ADX` | 393,598 | 0.2742 | SHIP |
+| `OTSU_GAP_60` | 0.2206 | `ADX` | 393,598 | 0.2116 | SHIP |
+| `OTSU_LOWSHARE_60` | 0.3385 | `SMA_20_Slope_pct_Pctl` | 391,462 | 0.3398 | SHIP |
+
+All three well under the 0.76 ship line (CLAUDE.md Gate E row, `r3-perframe-0.90` band), pooled and
+per-frame alike. All three columns ship.
+
 ## Rho against the issue's three named comparators (NOT Gate E)
 
 The issue asks to "also report rho against `LEVELSHIFTSIZE_100`, `C22MODE10_100` and
@@ -178,8 +192,9 @@ issue's own stated cost budget ("O(N log N) per bar").
 `python docs/measure_otsu_60_cpu.py` sets `NPY_DISABLE_CPU_FEATURES=AVX512F AVX512_SKX AVX2 FMA3`
 before numpy is imported (confirmed this machine has all four: `this CPU has: ['AVX2',
 'AVX512F', 'AVX512_SKX', 'FMA3']`), then runs the full named test subset in that process: **1
-failed (`test_every_indicator_that_needs_a_row_has_one`, expected — Gate E owed), 2322 passed, 7
-skipped** — the identical result as the unrestricted run below. `test_scale_free_bit_identical_at_powers_of_two`
+failed (`test_every_indicator_that_needs_a_row_has_one`, naming `['ovlp']`, an unrelated
+already-merged indicator — not `otsu_60`), 2341 passed, 7 skipped** — the identical result as the
+unrestricted run below. `test_scale_free_bit_identical_at_powers_of_two`
 passes bit-exact under the restricted CPU too, because the anchor device cancels the rescale
 before any SIMD-width-dependent `log`/`sort` call runs.
 
@@ -191,7 +206,7 @@ before any SIMD-width-dependent `log`/`sort` call runs.
 | B Causality | pass | 0/3 frames leak; write-index mutant caught (542/384 of 600 bars) |
 | C Reachability | pass (synthetic only; real data is owner-only) | 1,441/1,500 fires on five synthetic frames; straight-line drift reproduces the issue's own ~0.75/~0.5 worked example; NaN rules exact |
 | D Scale-free | pass, bit-identical at x8/x64, measured tolerance at x10/x3.7 | 0 bars differ at x8/x64 on all three columns; max\|diff\| ~1.8e-14 at x10/x3.7 |
-| E Attribution | pending, run by issue-solver after this session | — |
+| E Attribution | pass, all three SHIP | max\|rho\| 0.2846 (`OTSU_ETA2_60` vs `ADX`), 0.2206 (`OTSU_GAP_60` vs `ADX`), 0.3385 (`OTSU_LOWSHARE_60` vs `SMA_20_Slope_pct_Pctl`), 89 frames, 687 comparators |
 | F Suites | this repo's named modules only (below) | — |
 
 ## Gate F
@@ -203,12 +218,14 @@ Command run (per the launcher's instruction, never the whole suite):
         tests/test_ml_companions.py tests/test_gate_e_ledger.py \
         tests/test_pine_coverage_csv.py tests/test_prose_counts_match_the_csvs.py
 
-Result: 1 failed, 2322 passed, 7 skipped. The one failure is
-`tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one`, naming
-`['otsu_60']` — expected, not a finding (no Gate E run exists yet for this new indicator).
+Result (after Gate E was recorded for `otsu_60`): 1 failed, 2341 passed, 7 skipped. The one
+failure is `tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one`, naming
+`['ovlp']` — a different, already-merged indicator (#514) owed its own Gate E row, unrelated to
+this port. `otsu_60` no longer appears in that failure's missing list.
 
 `python docs/measure_otsu_60_cpu.py` (the same subset, with `NPY_DISABLE_CPU_FEATURES=AVX512F
-AVX512_SKX AVX2 FMA3`): identical result, 1 failed, 2322 passed, 7 skipped.
+AVX512_SKX AVX2 FMA3`): identical result, 1 failed, 2341 passed, 7 skipped (same `['ovlp']`
+failure).
 
 `docs/gen_indicator_dictionary.py` was re-run to add `otsu_60`'s row (live-probed, not
 hand-typed): it reports a 59-bar warm-up and `SF` (scale-free) on all three columns, matching
@@ -218,6 +235,5 @@ Whole suites: run by issue-solver in clean worktrees (see the PR body).
 
 ## To close
 
-Gates A-D are measured; Gate E is pending (the launcher's run, after this session); Gate F is the
-named subset above (whole suites: the launcher). Once Gate E is recorded, a later receipt session
-fills in this file's Gate E section and `docs/gate_e_ledger.csv`.
+Gates A-E are measured, all three columns SHIP; Gate F is the named subset above (whole suites:
+the launcher). Done when per the issue: shipped through Gates A-F.
