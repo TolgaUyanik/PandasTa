@@ -1,6 +1,6 @@
 # MPDISC-250 -- measured numbers
 
-Issue #501. Module: `pandas_ta/statistics/mpdisc_250.py` (`mpdisc_250`). Column: `MPDISC_250`.
+Issue #501. Module: `pandas_ta/statistics/mpdisc_250.py` (`mpdisc_250`). Column: `MPDISC_250_10`.
 All numbers below come from `python docs/measure_mpdisc_250.py` and
 `python docs/measure_mpdisc_250_cpu.py`, run in this worktree.
 
@@ -62,13 +62,13 @@ bit-identical): `tests/test_mpdisc_250.py` pins the measured shape directly, exa
 
 ## Gate C -- reachability (Section E, synthetic; real-data counts are the launcher's Gate E run)
 
-600-bar frames (walk, tick-rounded walk, student-t walk): `MPDISC_250` fires on **351 of 600**
+600-bar frames (walk, tick-rounded walk, student-t walk): `MPDISC_250_10` fires on **351 of 600**
 bars in every frame (`600 - 249 = 351`, i.e. every bar from the first eligible one fires on these
 synthetic frames), ranging **0.5578 to 0.9924**, all distinct (`nunique` 351 on every frame).
 
 ## rho against the issue's named comparator, RD_QUADFIT_RESID_20 (Section F, synthetic proxy)
 
-2000-bar walk, Spearman rank correlation: **MPDISC_250 vs RD_QUADFIT_RESID_20 rho = 0.0070**
+2000-bar walk, Spearman rank correlation: **MPDISC_250_10 vs RD_QUADFIT_RESID_20 rho = 0.0070**
 (n = 1751).
 
 ⚠ This is a single-synthetic-walk proxy, not Gate E. The launcher's Gate E run (89 BIST frames,
@@ -95,7 +95,7 @@ draft, an EXACTLY constant window measured population sd as **8.888e-16** via pl
 instead of the mathematically exact 0 -- `.std()`'s intermediate mean of identical floats need not
 round back to the exact input value -- which was indistinguishable, under the `FLAT_EPS *
 window_sd` ratio test, from a tiny amount of real shape (both numerator and denominator carried the
-same rounding-noise order of magnitude), and made the flat-window test come back MPDISC_250 = 1.0
+same rounding-noise order of magnitude), and made the flat-window test come back MPDISC_250_10 = 1.0
 on every bar instead of NaN. The fix at the time was a `ptp(window) == 0` override to force sd to
 exactly 0 in that case.
 
@@ -119,17 +119,21 @@ the affected range does not overlap the warm-up NaN floor). For all three bad va
 
 ## Gate E
 
-Run `is501-mpdisc_250-6f00a4de`, 89 BIST frames, 687 comparators (329 `compute_all` + 358
-`ml_features` manifest), `pooled_bars` 398,849 (`n` in the overlap row is per-column non-NaN
-pairs, 376,665). Canary bit-equal on AKBNK.IS, BIENY.IS, AGHOL.IS, SASA.IS.
+Gate E: pending, run by issue-solver after this session.
 
-| column | max\|rho\| | against | n | perframe max median \|rho\| | verdict |
-|---|---|---|---|---|---|
-| `MPDISC_250` | 0.5849 | `EFFICIENCY_RATIO` (compute_all) | 376665 | 0.5872 (against `EFFICIENCY_RATIO`, 89 frames) | **SHIP** |
-
-Band (`r3-perframe-0.90`): 0.5849 < 0.76 -- clears SHIP with room, nowhere near DISCLOSE (0.76)
-or DISCLOSE_GAP (0.80). Recorded in `docs/gate_e_ledger.csv`
-(`is501-mpdisc_250-6f00a4de`, measured 2026-12-07).
+Superseded by the round-1 review (2026-12-07): a prior session ran Gate E and recorded the ledger
+row `is501-mpdisc_250-6f00a4de` against the column name `MPDISC_250`. The round-1 Fletcher review
+found the shipped column must be named `MPDISC_250_10` (the issue's own `Output:` line), so the
+column was renamed. That rename moves both the module sha1 and the output fingerprint, which
+invalidates the prior row (it describes a tree that no longer exists), so the row has been removed
+from `docs/gate_e_ledger.csv` and `tests/test_gate_e_ledger.py` reports `mpdisc_250` as owed again.
+For the record, the superseded run's numbers (same math, old column name, not valid evidence for
+the renamed tree): max|rho| 0.5848854305198528 vs `EFFICIENCY_RATIO` (compute_all), n 376665,
+perframe max median 0.5872476642753194 over 89 frames, pooled_bars 398849, 687 comparators,
+band `r3-perframe-0.90` verdict SHIP (0.5849 < 0.76). A fresh Gate E run against the renamed
+`MPDISC_250_10` column is expected to reproduce the same numbers (the rename touches only
+`result.name`, not the computation), but that reproduction has not been measured and must not be
+assumed; the next receipt session records the real run's row.
 
 ## Gate F
 
@@ -140,19 +144,16 @@ python -m pytest -q tests/test_mpdisc_250.py tests/test_readme_counts.py tests/t
   tests/test_wiring_accessors.py tests/test_ml_companions.py tests/test_gate_e_ledger.py \
   tests/test_pine_coverage_csv.py tests/test_prose_counts_match_the_csvs.py
 ```
-Result (before the Gate E ledger record above): 1 failed (`test_every_indicator_that_needs_a_row_has_one`,
-naming `['mpdisc_250', 'ovlp']` -- `ovlp` a pre-existing, unrelated owed row; `mpdisc_250` this
-port's own Gate-E-owed row), 2314 passed, 7 skipped.
-
-Re-run after `docs/gate_e_ledger.py record` (receipt session, 2026-12-07): 1 failed (same test,
-naming only `['ovlp']` now -- `mpdisc_250` has its row), 2321 passed, 7 skipped. `ovlp` is a
-pre-existing, unrelated owed row, not a finding of this port.
+Re-run after the round-2 column rename (pre-push review gate round 1 fix, 2026-12-07): 1 failed
+(`test_every_indicator_that_needs_a_row_has_one`, naming `['mpdisc_250', 'ovlp']` -- `ovlp` a
+pre-existing, unrelated owed row; `mpdisc_250` owed again because the rename invalidated the one
+measured Gate E row, which was removed from `docs/gate_e_ledger.csv`), 2314 passed, 7 skipped.
 
 ```
 python docs/measure_mpdisc_250_cpu.py
 ```
 (`NPY_DISABLE_CPU_FEATURES = 'AVX512F AVX512_SKX AVX2 FMA3'`, confirmed those four off; `SSSE3`,
 `SSE41`, `POPCNT`, `SSE42`, `AVX`, `F16C`, `AVX512CD`, `AVX512_CLX`, `AVX512_CNL`, `AVX512_ICL`
-still enabled on this machine.) Result: 18 passed.
+still enabled on this machine.) Re-run after the round-2 rename: 18 passed.
 
 Whole suites: run by issue-solver in clean worktrees (see the PR body).

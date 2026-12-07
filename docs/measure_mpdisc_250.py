@@ -170,7 +170,7 @@ def section_f_rho_against_rd_quadfit_resid_20():
     comp = rd_quadfit_resid_20(close)
     idx = out.notna() & comp.notna()
     rho = out[idx].rank().corr(comp[idx].rank())
-    print(f"MPDISC_250 vs RD_QUADFIT_RESID_20 rho={rho:.4f} n={int(idx.sum())}")
+    print(f"MPDISC_250_10 vs RD_QUADFIT_RESID_20 rho={rho:.4f} n={int(idx.sum())}")
 
 
 def section_g_edge_cases():

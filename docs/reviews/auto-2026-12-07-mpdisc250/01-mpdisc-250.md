@@ -28,7 +28,7 @@ Clarifications / assumptions: see `00-manifest.md`.
 - Regenerated `docs/IndicatorDictionary.md`; wrote `docs/MpDisc250Measured.md`.
 - Ran the named Gate F subset: 1 failed (`test_every_indicator_that_needs_a_row_has_one`, naming
   `['mpdisc_250', 'ovlp']` -- both Gate-E-owed, expected), 2314 passed, 7 skipped.
-- Committed (`a82ba0a`).
+- Committed (`ca724b4`).
 
 ## Review round 1
 
@@ -62,3 +62,58 @@ SUMMARY: I went through the index arithmetic, the z-normalization, the causality
 ## Outcome
 
 PASS (round 1), MINOR finding fixed rather than left open.
+
+## Pre-push review gate round 1 (external, HEAD `71bcf4a`)
+
+```
+VERDICT: REVISE
+FINDINGS:
+  - severity: MAJOR
+    location: pandas_ta/statistics/mpdisc_250.py:127 (`result.name = "MPDISC_250"`)
+    problem:  The issue's `Output:` line names the column `MPDISC_250_10`; the port shipped
+      `MPDISC_250`. `00-manifest.md` justified the short name with a quotation of the issue
+      ("Output: `MPDISC_250`") that the issue does not contain.
+    fix:      Rename to `MPDISC_250_10` everywhere (module, both docstrings, tests, receipt,
+      ledger, dictionary); re-record the Gate E row since the module sha1 moves.
+  - severity: MINOR
+    location: docs/reviews/auto-2026-12-07-mpdisc250/00-manifest.md:12,14
+    problem:  The fabricated quotation, and a stale claim that the removed `ptp` override is the
+      shipped resolution.
+    fix:      Correct the quotation; mark the `ptp` assumption superseded, pointing at this file's
+      round-1 removal.
+  - severity: MINOR
+    location: pandas_ta/statistics/mpdisc_250.py:94-110
+    problem:  "Cost: O(W*m) per bar" is silent on memory: the batched `einsum` form holds
+      O(n*W*m) floats at once.
+    fix:      State the memory cost in the Cost line.
+  - severity: NIT
+    location: docs/reviews/auto-2026-12-07-mpdisc250/01-mpdisc-250.md:31
+    problem:  "Committed (`a82ba0a`)" -- that sha is not in the branch history; the port commit is
+      `ca724b4`.
+    fix:      Correct the sha.
+SUMMARY: math and Gate E both clean; the shipped column name does not match the issue's
+  `Output:` line, and the manifest defended the wrong name with an invented quotation.
+```
+
+### Fixes applied (round 2)
+
+- Renamed the shipped column `MPDISC_250` -> `MPDISC_250_10` in `result.name`, both module
+  docstrings, `tests/test_mpdisc_250.py` (`test_it_returns_a_series`,
+  `test_wired_into_category_and_the_accessor`), `docs/MpDisc250Measured.md`, and
+  `docs/measure_mpdisc_250.py`'s rho print label. Regenerated `docs/IndicatorDictionary.md`.
+- The rename moves the module sha1 and output fingerprint, so the Gate E row
+  `is501-mpdisc_250-6f00a4de` (keyed on the old column name) no longer describes the shipped
+  tree: removed it from `docs/gate_e_ledger.csv` and rewrote `docs/MpDisc250Measured.md`'s Gate E
+  section back to "pending, run by issue-solver after this session", carrying the superseded run's
+  numbers for the record. This session cannot re-run Gate E itself (owner-only harness); the next
+  receipt session records the real row once the launcher re-runs it against `MPDISC_250_10`.
+- Stated the batched `einsum` form's O(n*W*m) memory cost in the module's public "Cost:" line.
+- Fixed `00-manifest.md`'s fabricated quotation and the stale `ptp`-override claim (both logged
+  as superseded, pointing here).
+- Fixed the dangling commit sha in this file (`a82ba0a` -> `ca724b4`).
+- Re-ran the named Gate F subset and `docs/measure_mpdisc_250_cpu.py`; results below.
+
+## Outcome (round 2)
+
+Findings fixed. `mpdisc_250` is Gate-E-owed again (expected: the rename invalidated the one
+measured row; a future receipt session re-records it after the launcher's next Gate E run).

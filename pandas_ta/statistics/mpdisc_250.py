@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""MPDISC_250 -- issue #501. Yeh, Zhu, Ulanova, Begum, Ding, Dau, Silva, Mueen and Keogh, "Matrix
+"""MPDISC_250_10 -- issue #501. Yeh, Zhu, Ulanova, Begum, Ding, Dau, Silva, Mueen and Keogh, "Matrix
 Profile I: All Pairs Similarity Joins for Time Series: A Unifying View That Includes Motifs,
 Discords and Shapelets", 2016 IEEE 16th International Conference on Data Mining (ICDM), pp.
 1317-1322, DOI 10.1109/ICDM.2016.0179 -- defines the nearest-neighbour distance between
@@ -16,7 +16,7 @@ its description only, no hctsa code used.
                                                       d^2 = 2m(1 - r), so r is the matrix-profile
                                                       nearest-neighbour distance written as a
                                                       correlation -- algebra, not a new definition)
-    MPDISC_250 = max_j r_j
+    MPDISC_250_10 = max_j r_j
 
 Departures from hctsa's description, each the issue-writer's choice: fixed W = 250-close window;
 m = 10 (hctsa derives m from the autocorrelation zero crossing); candidates must not overlap Q at
@@ -50,7 +50,7 @@ FLAT_EPS = 1e-8         # a subsequence's sd below this share of the window's ow
 
 
 def mpdisc_250(close, offset=None, **kwargs):
-    """Indicator: best earlier match of the last 10 log closes within the last 250 bars (MPDISC_250)"""
+    """Indicator: best earlier match of the last 10 log closes within the last 250 bars (MPDISC_250_10)"""
     # Validate Arguments
     close = verify_series(close, W)
     offset = get_offset(offset)
@@ -124,13 +124,13 @@ def mpdisc_250(close, offset=None, **kwargs):
         result.fillna(kwargs["fillna"], inplace=True)
 
     # Name and Categorize it
-    result.name = "MPDISC_250"
+    result.name = "MPDISC_250_10"
     result.category = "statistics"
     return result
 
 
 mpdisc_250.__doc__ = \
-"""Best earlier match of the last 10 closes within the last 250 bars (MPDISC_250)
+"""Best earlier match of the last 10 closes within the last 250 bars (MPDISC_250_10)
 
 How well the shape of the last 10 log closes has already occurred earlier in the last 250 bars.
 Low means no earlier analogue -- a discord, in matrix-profile terms.
@@ -150,7 +150,7 @@ Calculation:
     S_j = x[j .. j+m-1], j = t-W+1 .. t-2m+1                 (231 candidates, none overlapping Q)
     z(v) = (v - mean(v)) / STDEV(v, ddof=0)
     r_j = (1/m) * sum_k z(Q)_k * z(S_j)_k                    (Pearson correlation)
-    MPDISC_250 = max_j r_j
+    MPDISC_250_10 = max_j r_j
 
 Departures from hctsa's description, each the issue-writer's choice: fixed 250-close window;
 m = 10 fixed (hctsa derives it from the autocorrelation zero crossing); candidates must not overlap
@@ -168,10 +168,12 @@ has no log, so `x` -- and every mean/sd reduction over a window touching it -- i
 floating-point rounding artefact: `close[i] / close[0] == 1.0` and `LN(1.0) == 0.0` are both exact.
 
 Causal: bar T reads only closes T - 249 .. T. Scale-free and level-free: both subsequences are
-z-normalised, so `MPDISC_250` is invariant under any positive affine transform of price in exact
+z-normalised, so `MPDISC_250_10` is invariant under any positive affine transform of price in exact
 arithmetic.
-Cost: O(W*m) per bar -- a sliding window view of the 231 candidates and one matrix-vector product
-per bar (batched across all bars via one `einsum` call), not the O(W^2) all-pairs matrix profile.
+Cost: O(W*m) time per bar -- a sliding window view of the 231 candidates and one matrix-vector
+product per bar, not the O(W^2) all-pairs matrix profile. Batched across all bars via one `einsum`
+call, so the batched form also holds O(n*W*m) floats at once (n = series length); long series pay
+for that in memory, not the per-bar time bound.
 
 Args:
     close (pd.Series): Series of 'close's
@@ -181,5 +183,5 @@ Kwargs:
     fillna (value, optional): pd.DataFrame.fillna(value)
 
 Returns:
-    pd.Series: MPDISC_250, Pearson correlation in [-1, 1], scale-free and level-free
+    pd.Series: MPDISC_250_10, Pearson correlation in [-1, 1], scale-free and level-free
 """

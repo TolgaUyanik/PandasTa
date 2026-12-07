@@ -116,7 +116,7 @@ def _mutant():
 def test_it_returns_a_series():
     out = mpdisc_250(_walk())
     assert isinstance(out, Series)
-    assert out.name == "MPDISC_250"
+    assert out.name == "MPDISC_250_10"
 
 
 def test_matches_an_independent_loop():
@@ -257,7 +257,7 @@ def test_wired_into_category_and_the_accessor():
                         "close": close, "volume": 1.0})
     assert "mpdisc_250" in ta.Category["statistics"]
     out = df.ta.mpdisc_250()
-    assert out.name == "MPDISC_250"
+    assert out.name == "MPDISC_250_10"
     assert _allclose_with_nan(out, mpdisc_250(close))
 
 
