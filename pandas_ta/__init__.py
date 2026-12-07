@@ -300,6 +300,7 @@ Category = {
         "nm_mmi_250",
         "normalize",
         "osap_retskew_21",
+        "otsu_60",
         "quantile",
         "rachev",
         "rank",
