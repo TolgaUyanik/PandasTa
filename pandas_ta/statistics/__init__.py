@@ -74,6 +74,7 @@ from .rd_knot_dslope_40 import rd_knot_dslope_40
 from .rd_knot_pos_40 import rd_knot_pos_40
 from .rd_quadfit_resid_20 import rd_quadfit_resid_20
 from .rough_vol_120 import rough_vol_120
+from .rqa_100_3 import rqa_100_3
 from .sadf import sadf
 from .sampen_60 import sampen_60
 from .sdfc_100 import sdfc_100

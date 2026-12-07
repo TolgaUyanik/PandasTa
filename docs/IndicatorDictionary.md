@@ -330,6 +330,7 @@ No counts are printed here (#331: a retyped or generated total is a line every p
 | `rd_quadfit_resid_20` | C | `length=None` | `RD_QUADFIT_RESID_20` SF | 19 | Over a trailing window of `length` bars of log close, fits a 2nd-order polynomial (quadratic) by ordinary least squares and reports the LAST bar's… |
 | `rolling_sum` | C | `length=None` | `SUM_10` PX | 9 | The sliding sum of the last `length` values. |
 | `rough_vol_120` | C | `length=None`, `vv_length=None`, `max_lag=None` | `ROUGH_H_120` SF<br>`ROUGH_VV_60` SF | 120 | How rough the volatility path is over the last `length` bars, and how much that same log-volatility proxy varies over the last `vv_length` bars. |
+| `rqa_100_3` | C | — | `RQADET_100_3` SF | 99 | How much of the recurring path structure of the last 100 closes sits on diagonal lines: the path retraces an earlier path. |
 | `sadf` | C | `length=None`, `min_length=None` | `SADF_100_20` SF<br>`QADF_100_20` SF<br>`QADFD_100_20` SF<br>`CADFZ_100_20` SF | 99 | How explosive (bubble-like) the log price has been over the last `length` bars: the largest Augmented Dickey-Fuller t-statistic over every… |
 | `sampen_60` | C | — | `SAMPEN_60` SF | 60 | How rarely a return pattern that repeats for 2 bars (within a tolerance) keeps repeating for a 3rd, over a trailing 60-return window: low means… |
 | `sdfc_100` | C | `length=None`, `trim=None` | `SDFC_100_15` SF | 99 | The strongest evidence, inside the last `length` bars, that the log price switched from a random walk to an explosive path at some bar: the largest… |
@@ -755,6 +756,7 @@ Indicators whose every column is `SF`, `BIN`, or `ORD` — no transformation nee
 - `rd_knot_pos_40`
 - `rd_quadfit_resid_20`
 - `rough_vol_120`
+- `rqa_100_3`
 - `sadf`
 - `sampen_60`
 - `sdfc_100`
