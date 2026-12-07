@@ -119,21 +119,17 @@ the affected range does not overlap the warm-up NaN floor). For all three bad va
 
 ## Gate E
 
-Gate E: pending, run by issue-solver after this session.
+Measured run (2026-12-07), ledger row `is501-mpdisc_250-0633f9ea` against the renamed
+`MPDISC_250_10` column, recorded with `python docs/gate_e_ledger.py record`:
 
-Superseded by the round-1 review (2026-12-07): a prior session ran Gate E and recorded the ledger
-row `is501-mpdisc_250-6f00a4de` against the column name `MPDISC_250`. The round-1 Fletcher review
-found the shipped column must be named `MPDISC_250_10` (the issue's own `Output:` line), so the
-column was renamed. That rename moves both the module sha1 and the output fingerprint, which
-invalidates the prior row (it describes a tree that no longer exists), so the row has been removed
-from `docs/gate_e_ledger.csv` and `tests/test_gate_e_ledger.py` reports `mpdisc_250` as owed again.
-For the record, the superseded run's numbers (same math, old column name, not valid evidence for
-the renamed tree): max|rho| 0.5848854305198528 vs `EFFICIENCY_RATIO` (compute_all), n 376665,
-perframe max median 0.5872476642753194 over 89 frames, pooled_bars 398849, 687 comparators,
-band `r3-perframe-0.90` verdict SHIP (0.5849 < 0.76). A fresh Gate E run against the renamed
-`MPDISC_250_10` column is expected to reproduce the same numbers (the rename touches only
-`result.name`, not the computation), but that reproduction has not been measured and must not be
-assumed; the next receipt session records the real run's row.
+| column | max\|rho\| | against | n | perframe max median \|rho\| | n frames | verdict |
+|---|---|---|---|---|---|---|
+| `MPDISC_250_10` | 0.5848854305198528 | `EFFICIENCY_RATIO` (compute_all) | 376665 | 0.5872476642753194 | 89 | SHIP |
+
+687 comparators, pooled_bars 398849, band `r3-perframe-0.90`: 0.5849 < 0.76, no per-frame median
+>= 0.90, so SHIP (the issue's Done when is met with the ship, not a revert). This reproduces the
+superseded `is501-mpdisc_250-6f00a4de` run's numbers exactly (same math, the rename touched only
+`result.name`), as that prior receipt expected but had not yet measured.
 
 ## Gate F
 
@@ -148,6 +144,11 @@ Re-run after the round-2 column rename (pre-push review gate round 1 fix, 2026-1
 (`test_every_indicator_that_needs_a_row_has_one`, naming `['mpdisc_250', 'ovlp']` -- `ovlp` a
 pre-existing, unrelated owed row; `mpdisc_250` owed again because the rename invalidated the one
 measured Gate E row, which was removed from `docs/gate_e_ledger.csv`), 2314 passed, 7 skipped.
+
+Re-run again (receipt session, 2026-12-07) after recording the fresh Gate E ledger row
+`is501-mpdisc_250-0633f9ea`: 1 failed (`test_every_indicator_that_needs_a_row_has_one`, naming
+only `['ovlp']` now -- `mpdisc_250` no longer owed), 2314 passed, 8 skipped. `ovlp` is unrelated to
+this port and pre-existing.
 
 ```
 python docs/measure_mpdisc_250_cpu.py
