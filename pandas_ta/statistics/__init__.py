@@ -66,6 +66,7 @@ from .osap_retskew_21 import osap_retskew_21
 from .otsu_60 import otsu_60
 from .polvar_100 import polvar_100
 from .quantile import quantile
+from .quantlg_250 import quantlg_250
 from .rachev import rachev
 from .rank import rank
 from .rd_gap_fill_rate_60 import rd_gap_fill_rate_60
