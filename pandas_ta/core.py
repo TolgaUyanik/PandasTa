@@ -2363,6 +2363,11 @@ class AnalysisIndicators(BasePandasObject):
         result = mad(close=close, length=length, offset=offset, **kwargs)
         return self._post_process(result, **kwargs)
 
+    def medbrp_60(self, offset=None, **kwargs):
+        close = self._get_column(kwargs.pop("close", "close"))
+        result = medbrp_60(close=close, offset=offset, **kwargs)
+        return self._post_process(result, **kwargs)
+
     def median(self, length=None, offset=None, **kwargs):
         close = self._get_column(kwargs.pop("close", "close"))
         result = median(close=close, length=length, offset=offset, **kwargs)

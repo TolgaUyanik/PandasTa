@@ -310,6 +310,7 @@ No counts are printed here (#331: a retyped or generated total is a line every p
 | `lumpiness` | C | `length=None` | `LUMPINESS_100` SF | 100 | How unevenly variance is spread inside a rolling window of one-bar returns: z-score the window's returns, split them into tiles, take each tile's… |
 | `lyapr_100` | C | `length=None` | `LYAPR_100` SF | 100 | The average exponential rate at which nearby delay-embedded return patterns diverge over the next `trajectory_len - 1` bars, estimated over a… |
 | `mad` | C | `length=None` | `MAD_30` PX | 29 | Sources: |
+| `medbrp_60` | C | — | `MEDBRP_60` SF | 59 | What share of the last 60 log closes sit close to the window's own median, with "close" measured as a tenth of the window's own high-low range. A… |
 | `median` | C | `length=None` | `MEDIAN_30` PX | 29 | Rolling Median of over 'n' periods. Sibling of a Simple Moving Average. |
 | `median_ad_hl2` | H/L/C | `length=None` | `MEDIANAD_HL2_5` SF | 4 | Source: jesse (MIT), `median_ad.py`: `scipy.stats.median_abs_deviation(hl2, window)`. scipy's function with its default `scale=1.0` is the plain,… |
 | `mfhurst_dh_100` | C | `length=None` | `MFHURST_DH_100` SF | 100 | How differently small and large log-close moves scale with the horizon, over a trailing window of `length` returns. For each lag d in a fixed grid… |
@@ -733,6 +734,7 @@ Indicators whose every column is `SF`, `BIN`, or `ORD` — no transformation nee
 - `level_shift_size`
 - `lumpiness`
 - `lyapr_100`
+- `medbrp_60`
 - `median_ad_hl2`
 - `mfhurst_dh_100`
 - `nm_mmi_250`
