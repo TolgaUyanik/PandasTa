@@ -4,9 +4,8 @@ The lag-1 autocorrelation of the quantile-hit process over a 250-return window, 
 and 0.90, plus their difference. From a screen of the hctsa time-series feature library
 (2026-11-30). PandasTa issue #504, QUANTLG-250.
 
-**Status: Gates A-D measured below, all three columns pending Gate E. Gate E: pending, run by
-issue-solver after this session. Gate F: this repo's named test modules only (below); both
-repos' whole suites run by the launcher.**
+**Status: Gates A-E measured below, all three columns SHIP. Gate F: this repo's named test
+modules only (below); both repos' whole suites run by the launcher.**
 
 Shipped: `pandas_ta/statistics/quantlg_250.py`, three columns `QUANTLG_250_10`, `QUANTLG_250_90`,
 `QUANTLG_250_ASYM`, all autocorrelations in `[-1, 1]`, scale-free. Tests:
@@ -184,12 +183,21 @@ measured x10/x3.7 diffs happen to be exactly 0.0 here, not merely "within tolera
 `rtol=1e-6` rather than exact equality, since a near-boundary flip on some other frame remains
 possible in principle.
 
-## Gate E — attribution (owed)
+## Gate E — attribution (measured 2026-12-07)
 
-Gate E: pending, run by issue-solver after this session. The launcher's run will attribute all
-three columns against the 89 frozen BIST frames and 687 comparators per CLAUDE.md's Gate E
-harness; this session cannot run it (private engine, no `../Backtesting` access per the rules
-governing this session).
+Run `is504-quantlg_250-2cd638f0`, launcher's harness, 89 frozen BIST frames, 687 comparators
+(329 `compute_all` + 358 `ml_features` manifest), canary bit-equal on AKBNK.IS, BIENY.IS, AGHOL.IS,
+SASA.IS. Ledger: `docs/gate_e_ledger.csv` (recorded this session,
+`python docs/gate_e_ledger.py record ... --measured 2026-12-07`).
+
+| column | max\|rho\| | against | n | per-frame max median \|rho\| | verdict |
+|---|---|---|---|---|---|
+| `QUANTLG_250_10` | 0.1574 | `Dist_from_High_252_pct` (manifest) | 376,599 | 0.1595 (vs `Dist_from_High_252_pct`) | SHIP |
+| `QUANTLG_250_90` | 0.1643 | `natr` (compute_all) | 376,599 | 0.2171 (vs `Dist_from_Low_252_pct`) | SHIP |
+| `QUANTLG_250_ASYM` | 0.0952 | `Ret_252d_pct` (manifest) | 376,421 | 0.1351 (vs `Ret_252d_pct`) | SHIP |
+
+All three well under the 0.76 ship line (CLAUDE.md `r3-perframe-0.90` bands), no per-frame median
+≥ 0.90 at any top-5 comparator, 0.0% of frames ≥ 0.90 for any column. All three columns ship.
 
 ## Rho against the issue's named comparators (NOT Gate E)
 
@@ -241,7 +249,7 @@ too, because the close-ratio device cancels the rescale before any SIMD-width-de
 | B Causality | pass | 0/3 frames leak; write-index mutant caught (298/286/379 of 700 bars) |
 | C Reachability | pass (synthetic only; real data is owner-only) | 1,250/1,500 fires on four synthetic frames; every column takes >1 distinct value; NaN rules exact |
 | D Scale-free | pass, bit-identical at x8/x64, measured at x10/x3.7 | 0 bars differ at any factor on this walk/tick-rounded frame |
-| E Attribution | pending | run by issue-solver after this session |
+| E Attribution | pass, all SHIP | max\|rho\| 0.1574/0.1643/0.0952, run `is504-quantlg_250-2cd638f0` |
 | F Suites | this repo's named modules only (below) | — |
 
 ## Gate F
@@ -271,9 +279,6 @@ Whole suites: run by issue-solver in clean worktrees (see the PR body).
 
 ## To close
 
-Gates A-D are measured above; Gate E is owed (recorded by a later receipt session once the
-launcher's run lands); Gate F is the named subset above (whole suites: the launcher). Per the
-issue's own "Done when": shipped through Gates A-F with the numbers here, or measured and reverted
-with this file kept as the receipt. This port ships pending Gate E's verdict — if the launcher's
-Gate E run strikes a column, it is reverted or waived before a release, per CLAUDE.md's "Owed, not
-failed, on the way to `dev`" rule.
+Gates A-E are measured above, all three columns SHIP; Gate F is the named subset above (whole
+suites: the launcher). Per the issue's own "Done when": shipped through Gates A-F with the numbers
+here. This port ships as-is: no column struck, no revert needed.
