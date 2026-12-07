@@ -28,6 +28,10 @@
    issue-solver after this session` per the launcher override.
 8. Ran the named Gate F subset: 1 failed (`test_every_indicator_that_needs_a_row_has_one`, naming
    `['levcorr_250', 'ovlp']` -- both expected/owed, not findings), 2296 passed, 7 skipped.
+9. After the launcher's Gate E run, 35fe0bb replaced the receipt's Gate E section with the measured
+   `is499-levcorr_250-a45fc9d0` numbers (SHIP, max|rho| 0.2403) and recorded the ledger row -- the
+   receipt no longer says "pending", and the Gate F paragraph above describes the branch state as of
+   item 8, not HEAD (see the pre-push review round 1 fix for the re-run at HEAD).
 
 ## Gate (Fletcher reviewer, Explore subagent, round 1)
 

@@ -11,9 +11,9 @@ All numbers below come from `python docs/measure_levcorr_250.py` and
 ## Gate A -- correctness (Section B)
 
 Source kind "math": no Pine line, no TA-Lib C function. Checked against an independent,
-module-free Python loop (`_loop` in `tests/test_levcorr_250.py` and `docs/measure_levcorr_250.py`)
-that re-implements the issue's own formula with a plain Python loop over lags and `np.corrcoef`
-per pair, no prefix sums, no batched arithmetic.
+module-free Python loop (`_loop` in `tests/test_levcorr_250.py` / `independent_loop` in
+`docs/measure_levcorr_250.py`) that re-implements the issue's own formula with a plain Python loop
+over lags and `np.corrcoef` per pair, no prefix sums, no batched arithmetic.
 
 On three 500-bar frames (a gaussian walk, the same walk tick-rounded to 0.05, and a student-t(3)
 walk):
@@ -89,9 +89,11 @@ trivially restating any of the three named comparators on a single synthetic fra
 
 ## Hand-built edge cases (Section G)
 
-* **Constant-return window**: every one of the 250 returns identical (`r = 0.001` throughout): the
-  standard deviation of `r_t` is 0 for every lag, so every `L(tau)` is NaN, and the (plain, not
-  `nanmean`) mean of the five is **NaN** -- matches the issue's own rule.
+* **Constant-return window**: `close = 100 * 1.02^k`, so every one of the 250 returns is identical
+  (`r = ln(1.02) ≈ 0.0198` throughout; `tests/test_levcorr_250.py` pins the same case with a
+  different constant, `r = 0.001`): the standard deviation of `r_t` is 0 for every lag, so every
+  `L(tau)` is NaN, and the (plain, not `nanmean`) mean of the five is **NaN** -- matches the issue's
+  own rule.
 * An alternating-zero-return window (every other return forced to exactly 0) was also measured:
   `LEVCORR_250` came back **-0.0388** (finite, not NaN) on that construction -- the zero-return
   positions did not drive any single lag's full sd to exactly 0 on that particular window, so this
@@ -113,8 +115,9 @@ NaN on **every** bar.
 
 ## Gate E
 
-Launcher's run (`is499-levcorr_250-a45fc9d0`, 89 BIST frames, 687 comparators, 376599 pooled bars,
-`pandas_ta_src_sha1` `43039fe2c4c832fe175be8dc9e5de01c363d6c0f`):
+Launcher's run (`is499-levcorr_250-a45fc9d0`, 89 BIST frames, 687 comparators, 398849 pooled bars;
+376599 of those non-NaN, all 376599 non-zero; `pandas_ta_src_sha1`
+`43039fe2c4c832fe175be8dc9e5de01c363d6c0f`):
 
 | column | max\|rho\| | against | n | per-frame max median\|rho\| | verdict |
 |---|---|---|---|---|---|
@@ -132,9 +135,9 @@ python -m pytest -q tests/test_levcorr_250.py tests/test_readme_counts.py tests/
   tests/test_wiring_accessors.py tests/test_ml_companions.py tests/test_gate_e_ledger.py \
   tests/test_pine_coverage_csv.py tests/test_prose_counts_match_the_csvs.py
 ```
-Result: 1 failed (`test_every_indicator_that_needs_a_row_has_one`, now naming
-`['levcorr_250', 'ovlp']` -- `levcorr_250` has no Gate E ledger row yet, `ovlp` is a pre-existing
-unrelated owed row -- both expected, not a finding), 2296 passed, 7 skipped.
+Re-run at HEAD (after the Gate E ledger row for `levcorr_250` was recorded in 35fe0bb): 1 failed
+(`test_every_indicator_that_needs_a_row_has_one`, naming `['ovlp']` only -- a pre-existing,
+unrelated owed row -- expected, not a finding), 2303 passed, 7 skipped.
 
 ```
 python docs/measure_levcorr_250_cpu.py
