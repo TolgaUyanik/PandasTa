@@ -50,8 +50,11 @@ NaN RULES, read from the issue's own list:
 * NaN until 21 closes and 21 volumes exist -- the first defined bar is index
   `length` (0-indexed), the 21st bar.
 * NaN when `sd(a) == 0` or `sd(b) == 0` in the current window (a constant
-  series inside the window makes every `d` a `0/0`; explicitly masked rather
-  than left as whatever IEEE754 `0/0` happens to produce).
+  series inside the window makes every `d` a `0/0`, which is already NaN by
+  IEEE754 and already propagates through `sign`/`sqrt`/the window mean with
+  no `nanmean`/`nanstd` anywhere in this module; the explicit mask below is
+  a visible assertion of this NaN rule, not a correction to different
+  arithmetic).
 * NaN when any volume in the 21-bar span is `<= 0` or NaN, or any close in
   that span is not positive. Enforced per PAIR, not as one block-level flag:
   `a_k`/`b_k` is masked to NaN whenever either of the two raw bars it reads
@@ -140,6 +143,8 @@ def stetsonj_pv_20(close, volume, length=None, offset=None, **kwargs):
             p = d_a * d_b
             contrib = np.sign(p) * np.sqrt(np.abs(p))
         j = contrib.mean(axis=1)
+        # already NaN by IEEE754 0/0 above (see module docstring); kept as a
+        # visible assertion of the rule, not a correction to the arithmetic.
         j = np.where((sd_a == 0) | (sd_b == 0), np.nan, j)
 
         out[length:] = j

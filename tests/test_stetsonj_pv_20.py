@@ -132,11 +132,12 @@ def test_nonpositive_close_mid_span_poisons_the_window():
 
 
 def test_nan_volume_mid_span_poisons_the_window():
-    close, volume = _walk(30), _vol(30)
+    close, volume = _walk(40), _vol(40)
     volume.iloc[15] = np.nan
     out = stetsonj_pv_20(close, volume, length=20)
-    for t in range(15, 30):
+    for t in range(15, 36):
         assert pd.isna(out.iloc[t]), t
+    assert out.iloc[36:].notna().all()  # bar 15 has fallen out of this window
 
 
 # ---------------------------------------------------------------- bound
