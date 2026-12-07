@@ -5,9 +5,9 @@ graph degree, `VISGR_100_NVG`), and how structured the window of returns is (sca
 entropy of its horizontal-visibility-graph degree histogram, `VISGR_100_HVG`). From a screen of
 the hctsa time-series feature library (2026-11-30). PandasTa issue #507, VISGR-100.
 
-**Status: Gates A-D measured below, both columns through the wiring and tests. Gate E: pending,
-run by issue-solver after this session. Gate F: this repo's named test modules only (below); both
-repos' whole suites run by the launcher.**
+**Status: SHIP both columns. Gates A-E measured below: `VISGR_100_NVG` DISCLOSE_GAP (ρ 0.8267 vs
+`log_return`, below the 0.90 STRUCK line), `VISGR_100_HVG` SHIP (ρ 0.3971). Gate F: this repo's
+named test modules only (below); both repos' whole suites run by the launcher.**
 
 Shipped: `pandas_ta/statistics/visgr_100.py`, two columns `VISGR_100_NVG` (in `(0, 1]`) and
 `VISGR_100_HVG` (a scaled entropy, not bounded to `[0, 1]`), both dimensionless and scale-free.
@@ -191,12 +191,19 @@ columns are built from strict-inequality comparisons that CAN flip on a sufficie
 
 ## Gate E — attribution
 
-**Pending, run by issue-solver after this session.** Gate E needs the private
-`../Backtesting/Backtesting/scripts/analysis/gate_e_overlap.py` harness and the 89-frame BIST
-cache, neither available in this worktree. `docs/gate_e_ledger.csv` carries no row for
-`visgr_100` yet; `tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one`
-names it (alongside the unrelated, already-owed `ovlp`) as owed — expected, not a finding, per
-this port's own launcher rules.
+Run by the launcher 2026-12-07, 89 BIST frames, 687 comparators (329 `compute_all` + 358
+`ml_features` manifest), pooled n 398,849 bars, `pandas_ta_src_sha1 b9127c9b`, canary bit-equal on
+4 frames. Recorded in `docs/gate_e_ledger.csv`.
+
+| column | max \|rho\| | against | n | per-frame max median \|rho\| | against (per-frame) | verdict |
+|---|---|---|---|---|---|---|
+| `VISGR_100_NVG` | 0.8267 | `log_return` (compute_all) | 390,038 | 0.8291 | `percent_return` | DISCLOSE_GAP |
+| `VISGR_100_HVG` | 0.3971 | `LINREG_DEV` (compute_all) | 390,038 | 0.3334 | `R3` | SHIP |
+
+Bands (`r3-perframe-0.90`): STRUCK if pooled ≥0.90 or a top-5 comparator's per-frame median ≥0.90;
+neither column reaches that. `VISGR_100_NVG` lands DISCLOSE_GAP (0.80 ≤ ρ < 0.90, both pooled and
+per-frame): correlated enough with `log_return`/`percent_return` to disclose, not enough to strike.
+`VISGR_100_HVG` is SHIP (< 0.76 ceiling with headroom). Both columns ship; no revert.
 
 ## Rho against the issue's named comparators (NOT Gate E)
 
@@ -238,9 +245,10 @@ order of a minute, which was not run in this worktree.
 `python docs/measure_visgr_100_cpu.py` sets `NPY_DISABLE_CPU_FEATURES=AVX512F AVX512_SKX AVX2
 FMA3` before numpy is imported (confirmed this machine has all four: `this CPU has: ['AVX2',
 'AVX512F', 'AVX512_SKX', 'FMA3']`), then runs the full named test subset in that process: **1
-failed (`test_every_indicator_that_needs_a_row_has_one`, naming `['ovlp', 'visgr_100']` — `ovlp`
-an unrelated already-merged indicator owed its own row, `visgr_100` owed per this port's own Gate
-E, both expected), 2390 passed, 7 skipped** — the identical result as the unrestricted run below.
+failed (`test_every_indicator_that_needs_a_row_has_one`, naming `['ovlp']`, a different
+already-merged indicator owed its own row, unrelated to this port), 2403 passed, 7 skipped** —
+the identical result as the unrestricted run below (re-measured 2026-12-07, receipt session,
+after recording the Gate E ledger row).
 `test_scale_free_bit_identical_at_powers_of_two` passes bit-exact under the restricted CPU too,
 because the anchor device cancels the rescale before any SIMD-width-dependent `log`/`diff` call
 runs.
@@ -253,7 +261,7 @@ runs.
 | B Causality | pass | 0/3 frames leak; write-index mutant caught (437/477 of 600 bars) |
 | C Reachability | pass (synthetic only; real data is owner-only) | 1,401/1,500 fires on four synthetic frames; both columns take >1 distinct value; NaN rules exact |
 | D Scale-free | pass, bit-identical at x8/x64, measured at x10/x3.7 | 0 bars differ at any factor on this walk/tick-rounded frame |
-| E Attribution | pending | run by issue-solver after this session |
+| E Attribution | pass | `VISGR_100_NVG` DISCLOSE_GAP (ρ 0.8267 vs `log_return`, n 390,038); `VISGR_100_HVG` SHIP (ρ 0.3971 vs `LINREG_DEV`); neither STRUCK (< 0.90) |
 | F Suites | this repo's named modules only (below) | — |
 
 ## Gate F
@@ -265,17 +273,16 @@ Command run:
         tests/test_ml_companions.py tests/test_gate_e_ledger.py \
         tests/test_pine_coverage_csv.py tests/test_prose_counts_match_the_csvs.py
 
-Result (2026-12-07, this session): 1 failed, 2390 passed, 7 skipped. The one failure is
-`tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one`, naming
-`['ovlp', 'visgr_100']` — `ovlp` is a different, already-merged indicator owed its own Gate E row,
-unrelated to this port; `visgr_100` is owed its own row per this port's Gate E, expected until the
-launcher's run is recorded.
+Result (2026-12-07, receipt session, after recording the Gate E ledger row): 1 failed, 2403
+passed, 7 skipped. The one failure is
+`tests/test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one`, naming `['ovlp']` —
+a different, already-merged indicator owed its own Gate E row, unrelated to this port.
+`visgr_100` no longer appears: both its ledger rows are recorded.
 
 Whole suites: run by issue-solver in clean worktrees (see the PR body).
 
 ## To close
 
-Gates A-D are measured above; Gate E is pending the launcher's run. Per the issue's own "Done
-when": either ship through Gates A-F once Gate E clears (a receipt session fills in the measured
-numbers and records the ledger row), or a measured revert with this file kept as the receipt if
-Gate E strikes it. Not yet closed.
+Gates A-E are measured above; neither column is STRUCK, so both ship as-is, no revert. Gate E
+ledger row recorded 2026-12-07. Closed by shipping through Gates A-F, per the issue's own "Done
+when".
