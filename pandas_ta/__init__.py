@@ -519,6 +519,7 @@ Category = {
         "rd_corr_c_obv_20",
         "rd_obv_dev5",
         "rd_vwio_10",
+        "stetsonj_pv_20",
         "tod_profile",
         "tsv",
         "vcnt_20",
