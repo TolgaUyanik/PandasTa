@@ -303,6 +303,7 @@ No counts are printed here (#331: a retyped or generated total is a line every p
 | `kurtosis` | C | `length=None` | `KURT_30` SF | 29 | Sources: |
 | `lean_hurst_100` | C | `length=None`, `max_lag=None` | `LEAN_HURST_100_20` SF | 99 | How fast the spread of a log-price move grows with the horizon it is measured over. Inside a rolling window of `length` closes, take the lagged… |
 | `lean_tdd_20` | C | `length=None` | `LEAN_TDD_20` SF | 20 | How large the recent shortfalls below a target return were, in return units. Inside a rolling window of `length` simple returns, replace every return… |
+| `levcorr_250` | C | — | `LEVCORR_250` SF | 250 | Whether down moves in the last 250 days were followed by large moves (negative correlation) or up moves were (positive), averaged over lags 1 to 5. |
 | `level_shift_idx` | C | `length=None` | `LEVELSHIFTIDX_100` SF | 99 | Where, inside a rolling window of log close, the biggest jump between two consecutive 20-bar means sits -- scaled to [0, 1], with 1 meaning the jump… |
 | `level_shift_size` | C | `length=None` | `LEVELSHIFTSIZE_100` SF | 99 | The biggest jump between two consecutive 20-bar means inside a rolling window of log close -- `max /mean(w) - mean(w+1)/` over sliding 20-bar… |
 | `lot_zeroret_60` | C | `length=None` | `LOT_ZERORET_60` CONST | 60 | Share of zero-return days, as asked for by issue #39: Lesmond, Ogden & Trzcinka (1999, RFS) use the proportion of zero daily returns over a trailing… |
@@ -727,6 +728,7 @@ Indicators whose every column is `SF`, `BIN`, or `ORD` — no transformation nee
 - `kurtosis`
 - `lean_hurst_100`
 - `lean_tdd_20`
+- `levcorr_250`
 - `level_shift_idx`
 - `level_shift_size`
 - `lumpiness`
