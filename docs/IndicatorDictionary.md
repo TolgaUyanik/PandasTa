@@ -367,6 +367,7 @@ No counts are printed here (#331: a retyped or generated total is a line every p
 | `ts_reoccur_20` | C | `length=None` | `TS_REOCCUR_20` CONST | 19 | Share of the last `length` closes that repeat inside the window. ⚠ EXACT price equality: a tick-grid feature, identically 0.0 on continuous prices.… |
 | `ts_strike_20` | C | `length=None` | `TS_STRIKE_20` ORD | 20 | How long the recent returns kept beating their own average: take the `length` trailing simple returns, mark the ones STRICTLY above that window's… |
 | `variance` | C | `length=None`, `ddof=None` | `VAR_30` PX2 | 29 | Sources: |
+| `visgr_100` | C | — | `VISGR_100_NVG` SF<br>`VISGR_100_HVG` SF | 99 | How many of the earlier 99 bars the newest close "sees" over a 100-bar window (natural visibility graph), and how structured the window of returns is… |
 | `zscore` | C | `length=None`, `std=None` | `Z_30` SF | 29 | Sources: |
 
 ## trend
@@ -790,6 +791,7 @@ Indicators whose every column is `SF`, `BIN`, or `ORD` — no transformation nee
 - `ts_perment_20`
 - `ts_q05_60`
 - `ts_strike_20`
+- `visgr_100`
 - `zscore`
 - `adx`
 - `adxr`

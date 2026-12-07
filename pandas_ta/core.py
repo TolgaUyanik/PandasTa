@@ -2721,6 +2721,11 @@ class AnalysisIndicators(BasePandasObject):
                        kind=kind, offset=offset, **kwargs)
         return self._post_process(result, **kwargs)
 
+    def visgr_100(self, offset=None, **kwargs):
+        close = self._get_column(kwargs.pop("close", "close"))
+        result = visgr_100(close=close, offset=offset, **kwargs)
+        return self._post_process(result, **kwargs)
+
     def zscore(self, length=None, std=None, offset=None, **kwargs):
         close = self._get_column(kwargs.pop("close", "close"))
         result = zscore(close=close, length=length, std=std, offset=offset, **kwargs)

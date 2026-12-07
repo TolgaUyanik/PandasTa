@@ -349,6 +349,7 @@ Category = {
         "ts_reoccur_20",
         "ts_strike_20",
         "variance",
+        "visgr_100",
         "zscore",
     ],
     "trend": [

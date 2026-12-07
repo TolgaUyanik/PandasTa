@@ -110,6 +110,7 @@ from .ts_q05_60 import ts_q05_60
 from .ts_reoccur_20 import ts_reoccur_20
 from .ts_strike_20 import ts_strike_20
 from .variance import variance
+from .visgr_100 import visgr_100
 from .zscore import zscore
 from .rolling_sum import rolling_sum
 from .normalize import normalize
