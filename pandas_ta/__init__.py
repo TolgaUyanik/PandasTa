@@ -301,6 +301,7 @@ Category = {
         "normalize",
         "osap_retskew_21",
         "otsu_60",
+        "polvar_100",
         "quantile",
         "rachev",
         "rank",

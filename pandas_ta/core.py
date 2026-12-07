@@ -2405,6 +2405,11 @@ class AnalysisIndicators(BasePandasObject):
         result = otsu_60(close=close, length=length, offset=offset, **kwargs)
         return self._post_process(result, **kwargs)
 
+    def polvar_100(self, offset=None, **kwargs):
+        close = self._get_column(kwargs.pop("close", "close"))
+        result = polvar_100(close=close, offset=offset, **kwargs)
+        return self._post_process(result, **kwargs)
+
     def quantile(self, length=None, q=None, offset=None, **kwargs):
         close = self._get_column(kwargs.pop("close", "close"))
         result = quantile(close=close, length=length, q=q, offset=offset, **kwargs)
