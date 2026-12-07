@@ -318,6 +318,7 @@ No counts are printed here (#331: a retyped or generated total is a line every p
 | `nm_mmi_250` | C | `length=None` | `NM_MMI_250` SF | 250 | The share of a 250-return window's own moves that fall BACK toward the window's median rather than away from it: inside the window, for every pair of… |
 | `normalize` | C | `length=None` | `NORM_14` SF | 13 | Where the current value sits inside its own trailing range, on [0, 1]. 0 is the window low, 1 the window high. |
 | `osap_retskew_21` | C | `length=None` | `OSAP_RETSKEW_21` SF | 21 | Open Source Asset Pricing (Chen & Zimmermann) SignalDoc's `ReturnSkew` (Bali-Engle-Murray 2016, OSAP t 4.01): the sample skewness of a stock's daily… |
+| `otsu_60` | C | `length=None` | `OTSU_ETA2_60` SF<br>`OTSU_GAP_60` SF<br>`OTSU_LOWSHARE_60` SF | 59 | How cleanly the last `length` log closes fall into a low group and a high group (a step or a two-level range) versus one even spread. Sorts the… |
 | `quantile` | C | `length=None`, `q=None` | `QTL_30_0.5` PX | 29 | Sources: |
 | `rachev` | C | `length=None`, `alpha=None`, `beta=None` | `RACHEV_252_0.05_0.05` SF | 252 | The average of the best `alpha`-fraction of trailing returns divided by the size (absolute value) of the average of the worst `beta`-fraction, over a… |
 | `rank` | C | `lengths=None` | `RANK_5` SF<br>`RANK_10` SF | 9 | qlib Alpha158's `RANK$d = Rank($close, d)`: today's close ranked against the trailing `d` closes, as a fraction in (0, 1] (ties and the current bar… |
@@ -742,6 +743,7 @@ Indicators whose every column is `SF`, `BIN`, or `ORD` — no transformation nee
 - `nm_mmi_250`
 - `normalize`
 - `osap_retskew_21`
+- `otsu_60`
 - `rachev`
 - `rank`
 - `rd_gap_fill_rate_60`
