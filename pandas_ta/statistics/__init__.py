@@ -64,6 +64,7 @@ from .mpdisc_250 import mpdisc_250
 from .nm_mmi_250 import nm_mmi_250
 from .osap_retskew_21 import osap_retskew_21
 from .otsu_60 import otsu_60
+from .polvar_100 import polvar_100
 from .quantile import quantile
 from .rachev import rachev
 from .rank import rank
