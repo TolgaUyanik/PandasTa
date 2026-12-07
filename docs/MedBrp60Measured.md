@@ -107,7 +107,17 @@ return spanning two closes).
 
 ## Gate E
 
-Gate E: pending, run by issue-solver after this session.
+Run `is500-medbrp_60-82c71734`, 89 BIST frames, 687 comparators, recorded in `docs/gate_e_ledger.csv`
+2026-12-07.
+
+| column | max\|rho\| | against | n | perframe max median \|rho\| | verdict |
+|---|---|---|---|---|---|
+| MEDBRP_60 | 0.1480 | CHOP | 393495 | 0.1522 | SHIP |
+
+Pooled \|rho\| 0.1480 and the per-frame max median \|rho\| 0.1522 (0 of 89 frames at or above 0.90)
+are both well under the 0.76 SHIP line in `CLAUDE.md`'s Gate E row -- `MEDBRP_60` ships. 1 of the
+687 comparators was degenerate on this run (not `MEDBRP_60`, measured in the run's own
+`n_degenerate` field).
 
 ## Gate F
 
@@ -118,9 +128,9 @@ python -m pytest -q tests/test_medbrp_60.py tests/test_readme_counts.py tests/te
   tests/test_wiring_accessors.py tests/test_ml_companions.py tests/test_gate_e_ledger.py \
   tests/test_pine_coverage_csv.py tests/test_prose_counts_match_the_csvs.py
 ```
-Result: 1 failed (`test_every_indicator_that_needs_a_row_has_one`, naming
-`['medbrp_60', 'ovlp']` -- `medbrp_60` is this port's owed row, `ovlp` is a pre-existing, unrelated
-owed row -- both expected, not a finding), 2304 passed, 7 skipped.
+Result (rerun after recording the Gate E ledger row above): 1 failed
+(`test_every_indicator_that_needs_a_row_has_one`, naming `['ovlp']` -- a pre-existing, unrelated
+owed row, not this port's -- expected, not a finding), 2304 passed, 7 skipped.
 
 ```
 python docs/measure_medbrp_60_cpu.py
