@@ -292,6 +292,7 @@ Category = {
         "lumpiness",
         "lyapr_100",
         "mad",
+        "medbrp_60",
         "median",
         "median_ad_hl2",
         "mfhurst_dh_100",
