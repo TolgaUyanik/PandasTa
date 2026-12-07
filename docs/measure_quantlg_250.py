@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Measurements for QUANTLG_250 (issue #504). Run: `python docs/measure_quantlg_250.py`.
 
-Prints every number quoted in docs/QuantilogramMeasured.md, in order, each labelled with the
+Prints every number quoted in docs/Quantlg250Measured.md, in order, each labelled with the
 section it feeds. No assertions: this is a measurement script, not a test.
 """
 import math
