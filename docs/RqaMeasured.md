@@ -124,7 +124,7 @@ python -m pytest -q tests/test_rqa_100_3.py tests/test_readme_counts.py \
   tests/test_pine_coverage_csv.py tests/test_prose_counts_match_the_csvs.py
 ```
 **Receipt session (2026-12-07), after `python docs/gate_e_ledger.py record
-/home/tolga/.issue-solver/runs/20261207-121603-505/gatee/is505-rqa_100_3-dd5a45ed --measured
+<run dir>/gatee/is505-rqa_100_3-dd5a45ed --measured
 2026-12-07`** (this run's `module_sha1`, `f822a4cb6250188bcc0b612bb0b22612c412fc32`, matches HEAD's
 `pandas_ta/statistics/rqa_100_3.py`): 1 failed, 2380 passed, 7 skipped (15 of 15 in
 `tests/test_rqa_100_3.py`). The one failure is the pre-existing `ovlp` gap in
