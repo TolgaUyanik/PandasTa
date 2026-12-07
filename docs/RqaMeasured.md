@@ -9,7 +9,7 @@ copied); both citations confirmed against Crossref. Issue #505: delay embedding 
 100 log closes, a recurrence matrix from a 10%-rank distance threshold with a Theiler window of 3,
 DET and LAM as shares of recurrent points on diagonal and vertical lines of length >= 2.
 
-**Status: Gates A-D cleared. Gate E: pending, run by issue-solver after this session.**
+**Status: Gates A-E cleared, SHIP. Gate F: run by issue-solver in clean worktrees (see the PR body).**
 
 ## Decision: DET ships, LAM does not
 
@@ -95,8 +95,8 @@ bars, for both DET and LAM.
 | B Causality | pass | `tests/test_rqa_100_3.py::test_real_module_never_reads_the_future` (29-offset future-perturbation sweep, 0 leaks) and `test_mutant_is_caught` (an `exec`'d one-bar-ahead mutant of the real module source, caught at >= 15 of 29 offsets -- see "Mutant-catch rate" below for why not 29/29) |
 | C Reachability | pass (synthetic only; real-data reachability is owner-only, from the Gate E run) | 1,500-bar GBM walk (seed 1): 1,401 / 1,500 non-NaN (first 99 bars are the warm-up), 98 distinct values, range [0.7588, 0.9781], median 0.8706 |
 | D Scale-free | pass -- stronger than this fork's usual bar | bit-identical at x8, x64, x10 AND x3.7 (`tests/test_rqa_100_3.py::test_scale_is_bit_identical`, parametrized over all four factors); `test_column_is_not_constant` pins >1 distinct value. Stronger than the usual "x8/x64 exact, x10/x3.7 tolerance" split because RQADET_100_3 depends only on the RANK ORDER of pairwise distances, not their absolute scale (module docstring) |
-| E Attribution | pending, run by issue-solver after this session | -- |
-| F Suites | this repo only, this worktree | see below |
+| E Attribution | SHIP -- max \|rho\| 0.4273 (RQADET_100_3 vs `Cloud_Thickness_pct`, manifest, n=390038), per-frame max median \|rho\| 0.4197 (89 frames, 0% >= 0.90), both well under the 0.76 SHIP line | ledger row `rqa_100_3:RQADET_100_3`, run `is505-rqa_100_3-6738af72`, recorded 2026-12-07 |
+| F Suites | this repo only, this worktree -- see below | -- |
 
 ### Mutant-catch rate (Gate B)
 
@@ -118,12 +118,14 @@ python -m pytest -q tests/test_rqa_100_3.py tests/test_readme_counts.py \
   tests/test_ml_companions.py tests/test_gate_e_ledger.py \
   tests/test_pine_coverage_csv.py tests/test_prose_counts_match_the_csvs.py
 ```
-Result: 1 failed, 2372 passed, 7 skipped. The one failure is
+Result (before the Gate E record): 1 failed, 2372 passed, 7 skipped. The one failure was
 `test_gate_e_ledger.py::test_every_indicator_that_needs_a_row_has_one`, expected per this task's
-rules (Gate E owed) -- and it names TWO indicators: `rqa_100_3` (this port) and `ovlp`, a
+rules (Gate E owed) -- and it named TWO indicators: `rqa_100_3` (this port) and `ovlp`, a
 pre-existing gap in `pandas_ta/__init__.py`'s `candles` category untouched by this session (verified
 via `git diff pandas_ta/__init__.py`, which shows only the one `"rqa_100_3",` line added to
-`statistics`). `ovlp` is out of this port's scope and left alone.
+`statistics`). After `python docs/gate_e_ledger.py record ... --measured 2026-12-07` (receipt
+session, this run), re-running the same subset leaves only the pre-existing `ovlp` failure --
+`rqa_100_3` now has its row. `ovlp` is out of this port's scope and left alone.
 
 ```
 python docs/measure_rqa_100_3_cpu.py
@@ -173,8 +175,10 @@ independently profiled against a target budget here; `python docs/measure_rqa_10
 
 ## To close
 
-Gates A-D cleared; `RQALAM_100_3` was measured and not shipped (rho(DET, LAM) in [0.8837, 0.9308]
+Gates A-E cleared; `RQALAM_100_3` was measured and not shipped (rho(DET, LAM) in [0.8837, 0.9308]
 on the 10 GBM-noise frames, mean 0.9070, median 0.9073; individually 6 of 10 clear the 0.90 line,
 4 do not; the one structured frame reads clearly lower at 0.5014) -- a measured decision, not a
-ship-then-revert. Gate E is pending the launcher's run; this file is the receipt either way per
-this task's rules.
+ship-then-revert. Gate E (real BIST data, 687 comparators, 89 frames): max |rho| 0.4273
+(`RQADET_100_3` vs `Cloud_Thickness_pct`, manifest), per-frame max median |rho| 0.4197, 0% of
+frames >= 0.90 -- SHIP, well under the 0.76 line. Ledger row `rqa_100_3:RQADET_100_3`, run
+`is505-rqa_100_3-6738af72`, recorded 2026-12-07. `RQADET_100_3` ships.
