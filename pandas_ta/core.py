@@ -2385,6 +2385,11 @@ class AnalysisIndicators(BasePandasObject):
         result = mfhurst_dh_100(close=close, length=length, offset=offset, **kwargs)
         return self._post_process(result, **kwargs)
 
+    def mpdisc_250(self, offset=None, **kwargs):
+        close = self._get_column(kwargs.pop("close", "close"))
+        result = mpdisc_250(close=close, offset=offset, **kwargs)
+        return self._post_process(result, **kwargs)
+
     def nm_mmi_250(self, length=None, offset=None, **kwargs):
         close = self._get_column(kwargs.pop("close", "close"))
         result = nm_mmi_250(close=close, length=length, offset=offset, **kwargs)

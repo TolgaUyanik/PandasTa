@@ -60,6 +60,7 @@ from .medbrp_60 import medbrp_60
 from .median import median
 from .median_ad_hl2 import median_ad_hl2
 from .mfhurst_dh_100 import mfhurst_dh_100
+from .mpdisc_250 import mpdisc_250
 from .nm_mmi_250 import nm_mmi_250
 from .osap_retskew_21 import osap_retskew_21
 from .quantile import quantile

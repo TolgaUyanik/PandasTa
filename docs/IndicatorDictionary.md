@@ -314,6 +314,7 @@ No counts are printed here (#331: a retyped or generated total is a line every p
 | `median` | C | `length=None` | `MEDIAN_30` PX | 29 | Rolling Median of over 'n' periods. Sibling of a Simple Moving Average. |
 | `median_ad_hl2` | H/L/C | `length=None` | `MEDIANAD_HL2_5` SF | 4 | Source: jesse (MIT), `median_ad.py`: `scipy.stats.median_abs_deviation(hl2, window)`. scipy's function with its default `scale=1.0` is the plain,… |
 | `mfhurst_dh_100` | C | `length=None` | `MFHURST_DH_100` SF | 100 | How differently small and large log-close moves scale with the horizon, over a trailing window of `length` returns. For each lag d in a fixed grid… |
+| `mpdisc_250` | C | — | `MPDISC_250_10` SF | 249 | How well the shape of the last 10 log closes has already occurred earlier in the last 250 bars. Low means no earlier analogue -- a discord, in… |
 | `nm_mmi_250` | C | `length=None` | `NM_MMI_250` SF | 250 | The share of a 250-return window's own moves that fall BACK toward the window's median rather than away from it: inside the window, for every pair of… |
 | `normalize` | C | `length=None` | `NORM_14` SF | 13 | Where the current value sits inside its own trailing range, on [0, 1]. 0 is the window low, 1 the window high. |
 | `osap_retskew_21` | C | `length=None` | `OSAP_RETSKEW_21` SF | 21 | Open Source Asset Pricing (Chen & Zimmermann) SignalDoc's `ReturnSkew` (Bali-Engle-Murray 2016, OSAP t 4.01): the sample skewness of a stock's daily… |
@@ -737,6 +738,7 @@ Indicators whose every column is `SF`, `BIN`, or `ORD` — no transformation nee
 - `medbrp_60`
 - `median_ad_hl2`
 - `mfhurst_dh_100`
+- `mpdisc_250`
 - `nm_mmi_250`
 - `normalize`
 - `osap_retskew_21`
