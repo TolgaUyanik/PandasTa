@@ -87,17 +87,28 @@ not trivially restating `RD_QUADFIT_RESID_20` on one synthetic frame.
 * **Flat query only**: the window's body is real noise but the last 10 bars are constant -- NaN
   on that bar regardless of the (real-shaped) candidates (measured: `nan`).
 
-## Floating-point flatness guard (not in the issue, found while testing)
+## Floating-point flatness, revisited (round-1 review finding, 2026-12-07)
 
-An EXACTLY constant window or subsequence has population sd EXACTLY 0 in real arithmetic, but
-`ndarray.std()` computes it via an intermediate mean that need not round back to the exact input
-value (10 and 250 are not powers of two), so a bit-identical-constant run measured **8.888e-16**
-instead of 0 on a first version of this module that used plain `.std()` -- indistinguishable, under
-the `FLAT_EPS * window_sd` ratio test, from a tiny amount of real shape (both numerator and
-denominator carried the SAME rounding-noise order of magnitude), which made the flat-window test
-come back MPDISC_250 = 1.0 on every bar instead of NaN. `ptp(window) == 0` (max == min, exact and
-rounding-free) now overrides `.std()` to exactly 0 in that one case; `test_flat_window_is_nan_everywhere`
-pins the fix.
+An earlier draft of this module computed every log value from a single shared `LN(close)` array,
+not the ratio-to-the-window's-own-first-close scheme (Gate D) that shipped. Under that earlier
+draft, an EXACTLY constant window measured population sd as **8.888e-16** via plain `ndarray.std()`
+instead of the mathematically exact 0 -- `.std()`'s intermediate mean of identical floats need not
+round back to the exact input value -- which was indistinguishable, under the `FLAT_EPS *
+window_sd` ratio test, from a tiny amount of real shape (both numerator and denominator carried the
+same rounding-noise order of magnitude), and made the flat-window test come back MPDISC_250 = 1.0
+on every bar instead of NaN. The fix at the time was a `ptp(window) == 0` override to force sd to
+exactly 0 in that case.
+
+The round-1 Fletcher review (`docs/reviews/auto-2026-12-07-mpdisc250/`) correctly pointed out that
+this ghost does not haunt the SHIPPED module: under the ratio-to-first-close scheme, a fully flat
+window has `close[i] / close[0] == 1.0` and `LN(1.0) == 0.0`, both EXACT in IEEE-754 for any finite
+nonzero close, so `rel` is exactly 0.0 everywhere and `.std()` of exact zeros has nothing to round
+-- it returns exactly 0 with no override needed. Measured directly (`docs/measure_mpdisc_250.py`,
+Section G): on the same 300-bar flat frame, `rel` is `(rel == 0.0).all() == True` and
+`rel.std(axis=1).max() == 0.000e+00`. The `ptp` override was removed from the shipped module after
+this was confirmed empirically (all 18 tests in `tests/test_mpdisc_250.py`, including
+`test_flat_window_is_nan_everywhere`, still pass without it) -- it was dead code once the ratio
+rewrite landed, not a live defence.
 
 ## Bad close (Section H)
 

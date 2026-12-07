@@ -29,12 +29,13 @@ has no shape and is skipped; a subsequence with sd == 0 is skipped unconditional
 merely "small"), closing the one case (a fully flat W-window) where the 1e-8 threshold itself comes
 out to zero. NaN if Q is flat or no candidate is left; NaN until W closes exist.
 
-A subsequence or window that is EXACTLY constant (bit-identical values) has population sd EXACTLY
-0 in real arithmetic, but `ndarray.std()` computes it via an intermediate mean that need not round
-back to the exact input value (10 and 250 are not powers of two), so it can come back ~1e-16
-instead of 0 -- indistinguishable, under the ratio test above, from a tiny amount of real shape.
-`ptp(window) == 0` (max == min, exact and rounding-free) overrides `.std()` to exactly 0 in that
-one case, so a constant run of prices is never read as having "a tiny bit of shape" by accident.
+Because every log value here is `LN(close / the window's own first close)` rather than a shared
+`LN(close)`, a window of bit-identical closes reduces EXACTLY (`close[i] / close[0] == 1.0`,
+`LN(1.0) == 0.0`, both exact in IEEE-754 for any finite nonzero close): `.std()` of an array of
+exact zeros has nothing to round, so it returns exactly 0, not a tiny nonzero rounding artefact.
+docs/MpDisc250Measured.md has the measurement that confirms `.std()` alone (no extra flatness
+override) already satisfies the `sd == 0` rule on a fully flat window under this ratio-anchored
+computation.
 """
 import numpy as np
 from numpy.lib.stride_tricks import sliding_window_view
@@ -79,12 +80,11 @@ def mpdisc_250(close, offset=None, **kwargs):
         with np.errstate(divide="ignore", invalid="ignore"):
             rel = np.log(raw / raw[:, :1])  # (n_windows, W); NaN propagates from any bad close
 
-        # An EXACTLY constant window/subsequence has population sd EXACTLY 0 in real arithmetic,
-        # but `.std()` computes it via an intermediate mean that need not round back to the exact
-        # input value, so a bit-identical-constant run can come back ~1e-16 instead of 0 --
-        # indistinguishable, under the ratio test below, from a tiny amount of real shape.
-        # `ptp == 0` (max == min, exact and rounding-free) overrides `.std()` to exactly 0 there.
-        window_sd = np.where(np.ptp(rel, axis=1) == 0.0, 0.0, rel.std(axis=1))
+        # A fully flat window has `rel` exactly 0 everywhere (close[i] / close[0] == 1.0 and
+        # LN(1.0) == 0.0 are both exact for any finite nonzero close), so `.std()` of exact zeros
+        # is exactly 0 too -- no separate flatness override is needed here (measured in
+        # docs/MpDisc250Measured.md).
+        window_sd = rel.std(axis=1)
         thresh = FLAT_EPS * window_sd
 
         # sub[p, j] = rel[p, j : j + M] -- every length-M subsequence inside window p, in that
@@ -93,7 +93,7 @@ def mpdisc_250(close, offset=None, **kwargs):
         # candidates AND query at once, no per-candidate or per-bar Python loop.
         sub = sliding_window_view(rel, M, axis=1)  # (n_windows, W - M + 1, M)
         sub_mean = sub.mean(axis=2)
-        sub_sd = np.where(np.ptp(sub, axis=2) == 0.0, 0.0, sub.std(axis=2))
+        sub_sd = sub.std(axis=2)
         with np.errstate(divide="ignore", invalid="ignore"):
             z_sub = (sub - sub_mean[..., None]) / sub_sd[..., None]
 
@@ -162,6 +162,10 @@ A subsequence (candidate or query) with STDEV < 1e-8 * STDEV(the W log closes in
 shape and is skipped as a candidate; a subsequence with STDEV == 0 is skipped unconditionally. NaN
 if Q is flat, or no candidate is left, or the window holds a non-positive or NaN close (such a close
 has no log, so `x` -- and every mean/sd reduction over a window touching it -- is NaN there).
+
+`x` here is computed as `LN(close / the window's own first close)`, not a shared `LN(close)`
+(see "Cost" below), which also makes a fully flat window's STDEV come back EXACTLY 0 rather than a
+floating-point rounding artefact: `close[i] / close[0] == 1.0` and `LN(1.0) == 0.0` are both exact.
 
 Causal: bar T reads only closes T - 249 .. T. Scale-free and level-free: both subsequences are
 z-normalised, so `MPDISC_250` is invariant under any positive affine transform of price in exact

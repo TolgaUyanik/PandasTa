@@ -186,10 +186,18 @@ def section_g_edge_cases():
     out = mpdisc_250(close)
     print("exact-motif window, last row (expect 1.0 exactly):", out.iloc[-1])
 
-    # Flat window: every close identical -> NaN everywhere.
+    # Flat window: every close identical -> NaN everywhere. Also confirms, by recomputing the
+    # module's own ratio-anchored arithmetic directly, that a fully flat window's STDEV comes
+    # back EXACTLY 0 under `LN(close / the window's own first close)` -- no separate flatness
+    # override is needed (see the module docstring).
     flat = pd.Series([100.0] * 300)
     out2 = mpdisc_250(flat)
     print("flat window: all NaN:", bool(out2.isna().all()))
+    from numpy.lib.stride_tricks import sliding_window_view as _swv
+    _raw = _swv(flat.to_numpy(dtype=float), W)
+    _rel = np.log(_raw / _raw[:, :1])
+    print(f"flat window: rel all exactly 0.0: {bool((_rel == 0.0).all())}, "
+          f"STDEV via plain .std() (no ptp override): {_rel.std(axis=1).max():.3e}")
 
     # Flat query only: the window has real shape but the last M bars are flat -> NaN.
     body2 = rng.normal(0.0, 1.0, W - M)
