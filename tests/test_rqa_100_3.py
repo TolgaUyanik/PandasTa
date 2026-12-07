@@ -5,14 +5,18 @@ docs/measure_rqa_100_3.py`; the receipt is `docs/RqaMeasured.md`.
 
 What these tests pin, in order of how much it would hurt to lose:
 
-* GATE A, the formula itself, against an independent brute-force oracle
-  (`test_oracle_matches_the_module_over_several_bars`) that shares no code with
-  `_rqa_det_lam`: a plain double loop over the 98 embedded vectors, an explicit sort for the
-  456th-smallest radius, and an explicit RUN-LENGTH SCAN (not the module's lmin=2 neighbour-shift
-  shortcut) for both the diagonal (DET) and the vertical (LAM) line structure. This is the
-  weakest of the four Gate A kinds (no library install, no prototype), per
-  `docs/ImplementingAnIndicator.md` step 4 -- NeuroKit2 and hctsa are read for their construction,
-  not run.
+* GATE A, the formula itself, TWO independent artifacts per `docs/ImplementingAnIndicator.md`
+  step 4 (a *Paper or book* source): an oracle AND a hand fixture, because two transcriptions of
+  the same paragraph by the same author are not independent of each other.
+  (1) `test_oracle_matches_the_module_over_several_bars`: a brute-force oracle sharing no code
+  with `_rqa_det_lam` -- a plain double loop over the 98 embedded vectors, an explicit sort for
+  the 456th-smallest radius, and an explicit RUN-LENGTH SCAN (not the module's lmin=2
+  neighbour-shift shortcut) for both the diagonal (DET) and the vertical (LAM) line structure.
+  (2) `test_hand_built_periodic_window_matches_closed_form`: a closed-form answer derived BY HAND
+  from the definition (DET = 1.0, LAM = 0.0 exactly on a period-4 close window), pinning the
+  rank-456 radius, the Theiler band, the full-symmetric denominator, the lmin = 2 cut and the
+  diagonal/vertical axis orientation without going through any second transcription of the
+  formula into code. NeuroKit2 and hctsa are read for their construction, not run.
 * CAUSALITY by future-perturbation: rewriting bars `>= j` must never move a bar `< j`, over 29
   offsets. A look-ahead mutant (`inspect.getsource`, the final write shifted one bar forward with
   `exec`'d source, never a hand-written copy) is proved live, then caught at every offset.
@@ -164,6 +168,29 @@ def test_oracle_matches_the_module_over_several_bars():
     assert checked == 23
 
 
+def test_hand_built_periodic_window_matches_closed_form():
+    """Gate A's second, independent artifact (`docs/ImplementingAnIndicator.md` step 4): a
+    closed-form answer derived BY HAND from the definition, not from a second code
+    transcription of it (the oracle above is the latter). close = [100.0, 101.0, 102.5, 99.0]
+    tiled 25x = 100 bars, period 4. y_t = ln(close_t) inherits the period-4 periodicity, so
+    X_j = (y_j, y_(j+1), y_(j+2)) depends only on j mod 4: D_jk = 0 EXACTLY iff k - j is a
+    multiple of 4 (0 itself excluded by the Theiler band), which gives
+    sum_{m=1}^{24} (98 - 4m) = 1,152 admissible zero-distance pairs -- comfortably above the
+    rank-456 cut, so eps = 0.0 exactly and R_jk = 1 iff |j - k| >= 3 and |j - k| === 0 (mod 4).
+    Every such diagonal runs its full length 98 - |offset| >= 2, so every recurrent point sits
+    on a diagonal line of length >= 2: DET = 1.0 exactly. Within any column the recurrent rows
+    are 4 apart, never consecutive, so no vertical run reaches length 2: LAM = 0.0 exactly. This
+    pins the rank-456 radius, the Theiler band, the full-symmetric denominator, the lmin = 2 cut
+    and the diagonal/vertical axis orientation independently of `_oracle_det_lam` above."""
+    close = pd.Series([100.0, 101.0, 102.5, 99.0] * 25)
+    assert len(close) == 100
+    both = _rqa_columns(close)
+    det = float(both["RQADET_100_3"].iloc[99])
+    lam = float(both["RQALAM_100_3"].iloc[99])
+    assert det == 1.0
+    assert lam == 0.0
+
+
 # -------------------------------------------------------------- causality
 
 _REAL = sys.modules["pandas_ta.statistics.rqa_100_3"]
@@ -211,7 +238,7 @@ def test_real_module_never_reads_the_future():
 def test_mutant_is_caught():
     """A one-bar-ahead shift only changes a SINGLE compared bar per offset (t = j - 1; every
     earlier bar is untouched by the perturbation in both runs), and RQADET_100_3 is coarsely
-    quantized (98 distinct values over 1,400 bars, `docs/RqaMeasured.md`), so a single-bar
+    quantized (98 distinct values over 1,401 bars, `docs/RqaMeasured.md`), so a single-bar
     equality check occasionally ties by coincidence even on a genuinely different window --
     measured 24 of 29 offsets caught here. CPU-variant float noise can shift exactly which
     offsets tie, so the bound below is loose (far above chance, well below 29) rather than the
@@ -219,7 +246,7 @@ def test_mutant_is_caught():
     mutant = _load_mutant()
     close = _close()
     assert not mutant(close).equals(rqa_100_3(close))         # live
-    assert _leaks(mutant) >= len(OFFSETS) // 2                # clearly leaking, most offsets
+    assert _leaks(mutant) >= len(OFFSETS) // 2                # >= 14 of 29, clearly leaking
 
 
 # ------------------------------------------------------------ scale-free

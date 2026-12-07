@@ -9,7 +9,12 @@ copied); both citations confirmed against Crossref. Issue #505: delay embedding 
 100 log closes, a recurrence matrix from a 10%-rank distance threshold with a Theiler window of 3,
 DET and LAM as shares of recurrent points on diagonal and vertical lines of length >= 2.
 
-**Status: Gates A-E cleared, SHIP. Gate F: run by issue-solver in clean worktrees (see the PR body).**
+**Status: Gates A-D cleared. Gate E: pending, run by issue-solver after this session -- this
+round's fixes (BHR review round 1, below) edited `pandas_ta/statistics/rqa_100_3.py` (the hand
+fixture's companion wording fixes), so the module's sha1 no longer matches the ledger row recorded
+on 2026-12-07 (`is505-rqa_100_3-6738af72`); that row's own numbers (max \|rho\| 0.4273, SHIP) are
+kept below as the historical measurement, not re-asserted as current. Gate F: run by issue-solver
+in clean worktrees (see the PR body).**
 
 ## Decision: DET ships, LAM does not
 
@@ -32,9 +37,11 @@ that produces the shipped column, not a second reimplementation):
 | GBM walk, seed 10 | 0.8837 |
 | clean sine + small noise (structured), seed 1 | 0.5014 |
 
-Across the 10 independent GBM-noise seeds: min 0.8837, max 0.9308, mean 0.9070, median 0.9073 --
-right at this repo's established 0.90 redundancy line (`CLAUDE.md`'s Gate E STRUCK band uses
-pooled rho or per-frame median rho; the median across these 10 seeds, 0.9073, is the closer analogue
+Across the 10 independent GBM-noise seeds: min 0.8837, max 0.9308, mean 0.9070, median 0.9072 --
+these four come directly off `docs/measure_rqa_100_3.py`'s own stdout (`seed_rhos` now runs seeds
+1 to 10 and prints min/max/mean/median itself; no hand arithmetic). Right at this repo's established
+0.90 redundancy line (`CLAUDE.md`'s Gate E STRUCK band uses
+pooled rho or per-frame median rho; the median across these 10 seeds, 0.9072, is the closer analogue
 of that convention than a per-seed pass/fail count). Counted individually, 6 of the 10 seeds clear
 0.90 and 4 do not (seeds 1, 3, 5, 10: 0.8967, 0.8945, 0.8943, 0.8837) -- a prior version of this
 receipt and the module docstring misreported this as "9 of 10", which was wrong; corrected here
@@ -58,7 +65,7 @@ contradicts shipping DET alone.
 Shipped: `pandas_ta/statistics/rqa_100_3.py`, one column `RQADET_100_3`, dimensionless, in [0, 1].
 Takes `close`, `offset` (int, default 0) and the `fillna` kwarg, same as the rest of the category;
 no indicator-specific keyword (every parameter is fixed by the issue). Tests:
-`tests/test_rqa_100_3.py` (14). Numbers: `python docs/measure_rqa_100_3.py`. CPU-variant check:
+`tests/test_rqa_100_3.py` (15). Numbers: `python docs/measure_rqa_100_3.py`. CPU-variant check:
 `python docs/measure_rqa_100_3_cpu.py`. Environment: pandas 2.3.3, numpy 1.26.4, Python 3.11.2
 (measured via `python docs/measure_rqa_100_3.py`). Measured 2026-12-07.
 
@@ -91,24 +98,24 @@ bars, for both DET and LAM.
 
 | Gate | Result | Evidence |
 |---|---|---|
-| A Correctness | pass -- a from-the-paper/library-construction fixture, the **weakest of the four Gate A kinds** per `docs/ImplementingAnIndicator.md` step 4 (NeuroKit2/hctsa read for their construction, not installed or run) | `tests/test_rqa_100_3.py::test_oracle_matches_the_module_over_several_bars`: an independent brute-force double loop over the 98 embedded vectors, an explicit sorted-radius pick, and an explicit RUN-LENGTH SCAN (not the module's neighbour-shift shortcut) for both DET and LAM, matched to the module at `abs=1e-12` over 23 bars of a 350-bar frame -- this also exercises the issue's own "full symmetric matrix gives the same ratio as the upper triangle" claim, since the oracle builds and counts the full matrix |
-| B Causality | pass | `tests/test_rqa_100_3.py::test_real_module_never_reads_the_future` (29-offset future-perturbation sweep, 0 leaks) and `test_mutant_is_caught` (an `exec`'d one-bar-ahead mutant of the real module source, caught at >= 15 of 29 offsets -- see "Mutant-catch rate" below for why not 29/29) |
+| A Correctness | pass -- TWO independent artifacts, per `docs/ImplementingAnIndicator.md` step 4 (a *Paper or book* source owes both an oracle AND a hand fixture, since the sibling ports in this category, `corrdim_100` and `quantlg_250`, ship both) | (1) `tests/test_rqa_100_3.py::test_oracle_matches_the_module_over_several_bars`: an independent brute-force double loop over the 98 embedded vectors, an explicit sorted-radius pick, and an explicit RUN-LENGTH SCAN (not the module's neighbour-shift shortcut) for both DET and LAM, matched to the module at `abs=1e-12` over 23 bars of a 350-bar frame -- this also exercises the issue's own "full symmetric matrix gives the same ratio as the upper triangle" claim, since the oracle builds and counts the full matrix. (2) `test_hand_built_periodic_window_matches_closed_form`: a closed-form answer derived BY HAND from the definition on a period-4 close window (`[100.0, 101.0, 102.5, 99.0]` tiled 25x) -- DET = 1.0 and LAM = 0.0 exactly, pinning the rank-456 radius, the Theiler band, the full-symmetric denominator, the lmin = 2 cut and the diagonal/vertical axis orientation independently of artifact (1) |
+| B Causality | pass | `tests/test_rqa_100_3.py::test_real_module_never_reads_the_future` (29-offset future-perturbation sweep, 0 leaks) and `test_mutant_is_caught` (an `exec`'d one-bar-ahead mutant of the real module source, caught at >= 14 of 29 offsets -- see "Mutant-catch rate" below for why not 29/29) |
 | C Reachability | pass (synthetic only; real-data reachability is owner-only, from the Gate E run) | 1,500-bar GBM walk (seed 1): 1,401 / 1,500 non-NaN (first 99 bars are the warm-up), 98 distinct values, range [0.7588, 0.9781], median 0.8706 |
 | D Scale-free | pass -- stronger than this fork's usual bar | bit-identical at x8, x64, x10 AND x3.7 (`tests/test_rqa_100_3.py::test_scale_is_bit_identical`, parametrized over all four factors); `test_column_is_not_constant` pins >1 distinct value. Stronger than the usual "x8/x64 exact, x10/x3.7 tolerance" split because RQADET_100_3 depends only on the RANK ORDER of pairwise distances, not their absolute scale (module docstring) |
-| E Attribution | SHIP -- max \|rho\| 0.4273 (RQADET_100_3 vs `Cloud_Thickness_pct`, manifest, n=390038), per-frame max median \|rho\| 0.4197 (89 frames, 0% >= 0.90), both well under the 0.76 SHIP line | ledger row `rqa_100_3:RQADET_100_3`, run `is505-rqa_100_3-6738af72`, recorded 2026-12-07 |
+| E Attribution | PENDING -- re-run owed. The ledger row below is the HISTORICAL run against the module as it stood before this review round's wording fixes (SHIP, max \|rho\| 0.4273); this round edited the module's comments/docstrings (not its arithmetic), so `module_sha1` no longer matches and `tests/test_gate_e_ledger.py::test_row_still_describes_its_module` now also fails locally, expected per the "owed" mechanism (`GATE_E_PENDING_OK=1` skips it toward `dev`) | ledger row `rqa_100_3:RQADET_100_3` (stale), run `is505-rqa_100_3-6738af72`, recorded 2026-12-07, max \|rho\| 0.4273 vs `Cloud_Thickness_pct`, per-frame max median \|rho\| 0.4197 (89 frames, 0% >= 0.90) |
 | F Suites | this repo only, this worktree -- see below | -- |
 
 ### Mutant-catch rate (Gate B)
 
-`test_mutant_is_caught` asserts `>= 15` of 29 offsets caught, not all 29, measured 24/29 here. A
-one-bar-ahead shift changes only a SINGLE compared bar per offset (`t = j - 1`; every earlier bar
-is identical between the base and perturbed runs in both the real and mutant module, since neither
-run's window at that bar touches the perturbation). `RQADET_100_3` is coarsely quantized (98
-distinct values over 1,400 bars above), so a single-bar equality check occasionally ties by
-coincidence even on a genuinely different window. The real module's own invariant -- exactly 0
-leaks, a structural property, not a numeric coincidence -- is unaffected and holds at all 29
-offsets. CLAUDE.md's CPU-variant rule ("do not pin exact counts of ... moved bars") is why the test
-asserts a loose bound (`>= 15`) rather than the measured 24.
+`test_mutant_is_caught` asserts `>= 14` of 29 offsets caught (`len(OFFSETS) // 2`), not all 29,
+measured 24/29 here. A one-bar-ahead shift changes only a SINGLE compared bar per offset
+(`t = j - 1`; every earlier bar is identical between the base and perturbed runs in both the real
+and mutant module, since neither run's window at that bar touches the perturbation).
+`RQADET_100_3` is coarsely quantized (98 distinct values over 1,401 bars above), so a single-bar
+equality check occasionally ties by coincidence even on a genuinely different window. The real
+module's own invariant -- exactly 0 leaks, a structural property, not a numeric coincidence -- is
+unaffected and holds at all 29 offsets. CLAUDE.md's CPU-variant rule ("do not pin exact counts of
+... moved bars") is why the test asserts a loose bound (`>= 14`) rather than the measured 24.
 
 ### Gate F
 
@@ -127,26 +134,42 @@ via `git diff pandas_ta/__init__.py`, which shows only the one `"rqa_100_3",` li
 session, this run), re-running the same subset leaves only the pre-existing `ovlp` failure --
 `rqa_100_3` now has its row. `ovlp` is out of this port's scope and left alone.
 
+**After this BHR review round's fixes** (hand fixture, wording corrections in the module's
+docstrings/comments): re-running the same command gives 2 failed, 2379 passed, 7 skipped
+(15 of the 15 tests in `tests/test_rqa_100_3.py` pass, one more than before -- the new hand-fixture
+test). The two failures: the pre-existing `ovlp` gap in `test_every_indicator_that_needs_a_row_has_one`
+(unchanged, out of scope), and a NEW one,
+`test_gate_e_ledger.py::test_row_still_describes_its_module[rqa_100_3:RQADET_100_3]` -- expected
+collateral of editing `pandas_ta/statistics/rqa_100_3.py`'s comments/docstrings per this review's
+findings: the module's `module_sha1` no longer matches the row recorded before this round, so the
+row is "owed" again under CLAUDE.md's own rule ("a row whose module ... moved since its run"), the
+same failure category as the first one, not a new kind of problem. Toward `dev`,
+`GATE_E_PENDING_OK=1` skips both; the launcher's Gate E run and a later receipt session will
+re-record this row against the module as it now stands.
+
 ```
 python docs/measure_rqa_100_3_cpu.py
 ```
 Sets `NPY_DISABLE_CPU_FEATURES="AVX512F AVX512_SKX AVX2 FMA3"` (this machine has all four) before
-numpy's first import, then runs `tests/test_rqa_100_3.py`: 14 passed, matching the default-CPU run.
+numpy's first import, then runs `tests/test_rqa_100_3.py`: 15 passed, matching the default-CPU run.
 
 Whole suites: run by issue-solver in clean worktrees (see the PR body).
 
 ## Correlation against `TFDFA_100`, `C22ENTROPYPAIRS_100` and `TS_PERMENT_20_3` (the issue's own ask)
 
-Not Gate E -- a direct report the issue text requests. Spearman rho of `RQADET_100_3` on one
-1,500-bar synthetic GBM walk (seed 1), pooled over the 1,401 non-NaN bars:
+Not Gate E -- a direct report the issue text requests ("report rho against `TFDFA_100`,
+`C22ENTROPYPAIRS_100` and `TS_PERMENT_20_3`"). Spearman rho on one 1,500-bar synthetic GBM walk
+(seed 1), pooled over the 1,401 non-NaN bars, for BOTH columns `_rqa_columns` produces (the issue
+asks for the report on "RQA", not only on the shipped column; `RQALAM_100_3` does not ship, see
+above, but its comparator rhos are reported here rather than left unmeasured):
 
-| comparator | rho |
-|---|---|
-| `TFDFA_100` | 0.1755 |
-| `C22ENTROPYPAIRS_100` | -0.1469 |
-| `TS_PERMENT_20_3` | -0.1171 |
+| comparator | rho vs `RQADET_100_3` | rho vs `RQALAM_100_3` |
+|---|---|---|
+| `TFDFA_100` | 0.1755 | 0.2903 |
+| `C22ENTROPYPAIRS_100` | -0.1469 | -0.0781 |
+| `TS_PERMENT_20_3` | -0.1171 | -0.1235 |
 
-None close to redundant on this one synthetic frame. Nothing here is Gate E and nothing here is
+None close to redundant on this one synthetic frame, for either column. Nothing here is Gate E and nothing here is
 evidence of predictive value -- existence, not evidence, per the issue.
 
 ## Qualitative check
@@ -165,20 +188,27 @@ general proof that the column tracks "structure" in real price series.
 
 ## Cost
 
-Per bar: an O(n^2) pairwise-distance pass over `n = 98` delay-embedded vectors via one batched
-sum-of-squares matmul (no O(n^2 * m) difference tensor materialised), one sort for the 456th-rank
-radius, and one O(n^2) neighbour-shift pass (no run-length scan). The module batches bars in chunks
-of 200 for the distance step, bounding memory to O(chunk * n^2) rather than O(all_bars * n^2). Not
+Per bar: an O(n^2 * m) pairwise-distance pass over `n = 98` delay-embedded vectors (`m = 3`) via one
+batched sum-of-squares matmul -- same work as a direct difference, but peak memory O(n^2) instead of
+an O(n^2 * m) difference tensor -- one sort for the 456th-rank radius, and TWO O(n^2) neighbour-shift
+passes (one for DET, one for the unshipped LAM column computed alongside it in `_rqa_det_lam`; no
+run-length scan). The module batches bars in chunks of 200 for the distance step, bounding memory to
+O(chunk * n^2) rather than O(all_bars * n^2). Not
 independently profiled against a target budget here; `python docs/measure_rqa_100_3.py` runs 3 x
 1,500-bar frames, 4 scale checks, 11 mutual-rho frames and 3 proxy-overlap comparisons in about
 6.5s on this machine, which is the only timing measured.
 
 ## To close
 
-Gates A-E cleared; `RQALAM_100_3` was measured and not shipped (rho(DET, LAM) in [0.8837, 0.9308]
-on the 10 GBM-noise frames, mean 0.9070, median 0.9073; individually 6 of 10 clear the 0.90 line,
-4 do not; the one structured frame reads clearly lower at 0.5014) -- a measured decision, not a
-ship-then-revert. Gate E (real BIST data, 687 comparators, 89 frames): max |rho| 0.4273
-(`RQADET_100_3` vs `Cloud_Thickness_pct`, manifest), per-frame max median |rho| 0.4197, 0% of
-frames >= 0.90 -- SHIP, well under the 0.76 line. Ledger row `rqa_100_3:RQADET_100_3`, run
-`is505-rqa_100_3-6738af72`, recorded 2026-12-07. `RQADET_100_3` ships.
+Gates A-D cleared, each with two independent Gate A artifacts (oracle + hand fixture).
+`RQALAM_100_3` was measured and not shipped (rho(DET, LAM) in [0.8837, 0.9308] on the 10 GBM-noise
+frames, mean 0.9070, median 0.9072 -- off the measure script's own stdout; individually 6 of 10
+clear the 0.90 line, 4 do not; the one structured frame reads clearly lower at 0.5014) -- a
+measured decision, not a ship-then-revert. Gate E: the historical run against the pre-this-round
+module was SHIP (max |rho| 0.4273, `RQADET_100_3` vs `Cloud_Thickness_pct`, manifest; per-frame max
+median |rho| 0.4197, 0% of frames >= 0.90, well under the 0.76 line; ledger row
+`rqa_100_3:RQADET_100_3`, run `is505-rqa_100_3-6738af72`, recorded 2026-12-07) -- but this review
+round edited the module's comments/docstrings, so that row is now stale (`module_sha1` mismatch)
+and Gate E is PENDING again: owed, to be re-run by the launcher and re-recorded by a later receipt
+session. `RQADET_100_3`'s arithmetic is unchanged by this round; nothing in the historical SHIP
+verdict is expected to move, but it is not re-asserted as current until re-measured.

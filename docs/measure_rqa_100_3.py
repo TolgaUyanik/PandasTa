@@ -9,6 +9,7 @@ launcher, not here. Also reports Spearman rho(RQADET_100_3, RQALAM_100_3) via th
 `_rqa_columns` (both columns, from the same code path that produces the shipped column) -- the
 measurement that decided LAM does not ship (see `pandas_ta/statistics/rqa_100_3.py`'s docstring).
 """
+import statistics
 import sys
 import time
 from pathlib import Path
@@ -87,25 +88,32 @@ def main():
     print(f"  rho(DET, LAM) = {rho(noise_both['RQADET_100_3'], noise_both['RQALAM_100_3'])}")
     print("[rho between the two columns, structured frame, n=1500]")
     print(f"  rho(DET, LAM) = {rho(struct_both['RQADET_100_3'], struct_both['RQALAM_100_3'])}")
-    print("[rho between the two columns, 9 more GBM seeds, n=1500 each]")
+    print("[rho between the two columns, 10 GBM seeds, n=1500 each]")
     seed_rhos = []
-    for seed in range(2, 11):
-        both = _rqa_columns(walk(1500, sigma=0.02, seed=seed))
+    for seed in range(1, 11):
+        both = noise_both if seed == 1 else _rqa_columns(walk(1500, sigma=0.02, seed=seed))
         r = rho(both["RQADET_100_3"], both["RQALAM_100_3"])
         seed_rhos.append(r)
         print(f"  seed={seed}: rho(DET, LAM) = {r}")
     print(f"  min={min(seed_rhos)} max={max(seed_rhos)} "
-          f"mean={round(sum(seed_rhos) / len(seed_rhos), 4)}")
+          f"mean={round(sum(seed_rhos) / len(seed_rhos), 4)} "
+          f"median={round(statistics.median(seed_rhos), 4)}")
 
     # Proxy overlap (NOT Gate E): rho against TFDFA_100, C22ENTROPYPAIRS_100 and TS_PERMENT_20_3,
-    # the three comparators the issue names explicitly.
+    # the three comparators the issue names explicitly -- both columns (the issue asks for rho
+    # "between the two columns" AND against the three comparators; LAM is reported here even
+    # though it does not ship, so the report the issue asks for is complete).
     print("\n[Proxy overlap on the GBM walk, n = %d]" % len(noise))
     tfdfa = ta.tf_dfa_100(noise)
     c22ep = ta.c22_entropy_pairs(noise)
     perment = ta.ts_perment_20(noise)
-    print(f"  rho vs TFDFA_100 = {rho(base, tfdfa)}")
-    print(f"  rho vs C22ENTROPYPAIRS_100 = {rho(base, c22ep)}")
-    print(f"  rho vs TS_PERMENT_20_3 = {rho(base, perment)}")
+    lam = noise_both["RQALAM_100_3"]
+    print(f"  RQADET_100_3 rho vs TFDFA_100 = {rho(base, tfdfa)}")
+    print(f"  RQADET_100_3 rho vs C22ENTROPYPAIRS_100 = {rho(base, c22ep)}")
+    print(f"  RQADET_100_3 rho vs TS_PERMENT_20_3 = {rho(base, perment)}")
+    print(f"  RQALAM_100_3 rho vs TFDFA_100 = {rho(lam, tfdfa)}")
+    print(f"  RQALAM_100_3 rho vs C22ENTROPYPAIRS_100 = {rho(lam, c22ep)}")
+    print(f"  RQALAM_100_3 rho vs TS_PERMENT_20_3 = {rho(lam, perment)}")
 
     dt = time.perf_counter() - t0
     print(f"\nTotal wall time: {dt:.2f}s for 3 x 1,500-bar frames + scale/rho checks")

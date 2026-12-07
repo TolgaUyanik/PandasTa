@@ -16,7 +16,7 @@ returns (hctsa standardises the return series, but on returns the 3-vectors are 
 3, delay 1, minimum line length 2 (lmin). One recurrence matrix yields both DET and LAM, but only
 DET ships (see "Why LAM does not ship" in `rqa_100_3`'s docstring below): the issue's own rule is
 "ship both only if their mutual |rho| is below the gate, else keep DET", and Spearman rho(DET, LAM)
-measured across 10 independent GBM-noise frames in [0.8837, 0.9308], mean 0.9070, median 0.9073 --
+measured across 10 independent GBM-noise frames in [0.8837, 0.9308], mean 0.9070, median 0.9072 --
 right at this repo's 0.90 redundancy line (individually, 6 of the 10 clear it; 4 do not) --
 `docs/RqaMeasured.md`. This is a different object from SAMPEN_60 (#473): SAMPEN counts template
 MATCHES, this counts LINE STRUCTURE (runs of consecutive matches) in the same matrix.
@@ -78,8 +78,9 @@ def _rqa_det_lam(windows):
     x = sliding_window_view(w, M, axis=1)                    # (v, N_VEC, M)
 
     # Full pairwise Euclidean distance matrix via the sum-of-squares identity
-    # ||a - b||^2 = ||a||^2 + ||b||^2 - 2 a.b -- O(v * n^2 * m) via one batched matmul, instead of
-    # materialising an O(v * n^2 * m) difference tensor.
+    # ||a - b||^2 = ||a||^2 + ||b||^2 - 2 a.b -- same O(v * n^2 * m) work as a direct difference,
+    # but peak memory O(v * n^2) instead of the O(v * n^2 * m) difference tensor a naive
+    # `(x[:, :, None] - x[:, None, :])` would materialise.
     sq = np.square(x).sum(axis=-1)                           # (v, N_VEC)
     dot = np.matmul(x, x.transpose(0, 2, 1))                 # (v, N_VEC, N_VEC)
     d2 = sq[:, :, None] + sq[:, None, :] - 2.0 * dot
@@ -224,7 +225,7 @@ lines of length >= 2, over all recurrent points -- the path lingering in one nei
 than retracing one). The issue's own rule is "ship both only if their mutual |rho| is below the
 gate, else keep DET". Measured Spearman rho(RQADET_100_3, RQALAM_100_3) on 11 independent synthetic
 1,500-bar frames (`docs/RqaMeasured.md`, "rho between the two columns"): a GBM-noise walk and 9
-further independently-seeded GBM walks give rho in [0.8837, 0.9308], mean 0.9070, median 0.9073 --
+further independently-seeded GBM walks give rho in [0.8837, 0.9308], mean 0.9070, median 0.9072 --
 right at this repo's 0.90 redundancy line (individually, 6 of the 10 clear it; 4 do not); only a
 clean-sine structured frame reads materially lower (0.5014). On the GBM-type behaviour real closes
 most resemble, DET and LAM sit close enough to the same signal twice that shipping both would
@@ -249,17 +250,19 @@ y_t = ln(close_t) by the same additive ln(k) and so cancels EXACTLY, in real ari
 every pairwise difference X_j - X_k and therefore out of every distance and its rank order. In
 floating point this is MEASURED, not proven, since `ln(k * close_t)` and `ln(close_t)` are two
 independent transcendental evaluations whose difference is not guaranteed to be exactly `ln(k)` --
-the same caveat `atten_100`'s order-based scale-free claim carries. Measured bit-identical at x8/
-x64 and within tolerance at x10/x3.7 in `tests/test_rqa_100_3.py` and `docs/RqaMeasured.md`.
+the same caveat `atten_100`'s order-based scale-free claim carries. Measured bit-identical at x8,
+x64, x10 and x3.7 (`tests/test_rqa_100_3.py::test_scale_is_bit_identical`, all four factors; see
+`docs/RqaMeasured.md`).
 
 NaN until 100 closes exist; NaN on any window holding a close that is not finite or not positive (no
 logarithm, poisoning the window); NaN when the window is flat (every admissible distance is 0, so
 the rank-456 radius has nothing to resolve).
 
-Cost: O(L^2) per bar -- 4,560 admissible distances via one batched sum-of-squares matmul (no O(n^2)
-difference tensor), one sort for the quantile, and one O(n^2) neighbour-shift pass (no run-length
-scan, no per-bar Python loop); windows processed in chunks of `CHUNK` bars so memory stays
-O(chunk * n^2) rather than O(bars * n^2).
+Cost: O(L^2) per bar -- 4,560 admissible distances via one batched sum-of-squares matmul (no
+O(n^2 * m) difference tensor materialised), one sort for the quantile, and two O(n^2)
+neighbour-shift passes (one for DET, one for the unshipped LAM column computed alongside it; no
+run-length scan, no per-bar Python loop); windows processed in chunks of `CHUNK` bars so memory
+stays O(chunk * n^2) rather than O(bars * n^2).
 
 Calculation:
     Default Inputs:
