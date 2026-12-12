@@ -23,11 +23,9 @@ What these pin, in order of how much it would hurt to lose:
   measured), with the port's own expression re-spelled `brar`'s way
   bit-identical to `BR_20` on all 1,480 shared bars. If someone later
   "fixes" either module into genuine disagreement, this test says so. The
-  two are NOT interchangeable even so, and the differences that bite are
-  measured in `docs/measure_g191_110.py` rather than listed here: `brar`
-  leaves `+-inf` in place, guards history at `length` instead of
-  `length + 1`, and double-shifts its own `BR` at a non-zero `offset`
-  (`brar.py:38`). `test_the_symmetric_reparametrisation_is_rank_identical`
+  history guard still differs by one bar. The original offset and
+  infinity differences measured in `docs/measure_g191_110.py` were
+  fixed in #589. `test_the_symmetric_reparametrisation_is_rank_identical`
   pins the other half: `100*up/(up+down)` is Spearman 1.0 against this
   column, so the ratio-vs-RSI choice of scale is invisible to anything
   mining ranks.
@@ -73,7 +71,7 @@ What these pin, in order of how much it would hurt to lose:
 * THE VANISHING DENOMINATOR, which is where this column hides information:
   an unbroken 20-bar run of gap-ups makes `SUM(MAX(0,C1-L),20)` exactly 0,
   the ratio `+inf`, and the output NaN -- an extreme reported as missing
-  data (`brar` leaves the `inf` in place instead, measured). One bar
+  data. One bar
   dipping below its prior close rescues exactly the windows containing it
   (10 of 40). A frozen frame is `0/0` with no `inf` at all, and an
   all-gap-down frame is exactly `0.0` on all 20 fired bars.
@@ -81,7 +79,7 @@ What these pin, in order of how much it would hurt to lose:
   default 20, `0 < length < 1` truncates to 0 and ships an ALL-NaN column
   named `G191_110_0` without raising, and `length=1` is legal and
   degenerate (1,045 of 1,500 fires).
-* Wiring: `Category`, the accessor, the column name `G191_110_20`.
+* Wiring: standalone use, the BR replacement, the column name `G191_110_20`.
 """
 import importlib
 import types
@@ -724,17 +722,14 @@ def test_a_nan_in_an_input_empties_one_window_and_displaces_nothing():
 # ---------------------------------------------------------------- wiring
 
 
-def test_name_registration_and_accessor():
+def test_standalone_ratio_and_brar_replacement():
     high, low, close, open_ = _walk(400)
     df = pd.DataFrame({"open": open_, "high": high, "low": low,
                        "close": close})
-    assert "g191_110" in ta.Category["momentum"]
-    out = df.ta.g191_110()
+    assert "g191_110" not in ta.Category["momentum"]
+    assert not hasattr(df.ta, "g191_110")
+    out = g191_110(high, low, close)
     assert out.name == "G191_110_20"
-    pd.testing.assert_series_equal(out, g191_110(high, low, close))
-    # the tunable kwarg forwarded under its own name -- the "supertrend
-    # failure mode" (CLAUDE.md) that `hasattr` cannot see.
-    renamed = df.ta.g191_110(length=9)
-    assert renamed.name == "G191_110_9"
-    pd.testing.assert_series_equal(renamed, g191_110(high, low, close,
-                                                     length=9))
+    pd.testing.assert_series_equal(df.ta.brar(length=20)["BR_20"], out,
+                                   check_names=False)
+    assert g191_110(high, low, close, length=9).name == "G191_110_9"

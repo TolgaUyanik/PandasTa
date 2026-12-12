@@ -25,6 +25,9 @@ and an accessor for arithmetic the fork can already produce.
 
 The differences from `brar`, enumerated as a measured list rather than as
 a closed count. (a)-(c) are spelling and (d)-(g) are behaviour;
+The comparisons below describe the original BRAR before #589 fixed its
+offset and infinite values.
+
 `docs/measure_g191_110.py` PRINTS (d), (e) and (f), while (a), (b), (c)
 and (g) are READ in `brar.py:9` / `brar.py:32-33` /
 `pandas_ta/utils/_core.py`'s `non_zero_range` / `brar.py:6, 10, 17` --
@@ -235,8 +238,8 @@ the `.replace()` turns into NaN, so an extreme reading is reported as
 MISSING DATA and is indistinguishable downstream from a short history.
 Measured on a 40-bar frame whose every low sits above the prior close: the
 raw ratio is `inf` on **20** bars and the column fires on **0 of 40**;
-`brar`'s `BR_20` on the same frame leaves the **20** `inf` values in place
-instead (measured -- the two modules differ here, and the port's choice is
+Before #589, `brar`'s `BR_20` on the same frame left the **20** `inf` values in place
+instead (measured -- the two modules differed here, and the port's choice is
 the prototype's `sdiv`). Letting ONE bar of that frame dip below its prior
 close rescues exactly the windows containing it: **10 of 40** bars fire,
 the first at 30 and the last at 39. A FROZEN frame (`H == L == C`,
@@ -341,17 +344,10 @@ the port's own expression re-spelled `brar`'s way is bit-identical to
 `BR_20` there; against the shipped default `BR_26` the overlap is 0.858897
 on that frame, and the issue's own prototype measured 0.8860 pooled on real
 data (DISCLOSE_GAP, under the 0.90 strike line).
-`df.ta.brar(length=20)` already produces this arithmetic -- but the two are
-NOT interchangeable, and the difference that bites is measured: `brar` does
-not replace `+-inf` with NaN, so on a frame of unbroken gap-ups its `BR_20`
-carries 20 `inf` values where this column reports NaN. The other measured
-differences (the `100`'s placement, `non_zero_range`'s epsilon, a
-`length`-vs-`length+1` history guard, `brar.py:38`'s double-shifted
-`offset`, and `brar`'s `scalar`/`drift` parameters, which this port
-hardcodes at `100` and `shift(1)` -- so the equivalence holds only at
-`scalar=100, drift=1`) are enumerated in the module source above. Whether the column is
-worth keeping is the owner's call; the ranked recommendation in
-`docs/G191110Measured.md` is to SKIP it as question-redundancy. Also
+Use `df.ta.brar(length=20)["BR_20"]` for the registered indicator.
+The standalone function retains its original history guard, rounding
+and handling of exact ties. It uses a fixed scalar of 100 and drift of 1.
+Also
 rank-identical (Spearman `1.0` at full precision) to
 its own symmetric reparametrisation `100 * up / (up + down)`, so no
 rank-based miner can distinguish the two scalings.

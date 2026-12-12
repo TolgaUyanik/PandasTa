@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+import numpy as np
 from pandas import DataFrame
 from pandas_ta.utils import get_drift, get_offset, non_zero_range, verify_series
 
@@ -32,10 +33,13 @@ def brar(open_, high, low, close, length=None, scalar=None, drift=None, offset=N
     br = scalar * hcy.rolling(length).sum()
     br /= cyl.rolling(length).sum()
 
+    ar = ar.replace([np.inf, -np.inf], np.nan)
+    br = br.replace([np.inf, -np.inf], np.nan)
+
     # Offset
     if offset != 0:
         ar = ar.shift(offset)
-        br = ar.shift(offset)
+        br = br.shift(offset)
 
     # Handle fills
     if "fillna" in kwargs:
