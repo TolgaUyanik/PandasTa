@@ -40,9 +40,11 @@ frames), so a green run does **not** mean the upstream category suites ran.
 `make init` references a `requirements.txt` that does not exist. Use pytest.
 
 **CI.** `.github/workflows/ci.yml` (job `tests`) runs the full suite on every PR and push to `dev`
-and `main`, direct dependencies pinned (pandas 2.3.3 / numpy 1.26.4), with one test deselected by
-name: `test_regenerating_reproduces_the_committed_rows`, which needs the sibling
-`../AlternativeRepos` checkout (owner-only). `.github/workflows/gate-e-guard.yml` (job `guard`, on
+and `main`: Python 3.9 and 3.11 (the 3.11 run is the check named `tests`) with direct dependencies
+pinned (pandas 2.3.3 / numpy 1.26.4), and 3.12 with the newest ones `setup.py` allows (pandas < 3).
+One test is deselected by name: `test_regenerating_reproduces_the_committed_rows`, which needs the sibling
+`../AlternativeRepos` checkout (owner-only). Its job `version` fails on a PR into `dev` whose `setup.py`
+`__version__` equals `dev`'s: bump it in every PR. `.github/workflows/gate-e-guard.yml` (job `guard`, on
 `pull_request_target`) runs the BASE branch's copy of `tests/test_gate_e_ledger.py` against the PR,
 so a PR cannot loosen the ledger check it needs loosened. Branch protection on `dev` and `main`
 requires the checks, **admins included**, with the branch up to date with its base: a direct push

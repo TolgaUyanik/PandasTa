@@ -48,7 +48,7 @@ No count anywhere needs a bump (#331): the README, the contract and the dictiona
    as owed until the owner records it with `python docs/gate_e_ledger.py record <run dir>
    --measured YYYY-MM-DD`.
 9. **Gate F.** `python -m pytest -q` here; the private repo's suite is owner-only.
-10. **Open the PR into `dev`.** The merge queue takes it from there.
+10. **Bump `__version__` in `setup.py` and open the PR into `dev`.** The merge queue takes it from there.
 
 `docs/gen_indicator_pages.py` (the per-indicator pages under `docs/indicators/`) is a batch run by
 the owner, not a port step: it rewrites every page from its fact cache.
