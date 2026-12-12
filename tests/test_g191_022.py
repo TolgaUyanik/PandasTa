@@ -37,7 +37,7 @@ What these tests pin, in order of how much it would hurt to lose:
   including the `adjust=False` seeding of the GTJA recursion; plus a spot
   check at the shipped defaults against an independent per-bar computation
   (a plain Python loop over numpy scalars -- no `.rolling()`, no
-  `.shift()`, no `.ewm()`), which agrees to **2e-17 absolute** rather than
+  `.shift()`, no `.ewm()`), which agrees to **1e-15 absolute** rather than
   bit-for-bit, because pandas' rolling mean and `ewm` sum in a different
   order. And the retyped prototype expression, matched BIT-FOR-BIT on the
   1,500-bar frame; the run comparing against the REAL candidate loaded out
@@ -156,7 +156,8 @@ def test_matches_an_independent_loop_at_defaults():
     seeded the way `adjust=False` seeds it (Y at the first valid input IS
     that input). The agreement is to float64 rounding, not bit-for-bit --
     pandas sums the rolling window and runs the recursion in a different
-    order (measured: 2e-17 absolute at worst over the four bars)."""
+    order (measured: 2e-17 absolute at worst over the four bars on one
+    machine, 4.7e-17 on a CI runner with numpy 2.5.5, hence the 1e-15 bound)."""
     close = _walk(900, seed=5)
     out = g191_022(close)
     c = close.to_numpy(dtype=float)
@@ -176,7 +177,7 @@ def test_matches_an_independent_loop_at_defaults():
         return y
 
     for t in (19, 300, 600, 899):
-        assert out.iloc[t] == pytest.approx(expected_at(t), abs=2e-17), f"bar {t}"
+        assert out.iloc[t] == pytest.approx(expected_at(t), abs=1e-15), f"bar {t}"
 
 
 def test_matches_the_prototype_expression_bit_for_bit():
