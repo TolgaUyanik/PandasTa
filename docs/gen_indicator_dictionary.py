@@ -385,7 +385,7 @@ def main(argv=None):
     _registered = {n for names in ta.Category.values() for n in names}
     _accessor = {n for n, v in vars(_AI).items()
                  if not n.startswith("_") and _inspect.isfunction(v)} - _NOT_INDICATORS
-    _module_only = sorted(n for n in ("ma", "drawdown")
+    _module_only = sorted(n for n in ("ma", "drawdown", "g191_110")
                           if callable(getattr(ta, n, None)))
     _accessor_only = sorted(_accessor - _registered)
 
