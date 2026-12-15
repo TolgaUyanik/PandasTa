@@ -1,5 +1,4 @@
 # -*- coding: utf-8 -*-
-from packaging import version
 from pandas import DataFrame
 from pandas_ta import Imports, RATE, version
 from ._core import _camelCase2Title
