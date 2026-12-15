@@ -22,11 +22,11 @@
 | Category | `volume` |
 | Registered in `Category` | yes — `Category['volume']`, so `df.ta.strategy()` sweeps it |
 | Accessor | yes — `df.ta.vfi()` |
-| Tests | no `tests/test_vfi.py`; covered only by the suite-wide guards (`tests/test_wiring_accessors.py`, the category suites) |
-| Inputs | C/V |
+| Tests | `tests/test_vfi.py` exists but produced no case in the recorded full-suite run |
+| Inputs | H/L/C/V |
 | Params (**declared signature**) | `length=None`, `coef=None`, `vcoef=None`, `mamode=None` |
 | Params (**effective defaults**) | STUB: not measured — fill from pandas_ta/volume/vfi.py |
-| Warm-up (dictionary probe) | 259 |
+| Warm-up (dictionary probe) | 261 |
 | Engine wiring | no literal `ta.vfi(` call site; a `getattr`/alias dispatch is not visible to this scan |
 | Provenance | STUB: not measured — fill from pandas_ta/volume/vfi.py |
 | Status | module first appears in this repo's history 2026-03-16 (`git log --diff-filter=A -- pandas_ta/volume/vfi.py`) |
@@ -42,7 +42,7 @@ module docstring so a reader can see exactly how much of §1 is still owed.
 
 ```
 Volume Flow Indicator (VFI)
-The Volume Flow Indicator (VFI) is a volume-based indicator that helps identify the strength of bulls vs bears in the market. It combines price movement with volume to show the flow of money into or out of a security.
+Markos Katsanos' Volume Flow Indicator: a running sum of signed, capped volume over `length` bars, divided by the average volume. A bar counts only when its typical price moved by more than a volatility cutoff, so small moves add nothing.
 ```
 
 ## 2. Columns and ML form
@@ -55,7 +55,7 @@ about the engine, not about this indicator.
 
 | Column | Dictionary ML form | warm-up | observed range on the probe fixture | Register verdict |
 |---|---|---|---|---|
-| `VFI_130` | `CONST` | 259 | 0 … 0 | no row |
+| `VFI_130` | `SF` | 261 | -39.3722 … 1.33251 | no row |
 
 Per-column one-line descriptions are owed with §1: STUB: not measured — fill from pandas_ta/volume/vfi.py
 
@@ -71,7 +71,7 @@ and were alive on real prices (`CLAUDE.md`, FVGDEAD).
 | | |
 |---|---|
 | Source | STUB: not measured — fill from pandas_ta/volume/vfi.py |
-| Module length | 124 newline-terminated lines, 3939 bytes (`grep -c '' pandas_ta/volume/vfi.py`) |
+| Module length | 136 newline-terminated lines, 5430 bytes (`grep -c '' pandas_ta/volume/vfi.py`) |
 | Version / licence | STUB: not measured — fill from pandas_ta/volume/vfi.py |
 | TA-Lib equivalent | STUB: not measured — fill from docs/TalibPortsMeasured.md |
 | Gate A anchor | STUB: not measured — fill from pandas_ta/volume/vfi.py |
@@ -191,6 +191,7 @@ changes, or deletes a number here without saying where it came from.
 
 | metric | n | @ artifact / provenance class |
 |---|---|---|
+| §2#T1 — probed columns, ML form, warm-up, fixture range, register verdict | n=2 | @ docs/gen_indicator_dictionary.py — live probe, re-run at generation time against the installed package; cache last refreshed 2026-09-10 — joined to ../Backtesting/Backtesting/docs/IndicatorMLRegister.md |
 | §6#P — the probe's scale ratio | n=1 | @ docs/gen_indicator_dictionary.py — ×137 probe ratio, live probe, re-run at generation time against the installed package; cache last refreshed 2026-09-10 |
 | §7#P — overlap ship line | n=8 | @ ../Backtesting/Backtesting/scripts/analysis/gate_e_overlap.py run --module pandas_ta.volume.vfi --name vfi |
 

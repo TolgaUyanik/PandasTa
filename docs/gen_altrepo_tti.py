@@ -139,7 +139,6 @@ CANDIDATE = {
     "PositiveVolumeIndex": "pvi",
     "PriceAndVolumeTrend": "pvt",
     "PriceChannel": "donchian",
-    "PriceOscillator": "po",
     "PriceRateOfChange": "roc",
     "RelativeStrengthIndex": "rsi",
     "StandardDeviation": "stdev",
@@ -168,8 +167,10 @@ CANDIDATE = {
     #                             fork's `mfi` (Money Flow Index) -- an
     #                             `_acronym()` collision that shipped as an
     #                             audited identity.
-    #   ProjectionOscillator      `po` is already the Price Oscillator; the
-    #                             same collision one row down.
+    #   ProjectionOscillator      the fork's `po` was this indicator until #429
+    #                             removed it (Gate E STRUCK against `cfo`).
+    #   PriceOscillator           mapped to `po` until #429 removed `po`; a
+    #                             remap to `ppo`/`apo` is not measured.
     #   WilliamsAccumulationDistribution
     #                             a different accumulation rule from Chaikin's
     #                             `ad`, which belongs to
@@ -195,7 +196,11 @@ REJECTED = {
         "Bill Williams (high-low)/volume. NOT the fork's `mfi` (Money Flow "
         "Index) -- an acronym collision that once shipped as an audited identity.",
     "ProjectionOscillator":
-        "`po` is already the Price Oscillator; the same acronym collision.",
+        "the fork's `po` was Widner's Projection Oscillator until #429 removed it "
+        "(Gate E STRUCK: |rho| 0.90 against `cfo`).",
+    "PriceOscillator":
+        "mapped to the fork's `po` until #429 removed it; a remap to `ppo` or "
+        "`apo` is not measured.",
     "WilliamsAccumulationDistribution":
         "a different accumulation rule from Chaikin's `ad`, which belongs to "
         "AccumulationDistributionLine.",

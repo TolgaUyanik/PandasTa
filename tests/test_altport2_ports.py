@@ -303,7 +303,8 @@ def test_category_lists_are_sorted_unique_and_complete():
       diff, and every indicator in `docs/gate_e_grandfathered.json` or with a
       Gate E ledger row must still be registered, unless its row is STRUCK with
       no waiver (a measured revert keeps its row as the receipt, e.g. `g191_055`;
-      a waived STRUCK row such as `pfe` #23 stays registered and is covered).
+      a waived STRUCK row such as `pfe` #23 stays registered and is covered),
+      or the name is in `retired` (an owner removal).
     """
     import csv
     import json
@@ -320,8 +321,12 @@ def test_category_lists_are_sorted_unique_and_complete():
     # Removed on purpose, so absent from Category although frozen in the grandfathered list
     # (that file is hash-pinned and is not edited): their TradingView sources are CC BY-NC-SA 4.0
     # (pressure_pulse, tri_dir_pressure), "All Rights Reserved" (iama) or GPL-3.0 (halftrend),
-    # which an MIT package cannot carry (owner, 2026-11-28).
-    retired = {"halftrend", "iama", "pressure_pulse", "tri_dir_pressure"}
+    # which an MIT package cannot carry (owner, 2026-11-28). `po`: rewritten to Widner's
+    # Projection Oscillator in #429, Gate E STRUCK against `cfo`, removed (owner, 2026-11-30).
+    # `g191_110`: restates `brar`'s BR at length 20 (DISCLOSE_GAP row, docs/gate_e_ledger.csv),
+    # dropped from Category and the accessor in #601 for #589; the standalone module stays
+    # (owner, 2026-12-15).
+    retired = {"g191_110", "halftrend", "iama", "po", "pressure_pulse", "tri_dir_pressure"}
     registered = {n for names in ta.Category.values() for n in names}
     docs = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "docs")
     with open(os.path.join(docs, "gate_e_grandfathered.json"), encoding="utf8") as fh:

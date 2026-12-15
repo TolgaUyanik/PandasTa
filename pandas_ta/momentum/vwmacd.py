@@ -1,7 +1,9 @@
 # -*- coding: utf-8 -*-
 # Volume Weighted Moving Average Convergence Divergence (Volume Weighted MACD)
 from typing import Any, Optional
+from numpy import nan
 from pandas import DataFrame, Series
+from pandas_ta.overlap.ema import ema
 from pandas_ta.overlap.vwma import vwma
 from pandas_ta.utils import get_offset, verify_series
 
@@ -37,8 +39,15 @@ def vwmacd(
     # VWMACD line
     vwmacd = fast_vwma - slow_vwma
 
-    # Signal line
-    signal_line = vwma(vwmacd, volume, length=signal)
+    # Signal line: a plain EMA of the VW-MACD line, started at its first defined bar
+    # (as `macd` seeds its signal)
+    first = vwmacd.first_valid_index()
+    signal_line = vwmacd * nan
+    if first is not None:
+        _signal = ema(vwmacd.loc[first:], length=signal)
+        if _signal is not None:
+            # NaN wherever the line is NaN: the EMA would carry its last value across a gap
+            signal_line = _signal.reindex(vwmacd.index).where(vwmacd.notna())
 
     # Histogram
     histogram = vwmacd - signal_line
@@ -86,24 +95,28 @@ def vwmacd(
 
 vwmacd.__doc__ = """Volume Weighted MACD (VWMACD)
 
-Volume Weighted MACD is a variation of the traditional MACD that incorporates
-volume into the calculation. It uses Volume Weighted Moving Averages (VWMA)
-instead of EMAs to give more weight to periods with higher volume.
+Buff Dormeier's Volume-Weighted MACD: Appel's MACD with the two exponential averages
+replaced by volume-weighted moving averages. The signal line stays a plain EMA.
 
 Sources:
-    https://www.tradingview.com/script/NUs1Y5V7-Volume-Weighted-MACD/
-    Technical Analysis Using Multiple Timeframes by Brian Shannon
+    Buff Dormeier, "Buff Up Your Moving Averages", Technical Analysis of Stocks &
+    Commodities, February 2001, and "Investing With Volume Analysis" (2011); neither was
+    read directly. Formula from secondary sources:
+    https://www.luxalgo.com/library/concept/volume-weighted-macd/
+    https://www.optuma.com/kb/optuma/tools/volume/volume-weighted-macd
 
 Calculation:
     Default Inputs:
         fast=12, slow=26, signal=9
 
-    FastVWMA = VWMA(close, volume, fast)
-    SlowVWMA = VWMA(close, volume, slow)
-
-    VWMACD = FastVWMA - SlowVWMA
-    Signal = VWMA(VWMACD, volume, signal)
+    VWMA(n) = SUM(close * volume, n) / SUM(volume, n)
+    VWMACD = VWMA(fast) - VWMA(slow)
+    Signal = EMA(VWMACD, signal)
     Histogram = VWMACD - Signal
+
+    Signal is NaN wherever the line is NaN. After such a gap the EMA is not re-seeded:
+    pandas `ewm(adjust=False)` keeps the pre-gap value with its weight decayed over the
+    gap, so the first value after it is not (1 - a) * prev + a * x.
 
 Args:
     close (pd.Series): Series of 'close's

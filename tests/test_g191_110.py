@@ -9,25 +9,23 @@ sums is scale-free with no extra division needed. Gate A derivation is in
 the module docstring and `docs/G191110Measured.md`. Gate E ran on this
 port on 2026-11-11 (run `is84-g191_110-1dad5ee8`): max |rho| 0.8860 vs
 `brar_BR_26` (compute_all, n = 396,399), per-frame max median 0.8819 over
-89 frames -- DISCLOSE_GAP, so no column is struck and `G191_110_20` ships
-under the bands. The row is in `docs/gate_e_ledger.csv`. The run's own
+89 frames -- DISCLOSE_GAP, so no column was struck and `G191_110_20`
+shipped under the bands until #601 took it out of `Category`. The row is in `docs/gate_e_ledger.csv`. The run's own
 `top25.csv` carries `brar_BR_26` and no `brar_BR_20`, so the same-length
 duplication these tests pin was invisible to that measurement.
 
 What these pin, in order of how much it would hurt to lose:
 
 * THE REDUNDANCY, because it is the reason this column might not survive:
-  `brar`'s `BR` is this same formula (`pandas_ta/momentum/brar.py:23-33`),
+  `brar`'s `BR` is this same formula (`pandas_ta/momentum/brar.py:24-34`),
   and `test_it_restates_brar_br_at_the_same_length` holds the port to
   Spearman 1.0 / `max|diff| <= 4 ulp` against `brar(..., length=20)` (1 ulp
   measured), with the port's own expression re-spelled `brar`'s way
   bit-identical to `BR_20` on all 1,480 shared bars. If someone later
   "fixes" either module into genuine disagreement, this test says so. The
-  two are NOT interchangeable even so, and the differences that bite are
-  measured in `docs/measure_g191_110.py` rather than listed here: `brar`
-  leaves `+-inf` in place, guards history at `length` instead of
-  `length + 1`, and double-shifts its own `BR` at a non-zero `offset`
-  (`brar.py:38`). `test_the_symmetric_reparametrisation_is_rank_identical`
+  history guard still differs by one bar. The original offset and
+  infinity differences measured in `docs/measure_g191_110.py` were
+  fixed in #601. `test_the_symmetric_reparametrisation_is_rank_identical`
   pins the other half: `100*up/(up+down)` is Spearman 1.0 against this
   column, so the ratio-vs-RSI choice of scale is invisible to anything
   mining ranks.
@@ -73,7 +71,7 @@ What these pin, in order of how much it would hurt to lose:
 * THE VANISHING DENOMINATOR, which is where this column hides information:
   an unbroken 20-bar run of gap-ups makes `SUM(MAX(0,C1-L),20)` exactly 0,
   the ratio `+inf`, and the output NaN -- an extreme reported as missing
-  data (`brar` leaves the `inf` in place instead, measured). One bar
+  data. One bar
   dipping below its prior close rescues exactly the windows containing it
   (10 of 40). A frozen frame is `0/0` with no `inf` at all, and an
   all-gap-down frame is exactly `0.0` on all 20 fired bars.
@@ -81,7 +79,7 @@ What these pin, in order of how much it would hurt to lose:
   default 20, `0 < length < 1` truncates to 0 and ships an ALL-NaN column
   named `G191_110_0` without raising, and `length=1` is legal and
   degenerate (1,045 of 1,500 fires).
-* Wiring: `Category`, the accessor, the column name `G191_110_20`.
+* Wiring: standalone use, the BR replacement, the column name `G191_110_20`.
 """
 import importlib
 import types
@@ -235,7 +233,7 @@ def test_the_rejected_tsmax_reading_is_a_different_column():
 def test_the_brar_scalar_placement_is_not_bit_identical():
     """Gate A reading 2, third parse: `(100 * SUM(up)) / SUM(down)` -- the
     scalar on the NUMERATOR, which is what the fork's own `brar` computes
-    (`brar.py:32-33`). Algebraically identical to the shipped
+    (`brar.py:33-34`). Algebraically identical to the shipped
     `100 * (SUM(up)/SUM(down))` and NOT identical in float64: measured
     Spearman 1.0, bit-equal on 927 of 1,480 bars, `max|diff|`
     5.684341886080802e-14 (one ulp at this column's maximum; 4 ulp allowed,
@@ -380,7 +378,7 @@ def test_misaligned_inputs_raise():
 
 def test_it_restates_brar_br_at_the_same_length():
     """THE fact this port lives or dies on. `brar`'s `BR` is this formula
-    (`pandas_ta/momentum/brar.py:23-33`): `MAX(0, .)` spelled as
+    (`pandas_ta/momentum/brar.py:24-34`): `MAX(0, .)` spelled as
     `non_zero_range` plus a negative-clip, the scalar on the numerator, and
     a default length of 26. At the SAME length the two are the same column:
     measured Spearman 1.0, `max|diff|` 5.684341886080802e-14, bit-equal on
@@ -547,7 +545,7 @@ def test_a_positive_offset_only_delays_and_is_the_forks_convention():
     later, with nothing else moved, and `offset=-2` is exactly the default
     shifted two bars EARLIER -- i.e. the look-ahead is the caller's
     explicit request, not a property of the formula, and the Gate B sweep
-    above covers the default `offset=0` the registry uses."""
+    above covers the default `offset=0`."""
     high, low, close, _ = _walk(400)
     base = g191_110(high, low, close)
     later = g191_110(high, low, close, offset=2)
@@ -724,17 +722,14 @@ def test_a_nan_in_an_input_empties_one_window_and_displaces_nothing():
 # ---------------------------------------------------------------- wiring
 
 
-def test_name_registration_and_accessor():
+def test_standalone_ratio_and_brar_replacement():
     high, low, close, open_ = _walk(400)
     df = pd.DataFrame({"open": open_, "high": high, "low": low,
                        "close": close})
-    assert "g191_110" in ta.Category["momentum"]
-    out = df.ta.g191_110()
+    assert "g191_110" not in ta.Category["momentum"]
+    assert not hasattr(df.ta, "g191_110")
+    out = g191_110(high, low, close)
     assert out.name == "G191_110_20"
-    pd.testing.assert_series_equal(out, g191_110(high, low, close))
-    # the tunable kwarg forwarded under its own name -- the "supertrend
-    # failure mode" (CLAUDE.md) that `hasattr` cannot see.
-    renamed = df.ta.g191_110(length=9)
-    assert renamed.name == "G191_110_9"
-    pd.testing.assert_series_equal(renamed, g191_110(high, low, close,
-                                                     length=9))
+    pd.testing.assert_series_equal(df.ta.brar(length=20)["BR_20"], out,
+                                   check_names=False)
+    assert g191_110(high, low, close, length=9).name == "G191_110_9"

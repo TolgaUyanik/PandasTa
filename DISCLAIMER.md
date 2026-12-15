@@ -14,7 +14,7 @@ imzalanacak yatırım danışmanlığı sözleşmesi çerçevesinde sunulur. (Th
 
 **No warranty.** The software is provided "as is", without warranty of any kind, as stated in
 the [MIT License](LICENSE) and, for the MPL-2.0 files listed in [NOTICE](NOTICE), the Mozilla
-Public License 2.0. NOTICE also lists files whose source licence is not yet verified.
+Public License 2.0. NOTICE also lists a file whose source licence is unknown.
 Indicators may contain errors, may differ from the sources they implement, and may change
 between versions; a column's values can change under the same name when a bug is fixed. Check
 every result yourself before relying on it.

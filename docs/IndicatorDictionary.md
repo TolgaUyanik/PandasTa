@@ -36,7 +36,7 @@ Three sets are all true of this package and are easy to confuse:
 |---|---|
 | registered in `Category` | the headline set: exactly what `df.ta.strategy()` and the category runs sweep; the category tables below list it |
 | callable as `df.ta.<name>()` | adds `beta`, `ht_trendline`, `hwma`, `mama`, `sarext`, `up_and_down_volume`, `volume_delta`, `vp`, which have an accessor but no `Category` entry, so a strategy run skips them |
-| callable as `ta.<name>()` only | `drawdown`, `ma` — no accessor either; call and join the result yourself |
+| callable as `ta.<name>()` only | `drawdown`, `g191_110`, `ma` — no accessor either; call and join the result yourself |
 
 No counts are printed here (#331: a retyped or generated total is a line every port rewrites). Count from the package: `python -c "import pandas_ta as ta; print(sum(map(len, ta.Category.values())))"`.
 
@@ -51,11 +51,13 @@ No counts are printed here (#331: a retyped or generated total is a line every p
 | `cdl_z` | O/H/L/C | `length=None`, `full=None`, `ddof=None` | `open_Z_30_1` SF<br>`high_Z_30_1` SF<br>`low_Z_30_1` SF<br>`close_Z_30_1` SF | 29 | Normalizes OHLC Candles with a rolling Z Score. |
 | `clv_abs` | H/L/C | `length=None` | `CLVABS_14` SF | 13 | The trailing simple mean of the absolute close location value: how far, on average, each bar's close sat from the middle of its own range, ignoring… |
 | `ha` | O/H/L/C | — | `HA_open` PX<br>`HA_high` PX<br>`HA_low` PX<br>`HA_close` PX<br>`HA_high_DIST_PCT` SF | 0 | The Heikin-Ashi technique averages price data to create a Japanese candlestick chart that filters out market noise. Heikin-Ashi charts, developed by… |
+| `ovlp` | H/L | — | `OVLP_1` SF | 1 | The share of the current bar's high-low range that lies inside the previous bar's high-low range. 1 = the bar sits fully inside the previous bar… |
 | `rd_gap_fill` | O/H/L/C | `min_gap=None` | `RD_GAP_FILL_0.3` BIN | 1 | Per-bar signed flag for an overnight gap -- `open` vs the prior `close`, at least `min_gap` in magnitude -- whose own bar's high/low touches back to… |
 | `rd_horseshoe` | O/H/L/C | — | `RD_HORSESHOE` BIN | 3 | A 4-bar signed formation from a Reddit post (r/Daytrading, tier 4, untested by the poster): bullish is Red-Green-Red-Green with the two middle bars'… |
 | `rd_outside_bar` | H/L | — | `RD_OUTSIDE_BAR` BIN | 1 | An Outside Bar is a bar whose range engulfs the prior bar's range on both sides: its high exceeds the prior high AND its low undercuts the prior low.… |
 | `rd_uwick_atr` | O/H/L/C | `length=None` | `RD_UWICK_ATR` SF | 5 | The current bar's upper wick (`high` minus the body top), divided by a Wilder-smoothed Average True Range -- a scale-free read of how far price… |
 | `rd_wick_pressure_10` | O/H/L/C | `length=None` | `RD_WICK_PRESSURE_10` SF | 9 | Trailing sum of lower wicks on bear (red) candles minus the trailing sum of upper wicks on bull (green) candles, divided by the trailing sum of… |
+| `shockstate` | H/L/C | `k=None`, `zone=None`, `atr_length=None`, `atr_lag=None` | `SHOCKSTATE_UP_HI` BIN<br>`SHOCKSTATE_UP_LO` CONST<br>`SHOCKSTATE_DN_HI` CONST<br>`SHOCKSTATE_DN_LO` CONST | 90 | Four 0/1 flags for a close-to-close move larger than `k` times a lagged 60-bar simple-mean True Range ("a shock"), split by direction (up/down) and… |
 
 ## cycles
 
@@ -106,7 +108,6 @@ No counts are printed here (#331: a retyped or generated total is a line every p
 | `g191_003` | H/L/C | `length=None` | `G191_003_6` SF | 6 | Guotai Junan's (2017, "GTJA191") alpha `#3`, per issue #79. Each bar contributes the distance from its close to a DIRECTIONAL reference price: on an… |
 | `g191_022` | C | `bias_length=None`, `delay_length=None`, `smooth_length=None`, `smooth_weight=None` | `G191_022_6_3_12_1` SF | 19 | Guotai Junan's (2017, "GTJA191") alpha `#22`, per issue #82. The 6-day bias `(close - MEAN(close,6)) / MEAN(close,6)` -- where today's close sits… |
 | `g191_093` | O/L/C | `length=None` | `G191_093_20` SF | 20 | Guotai Junan's (2017, "GTJA191") alpha `#93`, per issue #62. On days the open did not fall from the prior day's open, contributes zero; on days it… |
-| `g191_110` | H/L/C | `length=None` | `G191_110_20` SF | 20 | Guotai Junan's (2017, "GTJA191") alpha `#110`, per issue #84. Over a trailing window, the total distance highs reached ABOVE the prior close divided… |
 | `g191_129` | C | `length=None` | `G191_129_12` SF | 12 | Guotai Junan's (2017, "GTJA191") alpha `#129`, per issue #75. On a down day (close below the prior close), the bar contributes the MAGNITUDE of its… |
 | `g191_146` | C | `smooth1_length=None`, `smooth1_weight=None`, `mean_length=None`, `smooth2_length=None`, `smooth2_weight=None` | `G191_146_61_2_20_60_2` SF | 120 | Guotai Junan's (2017, "GTJA191") alpha `#146`, per issue #52. The daily return's deviation from its own slow GTJA-recursive average (the "return… |
 | `g191_152` | C | `delay_length=None`, `smooth1_length=None`, `smooth1_weight=None`, `fast_length=None`, `slow_length=None`, `smooth2_length=None`, `smooth2_weight=None` | `G191_152_9_9_1_12_26_9_1` SF | 52 | Guotai Junan's (2017, "GTJA191") alpha `#152`, per issue #66. The 9-day close ratio `C/C9` is lagged by a bar and smoothed with GTJA's own recursive… |
@@ -126,14 +127,15 @@ No counts are printed here (#331: a retyped or generated total is a line every p
 | `lrsi` | C | `length=None`, `gamma=None` | `LRSI_14` SF | 0 | The Laguerre RSI is a modified RSI indicator that uses Laguerre polynomials to reduce lag and provide earlier signals. It adapts to price changes… |
 | `macd` | C | `fast=None`, `slow=None`, `signal=None` | `MACD_12_26_9` PX<br>`MACDh_12_26_9` PX<br>`MACDs_12_26_9` PX | 33 | The MACD is a popular indicator to that is used to identify a security's trend. While APO and MACD are the same calculation, MACD also returns two… |
 | `macd_area_divergence` | H/L/C | `fast_len=None`, `mid_len=None`, `slow_len=None`, `macd_fast=None`, `macd_slow=None`, `macd_signal=None`, `shrink=None` | `MADIV_TOP_20_60_120` CONST<br>`MADIV_BOT_20_60_120` CONST<br>`MADIV_BULL_AREA_R_20_60_120` ??<br>`MADIV_BEAR_AREA_R_20_60_120` ??<br>`MADIV_BULL_PX_R_20_60_120` ??<br>`MADIV_BEAR_PX_R_20_60_120` ?? | 0 | A SEGMENT-ACCUMULATION divergence detector, structurally different from the classic pivot-pair kind. |
+| `macdhdiv` | H/L/C | `fast=None`, `slow=None`, `signal=None`, `min_gap=None`, `max_gap=None`, `max_depth=None` | `MACDHDIV_12_26_9` BIN<br>`MACDHDIV_DEPTH` ??<br>`MACDHDIV_STRICT` BIN | 118 | A causal flag for Elder's classic MACD-Histogram divergence, the depth of the second extreme relative to the first, and a strict variant that adds… |
 | `mom` | C | `length=None` | `MOM_10` PX | 10 | Momentum is an indicator used to measure a security's speed (or strength) of movement. Or simply the change in price. |
+| `obtr` | H/L/C | `signal=None`, `atr_length=None` | `OBTR_9_14` SF | 14 | Whether recent bars' true ranges came mostly on up-closes or on down-closes: the gap between Bierovic's on-balance true range line and its 9-bar EMA… |
 | `osap_intmom` | C | `near_length=None`, `far_length=None` | `INTMOM_126_252` SF | 252 | Intermediate momentum, as asked for by issue #40: the issue names it `IntMom` in the Open Source Asset Pricing (OSAP) SignalDoc (Chen & Zimmermann)… |
 | `osap_lrrev` | — | — | ⚠ no frame/series returned | — | De Bondt & Thaler's (1985) long-run overreaction/reversal effect, as asked for by issue… |
 | `osap_mrrev` | C | `near_length=None`, `far_length=None` | `MRREV_252_378` SF | 378 | A medium-run reversal effect, as asked for by issue #37: the issue names it `MRreversal` in the Open Source Asset Pricing (OSAP) SignalDoc (Chen &… |
 | `ovn_split` | O/C | `length=None` | `OVNSUM_21` SF<br>`INTSUM_21` SF<br>`OVNINTDIFF_21` SF | 21 | Splits each bar's move into two legs and sums each over a trailing window: the OVERNIGHT leg (yesterday's close to today's open) and the INTRADAY leg… |
 | `pfe` | C | `length=None`, `smooth=None` | `PFE_10_5` SF | 10 | Hans Hannula's PFE (Technical Analysis of Stocks & Commodities, Jan 1994): the straight-line distance between the first and last bar of a window over… |
 | `pgo` | H/L/C | `length=None` | `PGO_14` SF | 14 | The Pretty Good Oscillator indicator was created by Mark Johnson to measure the distance of the current close from its N-day Simple Moving Average,… |
-| `po` | C | `length=None` | `PO_14` PX | 13 | The Projection Oscillator measures the percentage deviation of price from its linear regression trend line. It helps identify overbought and oversold… |
 | `ppo` | C | `fast=None`, `slow=None`, `signal=None`, `scalar=None` | `PPO_12_26_9` SF<br>`PPOh_12_26_9` SF<br>`PPOs_12_26_9` SF | 25 | The Percentage Price Oscillator is similar to MACD in measuring momentum. |
 | `psl` | O/C | `length=None`, `scalar=None`, `drift=None` | `PSL_12` SF | 11 | The Psychological Line is an oscillator-type indicator that compares the number of the rising periods to the total number of periods. In other words,… |
 | `pvo` | V | `fast=None`, `slow=None`, `signal=None`, `scalar=None` | `PVO_12_26_9` SF<br>`PVOh_12_26_9` SF<br>`PVOs_12_26_9` SF | 25 | Percentage Volume Oscillator is a Momentum Oscillator for Volume. |
@@ -145,6 +147,7 @@ No counts are printed here (#331: a retyped or generated total is a line every p
 | `rsi_divergence` | H/L/C | `rsi_length=None`, `pivot_left=None`, `pivot_right=None`, `min_lookback=None`, `max_lookback=None`, `rsi_oversold=None`, `rsi_overbought=None` | `RSIDIV_BULL_14_4_4` BIN<br>`RSIDIV_BEAR_14_4_4` CONST | 0 | Classic RSI/price divergence: a confirmed price pivot low that undercuts the PRIOR pivot low (a lower low) while RSI at that same pivot bar sits… |
 | `rsx` | C | `length=None`, `drift=None` | `RSX_14` SF | 13 | The Relative Strength Xtra is based on the popular RSI indicator and inspired by the work Jurik Research. The code implemented is based on published… |
 | `rvgi` | O/H/L/C | `length=None`, `swma_length=None` | `RVGI_14_4` SF<br>`RVGIs_14_4` SF | 19 | The Relative Vigor Index attempts to measure the strength of a trend relative to its closing price to its trading range. It is based on the belief… |
+| `seasons` | C | `fast=None`, `slow=None`, `signal=None` | `SEASON_12_26_9` ORD | 34 | Alexander Elder's four-phase read of an oscillator's slope and side of its centre line, from *The New Trading for a Living* (Wiley, 2014), chapter… |
 | `sk_fcb_pos` | H/L/C | — | `SK_FCB_POS_2` SF | 10 | Where close sits between the last confirmed fractal low and the last confirmed fractal high: 0 at the lower band, 1 at the upper band. |
 | `sk_rocwb_ratio` | C | `length=None`, `band_length=None` | `SK_ROCWB_RATIO_20_5` SF | 24 | The 20-bar Rate of Change divided by the root mean square of its own last 5 readings: today's move against how big recent moves have been. |
 | `slope` | C | `length=None`, `as_angle=None`, `to_degrees=None`, `vertical=None` | `SLOPE_1` PX | 1 | Returns the slope of a series of length n. Can convert the slope to angle. Default: slope. |
@@ -161,9 +164,10 @@ No counts are printed here (#331: a retyped or generated total is a line every p
 | `trix` | C | `length=None`, `signal=None`, `scalar=None`, `drift=None` | `TRIX_30_9` SF<br>`TRIXs_30_9` SF | 38 | TRIX is a momentum oscillator to identify divergences. |
 | `trixh` | C | `length=None`, `signal=None`, `scalar=None`, `drift=None` | `TRIX_18_9` SF<br>`TRIXs_18_9` SF<br>`TRIXh_18_9` SF | 26 | TRIX Histogram extends the TRIX indicator by adding a signal line and histogram. The histogram represents the difference between TRIX and its signal… |
 | `tsi` | C | `fast=None`, `slow=None`, `scalar=None`, `drift=None` | `TSI_13_25` SF | 24 | The True Strength Index is a momentum indicator used to identify short-term swings while in the direction of the trend as well as determining… |
+| `tsmomv` | C | `length1=None`, `length2=None`, `length3=None` | `TSMOMV_63_126_252` SF | 252 | Issue #475. Equal-weighted vote of the sign of the 3-, 6- and 12-trading-month (63-, 126- and 252-bar) returns, after the trend-following… |
 | `uo` | H/L/C | `fast=None`, `medium=None`, `slow=None`, `fast_w=None`, `medium_w=None`, `slow_w=None`, `drift=None` | `UO_7_14_28` SF | 27 | The Ultimate Oscillator is a momentum indicator over three different periods. It attempts to correct false divergence trading signals. |
 | `vwd` | H/L/C | — | `VWD_7_14` SF | 13 | The percent gap of the 14-bar SMA over the 7-bar EMA, times the bar's close location and its 14-bar mean absolute value. |
-| `vwmacd` | C/V | `fast=None`, `slow=None`, `signal=None` | `VWMACD_12_26_9` PX<br>`VWMACDh_12_26_9` PX<br>`VWMACDs_12_26_9` PX | 33 | Volume Weighted MACD is a variation of the traditional MACD that incorporates volume into the calculation. It uses Volume Weighted Moving Averages… |
+| `vwmacd` | C/V | `fast=None`, `slow=None`, `signal=None` | `VWMACD_12_26_9` PX<br>`VWMACDh_12_26_9` PX<br>`VWMACDs_12_26_9` PX | 33 | Buff Dormeier's Volume-Weighted MACD: Appel's MACD with the two exponential averages replaced by volume-weighted moving averages. The signal line… |
 | `wavetrend` | H/L/C | `n1=None`, `n2=None` | `WAVETREND` SF<br>`WAVETREND_SIGNAL` SF<br>`WAVETREND_CROSS` BIN<br>`WT1` SF<br>`WT2` SF | 12 | A momentum oscillator based on exponential smoothing of the typical price deviation. Returns both the legacy (n1/n2) and confirmed (fixed params)… |
 | `willr` | H/L/C | `length=None` | `WILLR_14` SF | 13 | William's Percent R is a momentum oscillator similar to the RSI that attempts to identify overbought and oversold conditions. |
 | `wpo` | H/C | `length=None` | `WPO_14` SF | 13 | Reads an implied cycle period off how far the previous close sat inside the current bar's high, via `2*pi / asin(close[1] / high)`, then signs it by… |
@@ -176,6 +180,7 @@ No counts are printed here (#331: a retyped or generated total is a line every p
 | `bpress` | C | `length=None` | `BPRESS_500` SF | 499 | Licence of the source script: MPL-2.0 (its header), (c) BorisTheBlade687; this file is MPL-2.0 (see NOTICE). |
 | `dema` | C | `length=None` | `DEMA_10` PX | 9 | The Double Exponential Moving Average attempts to a smoother average with less lag than the normal Exponential Moving Average (EMA). |
 | `dema2` | C | `length=None` | `DEMA2_10` PX | 0 | TradingView `ta.dema2()` -- DEMA built on the source-seeded, per-bar-length `ema2` instead of the SMA-seeded `ema`. Finite from bar 0 where `dema`… |
+| `elder_envelope` | H/L/C | `length=None`, `window=None`, `coverage=None` | `ENVK_22_100` SF | 120 | How wide an empirically calibrated EMA envelope is, as a fraction of price (`ENVK`). Not a fixed multiple: it is the 95th percentile of each bar's… |
 | `ema` | C | `length=None` | `EMA_10` PX | 9 | The Exponential Moving Average is more responsive moving average compared to the Simple Moving Average (SMA). The weights are determined by alpha… |
 | `ema2` | C | `length=None` | `EMA2_10` PX | 0 | TradingView `ta.ema2()` -- an EMA whose `length` may vary bar by bar and whose recursion is seeded with the source rather than with an SMA, so it… |
 | `ema_align` | C | — | `EMA_ALIGN_BULL` ORD<br>`EMA_ALIGN_BEAR` ORD | 0 | Counts how many of the EMA(9), EMA(21), EMA(50), EMA(100), EMA(200) relationships are aligned bullishly or bearishly. The result is an integer 0-4… |
@@ -226,9 +231,11 @@ No counts are printed here (#331: a retyped or generated total is a line every p
 
 | indicator | inputs | params (defaults) | outputs — ML form | warm-up | what it measures |
 |---|---|---|---|---|---|
+| `basedepth` | H/L | `length=None` | `BASEDEPTH_35` SF | 34 | The largest decline from a high to a later low, as a fraction of that high, inside the trailing `length`-bar window (the current bar included). The… |
 | `drawdown` *(standalone)* | C | — | `DD` PX<br>`DD_PCT` SF<br>`DD_LOG` SF | 0 | Drawdown is a peak-to-trough decline during a specific period for an investment, trading account, or fund. It is usually quoted as the percentage… |
 | `log_return` | C | `length=None`, `cumulative=False` | `LOGRET_1` SF | 1 | Calculates the logarithmic return of a Series. See also: help(df.ta.log_return) for additional **kwargs a valid 'df'. |
 | `max_return` | C | `length=None` | `MAXRET_21` SF | 21 | The largest one-bar simple return over the last `length` bars, the current bar included. Stocks with a recent extreme up-day (lottery-like payoffs)… |
+| `maxk` | C | `length=None`, `k=None` | `MAXK_21_5` SF | 21 | The average of the `k` largest one-bar simple returns over the last `length` bars, the current bar included: one outlier day no longer sets the whole… |
 | `mtd_ret` | O/C | — | `MTD_RET` SF | 0 | The return from the open of the month's first bar to this bar's close, as a fraction. Resets on each month's first bar, so on an ascending index the… |
 | `percent_return` | C | `length=None`, `cumulative=False` | `PCTRET_1` SF | 1 | Calculates the percent return of a Series. See also: help(df.ta.percent_return) for additional **kwargs a valid 'df'. |
 | `qtd_ret` | O/C | — | `QTD_RET` SF | 0 | The return from the open of the quarter's first bar to this bar's close, as a fraction. Resets on each quarter's first bar, so on an ascending index… |
@@ -240,7 +247,12 @@ No counts are printed here (#331: a retyped or generated total is a line every p
 
 | indicator | inputs | params (defaults) | outputs — ML form | warm-up | what it measures |
 |---|---|---|---|---|---|
+| `adnorm_100` | C | `length=None` | `ADNORM_100` SF | 100 | How far the last `length` daily log returns are from a normal distribution, weighting the whole empirical CDF rather than one point of it, so tails,… |
 | `arch_lm` | C | `length=None` | `ARCHLM_100` SF | 100 | Engle's Lagrange-multiplier test for autoregressive conditional heteroskedasticity, over a rolling window of one-bar returns: regress the squared… |
+| `atten_100` | C | `length=None` | `ATTEN_100` SF | 99 | How irregular the spacing between swing highs and swing lows is, over the trailing `length` log closes: low when swings arrive at a few fixed… |
+| `bocpd` | C | — | `BOCPD_P5` SF<br>`BOCPD_RL` SF | 20 | How likely a regime change just happened in the log-return series, and how long the current regime has probably lasted, from Adams and MacKay's… |
+| `bubbleen_100` | C | `length=None` | `BUBBLEEN_100_6` SF | 100 | How much the spread of "how disordered is each 6-return vector" changes when the vector grows by one more return, over the trailing `length` log… |
+| `burst_250` | C | `length=None` | `BURST_250` SF | 250 | Whether big moves in the trailing `length`-return window arrive at regular spacing (-1), like a Poisson process (about 0), or in bursts (toward +1).… |
 | `c22_acf_first_min` | C | `length=None` | `C22ACFFIRSTMIN_100` ORD | 100 | Over the last `length` daily simple returns, read the sample autocorrelation at every lag `0 .. length - 1` and report the SMALLEST lag `k >= 1`… |
 | `c22_ami2` | C | `length=None` | `C22AMI2_100` SF | 100 | How much the bin a return falls into tells you about the bin the return TWO bars later falls into: cut the last `length` daily returns into 5 even… |
 | `c22_ami_timescale` | C | `length=None` | `C22AMITIMESCALE_100` ORD | 100 | How soon the last `length` daily returns stop looking like their own lagged copy: for each lag 1 .. 40, correlate the window with itself shifted by… |
@@ -256,50 +268,79 @@ No counts are printed here (#331: a retyped or generated total is a line every p
 | `c22_outlier_timing_pos` | C | `length=None` | `C22OUTLIERTIMINGPOS_100` SF | 100 | Z-score the last `length` daily returns (no negation), so the window's most strongly POSITIVE returns read as `y`'s largest values. Sweep a threshold… |
 | `c22_periodicity` | C | `length=None` | `C22PERIODICITY_100` ORD | 100 | The period of the last `length` daily returns, read the way Wang, Wirth and Wang (2007) read one: z-score the window, detrend it with a single-knot… |
 | `c22_stretch_decreasing` | C | `length=None` | `C22STRETCHDEC_100` ORD | 100 | How long the recent returns kept falling, one after another: take the `length` trailing simple returns, mark every bar whose return is STRICTLY below… |
+| `c22_trev` | C | `length=None` | `C22TREV_100` SF | 100 | Z-score the last `length` daily simple returns and report the mean CUBE of the window's consecutive (lag-1) z-score differences -- positive when… |
 | `c22_whiten_timescale` | C | `length=None` | `C22WHITENTIMESCALE_100` SF | 100 | Over the last `length` daily simple returns, take the first difference (the residual of a trivial "forecast the previous value" predictor) and report… |
+| `clmx` | C/V | `length=None` | `CLMX_VOL_120` SF | 121 | Today's volume against the largest prior volume, over the trailing `length` bars before today (today excluded from the window). |
+| `corrdim_100` | C | — | `CORRDIM_100` SF | 100 | How fast the fraction of close pairs of delay-embedded return patterns grows with the radius, over a 100-return window: the OLS slope of ln C(r) on… |
 | `covariance` | C | `other=None`, `length=None`, `ddof=None` | `COV_30_1` SF | 30 | The trailing covariance of two series over `length` bars. The two-series counterpart of `variance`, and the unnormalised counterpart of `correlation`. |
 | `cusum` | C | `length=None` | `CUSUM_100` SF | 100 | The largest standardised rise of log price over any earlier reference bar in a rolling window: for each reference bar n, the log change from n to the… |
 | `diff1_pacf5` | C | `length=None` | `DIFF1PACF5_100` SF | 99 | The sum of the squares of partial-autocorrelation lags 1-5 of the rolling window's log returns, via the Durbin-Levinson recursion on the window's own… |
 | `diff2_acf1` | C | `length=None` | `DIFF2ACF1_100` SF | 99 | The lag-1 autocorrelation of the twice-differenced log close over a rolling window: difference log price once to get log returns, again to get the… |
+| `dispen_100_2_6` | C | — | `DISPEN_100_2_6` SF | 100 | How evenly consecutive pairs of Gaussian-mapped return sizes spread over 36 amplitude-class pairs, over a trailing 100-return window: low means the… |
+| `disten_100_2` | C | — | `DISTEN_100_2` SF | 100 | How evenly the Chebyshev distances between all pairs of 2-bar return states spread over their own range, over a trailing 100-return window: low means… |
 | `entlz` | C | `length=None`, `base=None` | `ENTLZ_20` SF | 20 | AFML ch. 18 "Entropy Features" encodes returns as a symbol sequence (sign, or k quantile bins) and estimates its entropy over a rolling window; low… |
 | `entropy` | C | `length=None`, `base=None` | `ENTP_10` SF | 18 | Introduced by Claude Shannon in 1948, entropy measures the unpredictability of the data, or equivalently, of its average information. A die has… |
+| `eta_60` | C | `length=None` | `ETA_60` SF | 59 | How jumpy the last `length` log closes are step to step compared with how widely they spread around their own mean: the mean squared one-bar… |
 | `ffd` | C | `d=None`, `threshold=None` | `FFD_0.4_0.0001` SF | 281 | A rolling linear filter of log price that keeps more memory than a one-bar return: `FFD_t = sum_{k=0}^{W-1} w_k * y_{t-k}`, where `y = log(close /… |
 | `firstzero_ac` | C | `length=None` | `FIRSTZEROAC_100` ORD | 100 | Over a rolling window of one-bar returns, take the sample autocorrelation at every lag 1 .. length - 1 and report the first lag whose autocorrelation… |
 | `flat_spots` | C | `length=None` | `FLATSPOTS_100` CONST | 99 | Over a rolling window of closes, split the window into 10 equal-size chunks and, inside each chunk, find the longest run of consecutive bars whose… |
+| `fpr_mid20_100` | C | `length=None` | `FPR_MID20_100` SF | 100 | How peaked the last `length` daily log returns are: the width of the middle 20% of returns (Q60 - Q40) over the width of the 5%-95% span (Q95 - Q05).… |
 | `g191_026` | H/L/C | `mean_length=None`, `corr_length=None`, `lag=None` | `G191_026_7_230_5` SF | 234 | Guotai Junan's (2017, "GTJA191") alpha `#26`, per issue #56. A mean-reversion gap (how far the close sits below its own trailing 7-bar average, as a… |
 | `g191_044` | H/L/C/V | `mean_v_length=None`, `corr_length=None`, `decay1_length=None`, `tsrank1_length=None`, `delta_length=None`, `decay2_length=None`, `tsrank2_length=None` | `G191_044_10_7_6_4_3_10_15` SF | 26 | Guotai Junan's (2017, "GTJA191") alpha `#44`, per issue #60. Sums two time-series percentile ranks: how unusually high the (6-bar decay-smoothed)… |
 | `g191_165` | C | `length=None` | `G191_165_48` SF | 47 | Guotai Junan's (2017, "GTJA191") alpha `#165`, per issue #55. The classical rescaled-range (R/S) statistic (Hurst 1951) over a trailing window: the… |
 | `g191_189` | C | `mean_length=None`, `mad_length=None` | `G191_189_6_6` SF | 10 | Guotai Junan's (2017, "GTJA191") alpha `#189`, per issue #61. Builds a rolling mean of `close`, takes the per-bar absolute deviation of `close` from… |
 | `g191_190` | C | `length=None` | `G191_190_20` SF | 38 | Guotai Junan's (2017, "GTJA191") alpha `#190`, per issue #59. Splits a trailing 20-bar window into days whose one-bar return beat the window's own… |
 | `halflife` | C | `length=None` | `HLIFE_100` SF | 100 | How many bars a deviation from the window's mean level takes to halve, if price is mean-reverting: regress the one-bar change dP_t on the previous… |
+| `hill_250` | C | — | `HILL_250_UP` SF<br>`HILL_250_LO` SF<br>`HILL_250_ABS` SF<br>`HILL_250_ASYM` SF | 250 | How heavy the tails of the last 250 log returns are, from the largest 5-10% of moves only, upper and lower separately: Hill's (1975) estimator of the… |
+| `hjorthcx_60` | C | `length=None` | `HJORTHCX_60` SF | 60 | How much the SHAPE of the last `length` log returns changes from step to step, relative to its own change rate -- Hjorth's (1970) complexity, as… |
+| `hjorthmob_60` | C | `length=None` | `HJORTHMOB_60` SF | 60 | How choppy the last `length` log closes are around their own trend line, relative to how much that trend line itself has moved -- Hjorth's (1970)… |
+| `hlz_100` | C | — | `HLZ_100` SF | 99 | The z-score of price against its own moving average, where the averaging length is re-fit every bar as the rounded half-life of mean reversion. |
+| `hurstrs_100` | C | `length=None` | `HURSTRS_100` SF | 100 | The persistence exponent of log returns over a trailing window: how fast the range of cumulated mean-adjusted deviations grows with the sub-series… |
 | `ie_asym` | C | `length=None`, `mult=None` | `IEASYM_260_2.0` SF | 260 | The empirical form of Jiang, Wu, Zhu and Chen's distribution-based return asymmetry measure (as described in Quantpedia strategy #0664, "Return… |
+| `incren_100_2_2` | C | — | `INCREN_100_2_2` SF | 99 | How varied the sign-and-relative-size shapes of consecutive pairs of daily moves are, over 100 closes: low means the same few shapes repeat, high… |
 | `kpss` | C | `length=None` | `KPSS_100` SF | 99 | The Kwiatkowski-Phillips-Schmidt-Shin statistic of log price over a rolling window, under the trend-stationary null: regress log price on a constant… |
 | `kurtosis` | C | `length=None` | `KURT_30` SF | 29 | Sources: |
 | `lean_hurst_100` | C | `length=None`, `max_lag=None` | `LEAN_HURST_100_20` SF | 99 | How fast the spread of a log-price move grows with the horizon it is measured over. Inside a rolling window of `length` closes, take the lagged… |
 | `lean_tdd_20` | C | `length=None` | `LEAN_TDD_20` SF | 20 | How large the recent shortfalls below a target return were, in return units. Inside a rolling window of `length` simple returns, replace every return… |
+| `levcorr_250` | C | — | `LEVCORR_250` SF | 250 | Whether down moves in the last 250 days were followed by large moves (negative correlation) or up moves were (positive), averaged over lags 1 to 5. |
 | `level_shift_idx` | C | `length=None` | `LEVELSHIFTIDX_100` SF | 99 | Where, inside a rolling window of log close, the biggest jump between two consecutive 20-bar means sits -- scaled to [0, 1], with 1 meaning the jump… |
 | `level_shift_size` | C | `length=None` | `LEVELSHIFTSIZE_100` SF | 99 | The biggest jump between two consecutive 20-bar means inside a rolling window of log close -- `max /mean(w) - mean(w+1)/` over sliding 20-bar… |
 | `lot_zeroret_60` | C | `length=None` | `LOT_ZERORET_60` CONST | 60 | Share of zero-return days, as asked for by issue #39: Lesmond, Ogden & Trzcinka (1999, RFS) use the proportion of zero daily returns over a trailing… |
 | `lumpiness` | C | `length=None` | `LUMPINESS_100` SF | 100 | How unevenly variance is spread inside a rolling window of one-bar returns: z-score the window's returns, split them into tiles, take each tile's… |
+| `lyapr_100` | C | `length=None` | `LYAPR_100` SF | 100 | The average exponential rate at which nearby delay-embedded return patterns diverge over the next `trajectory_len - 1` bars, estimated over a… |
 | `mad` | C | `length=None` | `MAD_30` PX | 29 | Sources: |
+| `medbrp_60` | C | — | `MEDBRP_60` SF | 59 | What share of the last 60 log closes sit close to the window's own median, with "close" measured as a tenth of the window's own high-low range. A… |
 | `median` | C | `length=None` | `MEDIAN_30` PX | 29 | Rolling Median of over 'n' periods. Sibling of a Simple Moving Average. |
 | `median_ad_hl2` | H/L/C | `length=None` | `MEDIANAD_HL2_5` SF | 4 | Source: jesse (MIT), `median_ad.py`: `scipy.stats.median_abs_deviation(hl2, window)`. scipy's function with its default `scale=1.0` is the plain,… |
+| `mfhurst_dh_100` | C | `length=None` | `MFHURST_DH_100` SF | 100 | How differently small and large log-close moves scale with the horizon, over a trailing window of `length` returns. For each lag d in a fixed grid… |
+| `mpdisc_250` | C | — | `MPDISC_250_10` SF | 249 | How well the shape of the last 10 log closes has already occurred earlier in the last 250 bars. Low means no earlier analogue -- a discord, in… |
 | `nm_mmi_250` | C | `length=None` | `NM_MMI_250` SF | 250 | The share of a 250-return window's own moves that fall BACK toward the window's median rather than away from it: inside the window, for every pair of… |
 | `normalize` | C | `length=None` | `NORM_14` SF | 13 | Where the current value sits inside its own trailing range, on [0, 1]. 0 is the window low, 1 the window high. |
 | `osap_retskew_21` | C | `length=None` | `OSAP_RETSKEW_21` SF | 21 | Open Source Asset Pricing (Chen & Zimmermann) SignalDoc's `ReturnSkew` (Bali-Engle-Murray 2016, OSAP t 4.01): the sample skewness of a stock's daily… |
+| `otsu_60` | C | `length=None` | `OTSU_ETA2_60` SF<br>`OTSU_GAP_60` SF<br>`OTSU_LOWSHARE_60` SF | 59 | How cleanly the last `length` log closes fall into a low group and a high group (a step or a two-level range) versus one even spread. Sorts the… |
+| `polvar_100` | C | — | `POLVAR_100_LO` SF<br>`POLVAR_100_HI` SF | 99 | The probability of a run of D=4 consecutive "calm" steps (POLVAR_100_LO) or D=4 consecutive "large" steps (POLVAR_100_HI) in the last 99… |
 | `quantile` | C | `length=None`, `q=None` | `QTL_30_0.5` PX | 29 | Sources: |
+| `quantlg_250` | C | — | `QUANTLG_250_10` SF<br>`QUANTLG_250_90` SF<br>`QUANTLG_250_ASYM` SF | 250 | Whether the worst (QUANTLG_250_10) or the bottom-90%/complement-of-best (QUANTLG_250_90) returns of the last 250 cluster in time (positive) or… |
+| `rachev` | C | `length=None`, `alpha=None`, `beta=None` | `RACHEV_252_0.05_0.05` SF | 252 | The average of the best `alpha`-fraction of trailing returns divided by the size (absolute value) of the average of the worst `beta`-fraction, over a… |
 | `rank` | C | `lengths=None` | `RANK_5` SF<br>`RANK_10` SF | 9 | qlib Alpha158's `RANK$d = Rank($close, d)`: today's close ranked against the trailing `d` closes, as a fraction in (0, 1] (ties and the current bar… |
 | `rd_gap_fill_rate_60` | O/H/L/C | `length=None`, `min_gap=None` | `RD_GAP_FILL_RATE_60_0.3` SF | 59 | Trailing share of gaps -- `open` vs the prior `close`, at least `min_gap` in magnitude -- whose same bar's high/low touches back to the prior close.… |
 | `rd_knot_dslope_40` | C | `length=None`, `knot_margin=None` | `RD_KNOT_DSLOPE_40_5` SF | 39 | Over a trailing window of `length` bars of log close, fits a continuous one-knot piecewise-linear ("hinge") model for every candidate knot position… |
 | `rd_knot_pos_40` | C | `length=None`, `knot_margin=None` | `RD_KNOT_POS_40_5` SF | 39 | Over a trailing window of `length` bars of log close, fits a continuous one-knot piecewise-linear ("hinge") model for every candidate knot position… |
 | `rd_quadfit_resid_20` | C | `length=None` | `RD_QUADFIT_RESID_20` SF | 19 | Over a trailing window of `length` bars of log close, fits a 2nd-order polynomial (quadratic) by ordinary least squares and reports the LAST bar's… |
 | `rolling_sum` | C | `length=None` | `SUM_10` PX | 9 | The sliding sum of the last `length` values. |
+| `rough_vol_120` | C | `length=None`, `vv_length=None`, `max_lag=None` | `ROUGH_H_120` SF<br>`ROUGH_VV_60` SF | 120 | How rough the volatility path is over the last `length` bars, and how much that same log-volatility proxy varies over the last `vv_length` bars. |
+| `rqa_100_3` | C | — | `RQADET_100_3` SF | 99 | How much of the recurring path structure of the last 100 closes sits on diagonal lines: the path retraces an earlier path. |
+| `sadf` | C | `length=None`, `min_length=None` | `SADF_100_20` SF<br>`QADF_100_20` SF<br>`QADFD_100_20` SF<br>`CADFZ_100_20` SF | 99 | How explosive (bubble-like) the log price has been over the last `length` bars: the largest Augmented Dickey-Fuller t-statistic over every… |
+| `sampen_60` | C | — | `SAMPEN_60` SF | 60 | How rarely a return pattern that repeats for 2 bars (within a tolerance) keeps repeating for a 3rd, over a trailing 60-return window: low means… |
+| `sdfc_100` | C | `length=None`, `trim=None` | `SDFC_100_15` SF | 99 | The strongest evidence, inside the last `length` bars, that the log price switched from a random walk to an explosive path at some bar: the largest… |
 | `skew` | C | `length=None` | `SKEW_30` SF | 29 | Sources: |
+| `smt` | C | `length=None`, `min_length=None`, `phi=None` | `SMT_POLY1_100_20` SF<br>`SMT_POLY2_100_20` SF<br>`SMT_EXP_100_20` SF<br>`SMT_POW_100_20` SF | 99 | For the end bar t and every start bar t0 with n = t - t0 + 1 between `min_length` and `length` (81 start points at the defaults), fits one of four… |
 | `stability` | C | `length=None` | `STABILITY_100` SF | 100 | How concentrated a persistent directional run is inside a rolling window of one-bar returns: z-score the window's returns, split them into tiles,… |
 | `stdev` | C | `length=None`, `ddof=1` | `STDEV_30` PX | 29 | Sources: |
 | `stl_seasonal_strength` | C | `length=None` | `STLSEAS_100` SF | 99 | The strength of a 5-bar (trading-week) seasonal cycle in a rolling window of log close, from an STL (Seasonal-Trend decomposition using LOESS) fit of… |
 | `stl_spikiness` | C | `length=None` | `STLSPIKE_100` CONST | 99 | The variance of the leave-one-out residual variances of a rolling window of log close, from an STL (Seasonal-Trend decomposition using LOESS) fit of… |
 | `stl_trend_strength` | C | `length=None` | `STLTREND_100` SF | 99 | The strength of the trend component in a rolling window of log close, from an STL (Seasonal-Trend decomposition using LOESS) fit of the window with a… |
+| `svdent_60` | C | `length=None` | `SVDENT_60` SF | 60 | How many orthogonal directions share the energy of the trailing `length` log returns, read through a 3-column lag embedding: 0 means one direction… |
 | `tf_autocorr_1e_60` | C | `length=None` | `TFAUTOCORR1E_60` SF | 59 | How long the last `length` bars of log price stay correlated with themselves: take the window's adjusted autocorrelation at lags 1, 2, ... and report… |
 | `tf_centroid_20` | C | `length=None` | `TFCENTROID_20` SF | 20 | The energy-weighted mean position of the last `length` bars' simple returns, on a 0..1 time axis where 0 is the oldest bar in the window and 1 is the… |
 | `tf_dfa_100` | C | `length=None` | `TFDFA_100` SF | 100 | How the fluctuation of the last `length` returns grows with box size: above the iid centre of 0.63 is trending, below mean-reverting. Unbounded. |
@@ -325,6 +366,7 @@ No counts are printed here (#331: a retyped or generated total is a line every p
 | `ts_reoccur_20` | C | `length=None` | `TS_REOCCUR_20` CONST | 19 | Share of the last `length` closes that repeat inside the window. ⚠ EXACT price equality: a tick-grid feature, identically 0.0 on continuous prices.… |
 | `ts_strike_20` | C | `length=None` | `TS_STRIKE_20` ORD | 20 | How long the recent returns kept beating their own average: take the `length` trailing simple returns, mark the ones STRICTLY above that window's… |
 | `variance` | C | `length=None`, `ddof=None` | `VAR_30` PX2 | 29 | Sources: |
+| `visgr_100` | C | — | `VISGR_100_NVG` SF<br>`VISGR_100_HVG` SF | 99 | How many of the earlier 99 bars the newest close "sees" over a 100-bar window (natural visibility graph), and how structured the window of returns is… |
 | `zscore` | C | `length=None`, `std=None` | `Z_30` SF | 29 | Sources: |
 
 ## trend
@@ -380,6 +422,7 @@ No counts are printed here (#331: a retyped or generated total is a line every p
 | `rounding_cup` | C | `length=None`, `handle=None`, `curv_min=None`, `sym_tol=None`, `min_depth=None` | `CUP_CONF_BULL_40_10_0.6_0.1_0.05` BIN<br>`CUP_CONF_BEAR_40_10_0.6_0.1_0.05` BIN<br>`CUP_DEPTH_40_10_0.6_0.1_0.05` ??<br>`CUP_CURV_40_10_0.6_0.1_0.05` ??<br>`CUP_AGE_40_10_0.6_0.1_0.05` SF | 49 | The one member of this fork's chart-pattern family that is a CURVATURE statement rather than a pivot-sequence statement, which is exactly why… |
 | `sd_zone_pro` | H/L/C/V | `pivot_length=None`, `group=None`, `max_bar_dist=None`, `merge_tol_mult=None`, `atr_length=None`, `box_atr_mult=None`, `max_boxes=None`, `vol_length=None`, `merge_cross_side=None` | `SDZ_MASS_IMBALANCE_5_3` SF<br>`SDZ_NEAR_MASS_5_3` SF | 55 | Confirmed swing pivots are batched `group` at a time; each batch's summed volume is attached to a price shelf anchored at the batch's extreme pivot.… |
 | `short_run` | — | `fast`, `slow`, `length=None` | `SR_2` BIN | 0 | Indicator: Short Run |
+| `siderun_50` | C | — | `SIDERUN_50` SF | 49 | How many consecutive bars the close has stayed on the same side of its own 50-bar simple mean, signed positive above and negative below, scaled into… |
 | `smc_sweep` | O/H/L/C | `length=None`, `wick_mult=None` | `SMC_SWEEP_15_1.5` BIN | 0 | Price pokes through a rolling `length`-bar extreme, is rejected inside the same bar leaving a wick longer than `wick_mult` x the body, and closes… |
 | `sphinx_unicorn` | H/L/C | `swing=None`, `fvg_look=None`, `strict=None`, `need_disp=None`, `need_bpr=None`, `bpr_look=None`, `disp_min_pct=None`, `disp_ratio=None` | `SPHINX_ARM_BULL_2` BIN<br>`SPHINX_ARM_BEAR_2` BIN<br>`SPHINX_FIRE_BULL_2` BIN<br>`SPHINX_FIRE_BEAR_2` BIN<br>`SPHINX_DIST_BULL_2` SF<br>`SPHINX_DIST_BEAR_2` SF | 53 | An SMC/ICT "unicorn" setup detector: a confirmed swing pivot nested inside an OPPOSING-polarity Fair Value Gap (a swing LOW inside a bullish FVG for… |
 | `sr_corridor` | H/L/C | `pivot_left=None`, `pivot_right=None`, `atr_length=None`, `zone_atr=None`, `invalidation_atr=None`, `max_zones=None`, `max_edge_atr=None` | `SRCOR_WIDTH_ATR_8_5_0.6` SF | 38 | The signed gap between the nearest active resistance zone's BOTTOM edge and the nearest active support zone's TOP edge, expressed in ATR units.… |
@@ -423,6 +466,7 @@ No counts are printed here (#331: a retyped or generated total is a line every p
 | `g191_174` | C | `std_length=None`, `smooth_length=None`, `smooth_weight=None` | `G191_174_20_20_1` SF | 38 | Guotai Junan's (2017, "GTJA191") alpha `#174`, per issue #74. On each day the trailing `std_length`-bar rolling standard deviation of close is routed… |
 | `g191_188` | H/L | `smooth_length=None`, `smooth_weight=None` | `G191_188_11_2` SF | 10 | Guotai Junan's (2017, "GTJA191") alpha `#188`, per issue #83. Today's daily range (`high - low`) as a PERCENT DEVIATION from an EMA of that range --… |
 | `garman_klass` | O/H/L/C | `length=None` | `GKVOL_20` SF | 19 | A range-based volatility estimator using the full OHLC bar, more statistically efficient than a close-to-close standard deviation because it also… |
+| `grimesfree` | H/L/C | `length=None`, `scalar=None` | `GRIMESFREE_20_2.25` BIN | 20 | A bar lying entirely above (+1) or entirely below (-1) a 20-period EMA Keltner channel, 2.25x the simple-mean average true range, 0 otherwise -- Adam… |
 | `har_park` | H/L/C | `short_length=None`, `medium_length=None`, `long_length=None`, `fit_window=None` | `HARPARK_1_5_22_500` SF | 499 | A causal, rolling-refit HAR (Heterogeneous AutoRegressive) regression that forecasts NEXT-bar Parkinson range-based volatility (as a % of price,… |
 | `hwc` | C | `na=None`, `nb=None`, `nc=None`, `nd=None`, `scalar=None`, `channel_eval=None` | `HW-MID` PX<br>`HW-UPPER` PX<br>`HW-LOWER` PX<br>`HW-UPPER_DIST_PCT` SF<br>`HW-LOWER_DIST_PCT` SF | 0 | Channel indicator HWC (Holt-Winters Channel) based on HWMA - a three-parameter moving average calculated by the method of Holt-Winters. |
 | `inrange_count` | H/L | `length=None` | `INRC_20` SF | 20 | A counter that rises by 1 on each bar inside the prior `length`-bar high/low range and falls by 2 on each bar outside it, over `length`. |
@@ -439,7 +483,9 @@ No counts are printed here (#331: a retyped or generated total is a line every p
 | `rd_std_ratio_20_60` | C | `length=None`, `avg_length=None` | `RD_STD_RATIO_20_60_20_60` SF | 78 | Close's rolling standard deviation, divided by a rolling average of that same stdev series -- below 1 when the recent price is quieter than its own… |
 | `rogers_satchell` | O/H/L/C | `length=None` | `RSVOL_20` SF | 19 | A range-based volatility estimator using the full OHLC bar, DRIFT-INDEPENDENT by construction (unlike Garman-Klass, it does not assume the bar's own… |
 | `roll_spread` | C | `length=None` | `ROLL_20` SF | 31 | Roll (1984)'s classic estimator: under a pure bid-ask bounce with no information in the trade, consecutive price CHANGES are negatively… |
+| `rrove` | H/L/C | `length=None`, `power=None` | `RROVE_HR_6_0.75` SF<br>`RROVE_LR_6_0.75` SF | 11 | How far today's high reaches above the low of `n` bars ago, and today's low below the high of `n` bars ago, each in ATR units scaled by `n**power`,… |
 | `rvi` | H/L/C | `length=None`, `scalar=None`, `refined=None`, `thirds=None`, `mamode=None`, `drift=None` | `RVI_14` SF | 13 | The Relative Volatility Index (RVI) was created in 1993 and revised in 1995. Instead of adding up price changes like RSI based on price direction,… |
+| `shockvr` | H/L/C | `length=None`, `lag=None` | `SHOCKVR_60_30` SF | 90 | How large today's true range is relative to a long-run average true range measured `lag` bars earlier, so a shock cannot inflate the average it is… |
 | `sk_fcb_width` | H/L/C | — | `SK_FCB_WIDTH_2` SF | 10 | The last confirmed fractal high minus the last confirmed fractal low, over close: how wide the Fractal Chaos Band stands. |
 | `tf_median_absdiff_20` | C | `length=None` | `MEDABSDIFF_20` SF | 20 | The rolling median of the absolute bar-to-bar log return -- a robust (outlier- resistant) measure of realised volatility, in the same spirit as… |
 | `thermo` | H/L/C | `length=None`, `long=None`, `short=None`, `mamode=None`, `drift=None` | `THERMO_20_2_0.5` PX<br>`THERMO_20_2_0.5_RATIO_PCT` SF<br>`THERMOma_20_2_0.5` PX<br>`THERMOl_20_2_0.5` BIN<br>`THERMOs_20_2_0.5` BIN | 19 | Elder's Thermometer measures price volatility. |
@@ -466,9 +512,11 @@ No counts are printed here (#331: a retyped or generated total is a line every p
 | `b2_vol_above_mid_20` | H/L/C/V | `length=None` | `B2_VOL_ABOVE_MID_20` SF | 19 | Equilibrium/zeroline reading, crowd talk (Reddit, tier 4): split the current 20-bar window at its own midpoint, `(HHV(high,20) + LLV(low,20)) / 2`,… |
 | `bw_mfi` | H/L/C/V | `length=None`, `raw=False` | `MFI_BW_SF_20` SF | 19 | How much price movement does one unit of volume buy? Price impact, or liquidity efficiency. `eom` is the nearest shipped idea but is directional and… |
 | `cmf` | O/H/L/C/V | `length=None` | `CMF_20` SF | 19 | Chailin Money Flow measures the amount of money flow volume over a specific period in conjunction with Accumulation/Distribution. |
+| `ddays` | C/V | `length=None`, `loss=None` | `DDAYS_25` SF | 25 | The fraction of the last `length` bars that closed down by more than `loss` on volume higher than the previous bar's -- O'Neil's "distribution day"… |
 | `demand` | H/L/C/V | `length=None`, `vol_length=None` | `DEMAND_10_10` SF | 10 | Sibbet's Demand Index, in Aspray's "Demand Oscillator" form as cited by Kaufman (2013), ch. 12 "Volume, Open Interest, and Breadth". Splits each… |
 | `efi` | C/V | `length=None`, `drift=None`, `mamode=None` | `EFI_13` PX | 12 | Elder's Force Index measures the power behind a price movement using price and volume as well as potential reversals and price corrections. |
 | `eom` | H/L/C/V | `length=None`, `divisor=None`, `drift=None` | `EOM_14_100000000` PX2 | 14 | Ease of Movement is a volume based oscillator that is designed to measure the relationship between price and volume flucuating across a zero line. |
+| `fispike` | C/V | `ema_length=None`, `window=None` | `FISPIKE_2_44` SF | 45 | Elder's Force Index, `FI = (close - close[1]) * volume`, 2-bar EMA'd, read in units of its own typical same-direction height over the last 44 bars.… |
 | `fn_baspn_net` | H/L/C/V | `slow=None`, `fast=None` | `FN_BASPN_NET_40_20` SF | 39 | Each leg is a volume-weighted price-pressure ratio: `(C-L)/EMA40(C-L)` ("buy pressure", how today's close-to-low range compares to its own 40-bar… |
 | `fve` | H/L/C/V | `length=None`, `cutoff=None` | `FVE_22` SF | 22 | Markos Katsanos (TASC, April 2003), per issue #260, with the owner's fixed cutoff. Net volume of the bars whose money flow moved more than `cutoff`… |
 | `g191_040` | C/V | `length=None` | `G191_040_26` SF | 26 | Guotai Junan's (2017, "GTJA191") alpha `#40`, per issue #77. Splits each bar's volume into an up-bucket (close above the prior close) and a… |
@@ -479,6 +527,7 @@ No counts are printed here (#331: a retyped or generated total is a line every p
 | `g191_144` | H/L/C/V | `length=None` | `G191_144_20` SF | 20 | Guotai Junan's (2017, "GTJA191") alpha `#144`, per issue #57. The average illiquidity (absolute one-bar return per unit of traded value, `TP * V`) on… |
 | `g191_145` | V | `fast=None`, `slow=None`, `norm=None` | `G191_145_9_26_12` SF | 25 | Guotai Junan's (2017, "GTJA191") alpha `#145`, per issue #78. The spread between a fast and a slow SIMPLE moving average of volume, expressed as a… |
 | `g191_191` | H/L/C/V | `mean_length=None`, `corr_length=None` | `G191_191_20_5` SF | 23 | Guotai Junan's (2017, "GTJA191") alpha `#191`, per issue #53. A rolling Pearson correlation between the 20-bar mean of volume and the low price,… |
+| `hvbal` | C/V | `length=None`, `adv=None` | `HVBAL_25_50` SF | 74 | Over the last `length` (default 25) bars, the count of up-closing days on above-average volume minus the count of down-closing days on above-average… |
 | `kvo` | H/L/C/V | `fast=None`, `slow=None`, `signal=None`, `mamode=None`, `drift=None` | `KVO_34_55_13` SF<br>`KVOs_34_55_13` SF | 66 | This indicator was developed by Stephen J. Klinger. It is designed to predict price reversals in a market by comparing volume to price. |
 | `maxvol_adv` | V | `short=None`, `long=None` | `MAXVOLADV_14_50` SF | 49 | The largest single-bar volume of the last `short` bars, divided by the average volume of the last `long` bars (ADV). 1 means the peak bar was an… |
 | `mfi` | H/L/C/V | `length=None`, `drift=None` | `MFI_14` SF | 13 | Money Flow Index is an oscillator indicator that is used to measure buying and selling pressure by utilizing both price and volume. |
@@ -486,6 +535,8 @@ No counts are printed here (#331: a retyped or generated total is a line every p
 | `nvi` | C/V | `length=None`, `initial=None` | `NVI_1` SF | 0 | The Negative Volume Index is a cumulative indicator that uses volume change in an attempt to identify where smart money is active. |
 | `obv` | C/V | — | `OBV` SF | 0 | On Balance Volume is a cumulative indicator to measure buying and selling pressure. |
 | `osap_voltrend_60` | V | `length=None` | `VOLTREND_60` SF | 59 | Volume trend, as asked for by issue #38: the Open Source Asset Pricing (OSAP) SignalDoc (Chen & Zimmermann) catalogues it as `VolumeTrend`… |
+| `ovsup` | C/V | `length=None` | `OVSUP_504` SF | 504 | The share of the volume traded over the previous `length` bars at closes above today's close: 0 means none of that volume traded above today's price… |
+| `pimpact_21` | O/C/V | `length=None` | `KYLET_TICK_21` SF<br>`KYLET_BAR_21` SF<br>`HASBT_TICK_21` SF<br>`HASBT_BAR_21` SF | 21 | Price impact per unit of signed trading on bars: the rolling t-value of Kyle's lambda (AFML 19.4.1) and of Hasbrouck's lambda (AFML 19.4.3), each fit… |
 | `pocket_pivot` | O/H/L/C/V | `length=None`, `max_offset_pct=None`, `lookback=None` | `PPIVOT_10_10` BIN<br>`PPIVOT_VOLRATIO_10_10` SF<br>`PPIVOT_MAOFFSET_10_10` SF | 10 | A "pocket pivot" (from "Trade Like an O'Neil Disciple" by Kacher & Morales): today's up-volume exceeds the largest down-volume day of the prior N… |
 | `pvcorr` | C/V | `length=None` | `PVCORR_20` SF | 20 | The rolling Pearson correlation between the bar return and the change in log volume over a window: does a move happen on rising or falling… |
 | `pvi` | C/V | `length=None`, `initial=None` | `PVI_1` SF | 0 | The Positive Volume Index is a cumulative indicator that uses volume change in an attempt to identify where smart money is active. Used in… |
@@ -495,8 +546,12 @@ No counts are printed here (#331: a retyped or generated total is a line every p
 | `rd_corr_c_obv_20` | C/V | `length=None` | `RD_CORR_C_OBV_20` SF | 19 | The rolling Pearson correlation between close and On Balance Volume over a window: does price trend together with cumulative signed volume, or… |
 | `rd_obv_dev5` | C/V | `length=None`, `vol_length=None` | `RD_OBV_DEV5_5_20` SF | 19 | On Balance Volume minus its own 5-bar SMA, divided by a 20-bar average volume -- a scale-free read of how far OBV's current level sits from its own… |
 | `rd_vwio_10` | O/C/V | `length=None` | `RD_VWIO_10` SF | 9 | The EMA of volume signed by the direction of the SAME bar's own body (`close` vs. `open`), divided by the EMA of volume itself -- a smoothed read of… |
+| `stetsonj_pv_20` | C/V | `length=None` | `STETSONJ_PV_20` SF | 20 | Whether big price moves coincide with big volume changes in the last 20 bars, with each pair's contribution square-rooted so one extreme pair cannot… |
 | `tod_profile` | C/V | `length=None`, `bb_length=None`, `bb_std=None`, `min_samples=None`, `scope=None`, `tz=None` | `TOD_SLOT_RVOL_20_20` ??<br>`TOD_SLOT_VVOL_20_20` ?? | — | Ports the PROFILE ACCUMULATOR (Pine L101-175) of the TradingView community indicator "Volume & Volatility Time-of-Day - Seasonality Forecast" (source… |
-| `vfi` | C/V | `length=None`, `coef=None`, `vcoef=None`, `mamode=None` | `VFI_130` CONST | 259 | The Volume Flow Indicator (VFI) is a volume-based indicator that helps identify the strength of bulls vs bears in the market. It combines price… |
+| `tsv` | C/V | `length=None` | `TSVB_18` SF | 18 | Which way volume-weighted price change has pushed over the last `length` bars, as a bounded flow ratio. |
+| `vcnt_20` | V | `length=None` | `VCNT_20` SF | 20 | Issue #444. Perry Kaufman, *Trading Systems and Methods* (5th ed., Wiley 2013), ch. 12 "Volume, Open Interest, and Breadth", section "Volume Count… |
+| `vdu` | V | `short=None`, `long=None` | `VDU_5_50` SF | 49 | The quietest single-bar volume of the last `short` bars, divided by the average volume of the last `long` bars. 1 means the quietest recent bar was… |
+| `vfi` | H/L/C/V | `length=None`, `coef=None`, `vcoef=None`, `mamode=None` | `VFI_130` SF | 261 | Markos Katsanos' Volume Flow Indicator: a running sum of signed, capped volume over `length` bars, divided by the average volume. A bar counts only… |
 | `vol_delta` | O/H/L/C/V | — | `VOL_DELTA_APPROX` SF | 0 | Approximates buy/sell volume pressure using OHLCV data without tick data. Positive values indicate net buying pressure; negative values indicate net… |
 | `vol_sign_rev` | C/V | — | `VSR` SF | 1 | Alpha#12 of Kakushadze's "101 Formulaic Alphas" (2016, Wilmott; read from the vnpy `alpha101` copy's restatement, cited by the issue and… |
 | `volcv` | V | `length=None` | `VOLCV_20` SF | 19 | How erratic trading participation is over the last `length` bars, as opposed to how high it is: the rolling standard deviation of volume divided by… |
@@ -515,6 +570,7 @@ Indicators whose every column is `SF`, `BIN`, or `ORD` — no transformation nee
 - `cdl_inside`
 - `cdl_z`
 - `clv_abs`
+- `ovlp`
 - `rd_gap_fill`
 - `rd_horseshoe`
 - `rd_outside_bar`
@@ -555,7 +611,6 @@ Indicators whose every column is `SF`, `BIN`, or `ORD` — no transformation nee
 - `g191_003`
 - `g191_022`
 - `g191_093`
-- `g191_110`
 - `g191_129`
 - `g191_146`
 - `g191_152`
@@ -573,6 +628,7 @@ Indicators whose every column is `SF`, `BIN`, or `ORD` — no transformation nee
 - `kst`
 - `lean_momersion_20`
 - `lrsi`
+- `obtr`
 - `osap_intmom`
 - `osap_mrrev`
 - `ovn_split`
@@ -588,6 +644,7 @@ Indicators whose every column is `SF`, `BIN`, or `ORD` — no transformation nee
 - `rsi`
 - `rsx`
 - `rvgi`
+- `seasons`
 - `sk_fcb_pos`
 - `sk_rocwb_ratio`
 - `smi`
@@ -600,26 +657,35 @@ Indicators whose every column is `SF`, `BIN`, or `ORD` — no transformation nee
 - `trix`
 - `trixh`
 - `tsi`
+- `tsmomv`
 - `uo`
 - `vwd`
 - `wavetrend`
 - `willr`
 - `wpo`
 - `bpress`
+- `elder_envelope`
 - `ema_align`
 - `frama`
 - `ichimoku_ml`
 - `kalman_trend`
 - `ma_disparity`
+- `basedepth`
 - `log_return`
 - `max_return`
+- `maxk`
 - `mtd_ret`
 - `percent_return`
 - `qtd_ret`
 - `seas`
 - `trend_return`
 - `ytd_ret`
+- `adnorm_100`
 - `arch_lm`
+- `atten_100`
+- `bocpd`
+- `bubbleen_100`
+- `burst_250`
 - `c22_acf_first_min`
 - `c22_ami2`
 - `c22_ami_timescale`
@@ -635,42 +701,71 @@ Indicators whose every column is `SF`, `BIN`, or `ORD` — no transformation nee
 - `c22_outlier_timing_pos`
 - `c22_periodicity`
 - `c22_stretch_decreasing`
+- `c22_trev`
 - `c22_whiten_timescale`
+- `clmx`
+- `corrdim_100`
 - `covariance`
 - `cusum`
 - `diff1_pacf5`
 - `diff2_acf1`
+- `dispen_100_2_6`
+- `disten_100_2`
 - `entlz`
 - `entropy`
+- `eta_60`
 - `ffd`
 - `firstzero_ac`
+- `fpr_mid20_100`
 - `g191_026`
 - `g191_044`
 - `g191_165`
 - `g191_189`
 - `g191_190`
 - `halflife`
+- `hill_250`
+- `hjorthcx_60`
+- `hjorthmob_60`
+- `hlz_100`
+- `hurstrs_100`
 - `ie_asym`
+- `incren_100_2_2`
 - `kpss`
 - `kurtosis`
 - `lean_hurst_100`
 - `lean_tdd_20`
+- `levcorr_250`
 - `level_shift_idx`
 - `level_shift_size`
 - `lumpiness`
+- `lyapr_100`
+- `medbrp_60`
 - `median_ad_hl2`
+- `mfhurst_dh_100`
+- `mpdisc_250`
 - `nm_mmi_250`
 - `normalize`
 - `osap_retskew_21`
+- `otsu_60`
+- `polvar_100`
+- `quantlg_250`
+- `rachev`
 - `rank`
 - `rd_gap_fill_rate_60`
 - `rd_knot_dslope_40`
 - `rd_knot_pos_40`
 - `rd_quadfit_resid_20`
+- `rough_vol_120`
+- `rqa_100_3`
+- `sadf`
+- `sampen_60`
+- `sdfc_100`
 - `skew`
+- `smt`
 - `stability`
 - `stl_seasonal_strength`
 - `stl_trend_strength`
+- `svdent_60`
 - `tf_autocorr_1e_60`
 - `tf_centroid_20`
 - `tf_dfa_100`
@@ -694,6 +789,7 @@ Indicators whose every column is `SF`, `BIN`, or `ORD` — no transformation nee
 - `ts_perment_20`
 - `ts_q05_60`
 - `ts_strike_20`
+- `visgr_100`
 - `zscore`
 - `adx`
 - `adxr`
@@ -730,6 +826,7 @@ Indicators whose every column is `SF`, `BIN`, or `ORD` — no transformation nee
 - `ribbon_concordance`
 - `sd_zone_pro`
 - `short_run`
+- `siderun_50`
 - `smc_sweep`
 - `sphinx_unicorn`
 - `sr_corridor`
@@ -758,6 +855,7 @@ Indicators whose every column is `SF`, `BIN`, or `ORD` — no transformation nee
 - `g191_174`
 - `g191_188`
 - `garman_klass`
+- `grimesfree`
 - `har_park`
 - `inrange_count`
 - `j_damiani`
@@ -770,7 +868,9 @@ Indicators whose every column is `SF`, `BIN`, or `ORD` — no transformation nee
 - `rd_std_ratio_20_60`
 - `rogers_satchell`
 - `roll_spread`
+- `rrove`
 - `rvi`
+- `shockvr`
 - `sk_fcb_width`
 - `tf_median_absdiff_20`
 - `ttr_snr_20`
@@ -790,7 +890,9 @@ Indicators whose every column is `SF`, `BIN`, or `ORD` — no transformation nee
 - `b2_vol_above_mid_20`
 - `bw_mfi`
 - `cmf`
+- `ddays`
 - `demand`
+- `fispike`
 - `fn_baspn_net`
 - `fve`
 - `g191_040`
@@ -801,6 +903,7 @@ Indicators whose every column is `SF`, `BIN`, or `ORD` — no transformation nee
 - `g191_144`
 - `g191_145`
 - `g191_191`
+- `hvbal`
 - `kvo`
 - `maxvol_adv`
 - `mfi`
@@ -808,6 +911,8 @@ Indicators whose every column is `SF`, `BIN`, or `ORD` — no transformation nee
 - `nvi`
 - `obv`
 - `osap_voltrend_60`
+- `ovsup`
+- `pimpact_21`
 - `pocket_pivot`
 - `pvcorr`
 - `pvi`
@@ -816,6 +921,11 @@ Indicators whose every column is `SF`, `BIN`, or `ORD` — no transformation nee
 - `rd_corr_c_obv_20`
 - `rd_obv_dev5`
 - `rd_vwio_10`
+- `stetsonj_pv_20`
+- `tsv`
+- `vcnt_20`
+- `vdu`
+- `vfi`
 - `vol_delta`
 - `vol_sign_rev`
 - `volcv`
@@ -841,6 +951,7 @@ Do NOT delete these columns. The rule above — *confirm on real data, then repa
 or delete* — was followed here, and the answer was that they are fine.
 
 | `cdl_pattern` | `CDL_3BLACKCROWS` `CDL_3LINESTRIKE` `CDL_3STARSINSOUTH` `CDL_3WHITESOLDIERS` `CDL_ABANDONEDBABY` `CDL_ADVANCEBLOCK` `CDL_BREAKAWAY` `CDL_CONCEALBABYSWALL` `CDL_DARKCLOUDCOVER` `CDL_EVENINGDOJISTAR` `CDL_EVENINGSTAR` `CDL_HIKKAKEMOD` `CDL_IDENTICAL3CROWS` `CDL_KICKING` `CDL_KICKINGBYLENGTH` `CDL_MATHOLD` `CDL_MORNINGDOJISTAR` `CDL_PIERCING` `CDL_RISEFALL3METHODS` `CDL_STICKSANDWICH` `CDL_THRUSTING` `CDL_TRISTAR` `CDL_UNIQUE3RIVER` | none — fixture artifact, 0 of 62 constant on 91,197 real BIST bars (CANDLE-0) |
+| `shockstate` | `SHOCKSTATE_UP_LO` `SHOCKSTATE_DN_HI` `SHOCKSTATE_DN_LO` | — unregistered, file one |
 | `macd_area_divergence` | `MADIV_TOP_20_60_120` `MADIV_BOT_20_60_120` | — unregistered, file one |
 | `rsi_divergence` | `RSIDIV_BEAR_14_4_4` | — unregistered, file one |
 | `flat_spots` | `FLATSPOTS_100` | — unregistered, file one |
@@ -853,7 +964,6 @@ or delete* — was followed here, and the answer was that they are fine.
 | `fvg_sweep_magnet` | `FSME_MAG_BULL_5` `FSME_MAG_BEAR_5` | — unregistered, file one |
 | `volume_sr_zones` | `VOLSR_RES_BROKEN_10_20` | — unregistered, file one |
 | `xsignals` | `TS_Trends` `TS_Trades` `TS_Entries` `TS_Exits` | — unregistered, file one |
-| `vfi` | `VFI_130` | — unregistered, file one |
 
 ## Needs a transform before modelling
 
@@ -870,7 +980,6 @@ ratio, or z-score against `close` (or drop it and keep the indicator's `SF` colu
 | `eri` | `BULLP_13` `BEARP_13` |
 | `macd` | `MACD_12_26_9` `MACDh_12_26_9` `MACDs_12_26_9` |
 | `mom` | `MOM_10` |
-| `po` | `PO_14` |
 | `slope` | `SLOPE_1` |
 | `squeeze` | `SQZ_20_2.0_20_1.5` |
 | `squeeze_pro` | `SQZPRO_20_2.0_20_2_1.5_1` |

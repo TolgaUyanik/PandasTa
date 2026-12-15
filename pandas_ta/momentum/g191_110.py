@@ -8,7 +8,7 @@ session, see the disclosure below. Source cited by the issue:
 
 **READ THIS FIRST -- THE COLUMN RESTATES A SHIPPED INDICATOR.** This fork
 already ships this exact formula: `brar`'s `BR` column
-(`pandas_ta/momentum/brar.py:23-33`). At the SAME length the two are the
+(`pandas_ta/momentum/brar.py:24-34`). At the SAME length the two are the
 same column, and that is measured rather than argued: on the 1,500-bar
 walk of `docs/measure_g191_110.py` this port and
 `brar(..., length=20)["BR_20"]` have Spearman **1.0**, differ by at most
@@ -20,12 +20,15 @@ port's own expression re-spelled `brar`'s way (`(100*num)/den` instead of
 `100*(num/den)`) is bit-equal to `BR_20` on **1,480 of 1,480** bars with
 `max|diff| = 0.0`, so on that frame the float gap is ENTIRELY the `100`'s
 placement. `brar(..., length=20)` is reachable today through
-`df.ta.brar(length=20)`, so this port adds a module, a `Category` entry
-and an accessor for arithmetic the fork can already produce.
+`df.ta.brar(length=20)`, so this port added a module, a `Category` entry
+and an accessor for arithmetic the fork can already produce (the last two
+were removed in #601).
 
 The differences from `brar`, enumerated as a measured list rather than as
-a closed count. (a)-(c) are spelling and (d)-(g) are behaviour;
-`docs/measure_g191_110.py` PRINTS (d), (e) and (f), while (a), (b), (c)
+a closed count. (a)-(c) are spelling and (d)-(g) are behaviour. They
+describe `brar` at commit `b3fcafb`, before #601 fixed its offset and its
+infinite values, so (d) and (f) no longer hold, and every `brar.py:N` in
+this list cites that commit. `docs/measure_g191_110.py` PRINTS (d), (e) and (f), while (a), (b), (c)
 and (g) are READ in `brar.py:9` / `brar.py:32-33` /
 `pandas_ta/utils/_core.py`'s `non_zero_range` / `brar.py:6, 10, 17` --
 with (b) corroborated by the bit-equality of the re-spelled expression and
@@ -104,7 +107,7 @@ numbered 1 / 2 / 2b / 3 to match the table in
    prototype's.
 2b. **A THIRD parse of the same `*100`**, and it is the one the fork's own
    `brar` uses: `(100 * SUM(up)) / SUM(down)`, the scalar on the numerator
-   (`brar.py:32-33`) -- algebraically identical and NOT bit-identical:
+   (`brar.py:33-34`) -- algebraically identical and NOT bit-identical:
    Spearman 1.0, bit-equal on 927 of 1,480 bars (a last-bit-dependent
    count, pinned as a band), `max|diff|` 5.684341886080802e-14. All three
    parses are measured in `docs/measure_g191_110.py` and pinned in the
@@ -215,7 +218,7 @@ is proven by analogy from the other. `offset` is this fork's standard
 parameter and a NEGATIVE offset makes THIS column read the future, so it
 is pinned rather than inferred from the mutants: `offset=+2`/`-2` are
 exactly the default column shifted later and earlier, and the Gate B sweep
-covers the `offset=0` the registry uses. No claim is made that `offset` is
+covers the default `offset=0`. No claim is made that `offset` is
 the only look-ahead reachable in this package -- it is not, and CLAUDE.md
 names the counterexample: `ichimoku`'s `ICS_26` is `close.shift(-kijun)`
 at DEFAULT parameters, an ACCEPTED exception by design.
@@ -235,8 +238,8 @@ the `.replace()` turns into NaN, so an extreme reading is reported as
 MISSING DATA and is indistinguishable downstream from a short history.
 Measured on a 40-bar frame whose every low sits above the prior close: the
 raw ratio is `inf` on **20** bars and the column fires on **0 of 40**;
-`brar`'s `BR_20` on the same frame leaves the **20** `inf` values in place
-instead (measured -- the two modules differ here, and the port's choice is
+Before #601, `brar`'s `BR_20` on the same frame left the **20** `inf` values in place
+instead (measured -- the two modules differed here, and the port's choice is
 the prototype's `sdiv`). Letting ONE bar of that frame dip below its prior
 close rescues exactly the windows containing it: **10 of 40** bars fire,
 the first at 30 and the last at 39. A FROZEN frame (`H == L == C`,
@@ -335,24 +338,16 @@ than sellers did, below `100` the reverse. Non-negative and unbounded
 above.
 
 **This restates a shipped column.** `brar`'s `BR` is the same formula
-(`pandas_ta/momentum/brar.py:23-33`). At the same length the two agree to
+(`pandas_ta/momentum/brar.py:24-34`). At the same length the two agree to
 Spearman 1.0 and `max|diff|` 5.68e-14 on a 1,500-bar synthetic walk, and
 the port's own expression re-spelled `brar`'s way is bit-identical to
 `BR_20` there; against the shipped default `BR_26` the overlap is 0.858897
 on that frame, and the issue's own prototype measured 0.8860 pooled on real
 data (DISCLOSE_GAP, under the 0.90 strike line).
-`df.ta.brar(length=20)` already produces this arithmetic -- but the two are
-NOT interchangeable, and the difference that bites is measured: `brar` does
-not replace `+-inf` with NaN, so on a frame of unbroken gap-ups its `BR_20`
-carries 20 `inf` values where this column reports NaN. The other measured
-differences (the `100`'s placement, `non_zero_range`'s epsilon, a
-`length`-vs-`length+1` history guard, `brar.py:38`'s double-shifted
-`offset`, and `brar`'s `scalar`/`drift` parameters, which this port
-hardcodes at `100` and `shift(1)` -- so the equivalence holds only at
-`scalar=100, drift=1`) are enumerated in the module source above. Whether the column is
-worth keeping is the owner's call; the ranked recommendation in
-`docs/G191110Measured.md` is to SKIP it as question-redundancy. Also
-rank-identical (Spearman `1.0` at full precision) to
+Use `df.ta.brar(length=20)["BR_20"]` for the registered indicator.
+The standalone function retains its original history guard, rounding
+and handling of exact ties. It uses a fixed scalar of 100 and drift of 1.
+It is also rank-identical (Spearman `1.0` at full precision) to
 its own symmetric reparametrisation `100 * up / (up + down)`, so no
 rank-based miner can distinguish the two scalings.
 

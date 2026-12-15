@@ -16,6 +16,7 @@ from .g191_160 import g191_160
 from .g191_174 import g191_174
 from .g191_188 import g191_188
 from .garman_klass import garman_klass
+from .grimesfree import grimesfree
 from .har_park import har_park
 from .hwc import hwc
 from .inrange_count import inrange_count
@@ -32,7 +33,9 @@ from .rd_range_contraction import rd_range_contraction
 from .rd_std_ratio_20_60 import rd_std_ratio_20_60
 from .rogers_satchell import rogers_satchell
 from .roll_spread import roll_spread
+from .rrove import rrove
 from .rvi import rvi
+from .shockvr import shockvr
 from .sk_fcb_width import sk_fcb_width
 from .tf_median_absdiff_20 import tf_median_absdiff_20
 from .thermo import thermo
