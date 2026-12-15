@@ -85,6 +85,7 @@ Calculation:
     CYL[CYL < 0] = 0
     AR = scalar * SUM(HO, length) / SUM(OL, length)
     BR = scalar * SUM(HCY, length) / SUM(CYL, length)
+    AR, BR: +-inf -> NaN
 
 Args:
     open_ (pd.Series): Series of 'open's

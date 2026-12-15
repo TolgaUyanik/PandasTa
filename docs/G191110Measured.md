@@ -1,5 +1,11 @@
 # g191_110 — measured (issue #84)
 
+> **Update 2026-12-15 (#601, for #589).** `g191_110` left `Category` and lost its
+> `df.ta.g191_110()` accessor; the standalone module stays (owner). `brar` now shifts `BR`
+> once and maps ±inf to NaN, so differences (d) and (f) below no longer hold. This file is
+> the receipt of the 2026-11-11 run: every `brar.py:N` in it cites commit `b3fcafb`, and
+> "ships" means it shipped until #601.
+
 > **Status: Gates A-F cleared on the port. Gate E ran on the committed module (2026-11-11,
 > run `is84-g191_110-1dad5ee8`): max |ρ| **0.8860** vs `brar_BR_26`, per-frame max median
 > **0.8819** → **DISCLOSE_GAP**, under the 0.90 strike line, so no column is struck and
@@ -211,9 +217,9 @@ swap one for the other, and (d) through (g) say what that would cost:
 | a | `brar`'s default `length` is **26**, this alpha's is **20** | read in `brar.py:9` |
 | b | `brar` puts the `100` on the NUMERATOR (`brar.py:32-33`) | read in code; measured as reading 2b above |
 | c | `brar` spells `MAX(0,.)` as `non_zero_range` + a negative-clip, so it adds `sys.float_info.epsilon` to the whole difference series when ANY element is exactly 0 (`pandas_ta/utils/_core.py:non_zero_range`) | read in code; measured with planted ties below |
-| d | **`brar` does NOT replace `+-inf` with NaN.** On the 40-bar all-gap-up frame its `BR_20` carries **20** `inf` values where this column reports NaN | measured, `docs/measure_g191_110.py` |
+| d | **`brar` does NOT replace `+-inf` with NaN.** On the 40-bar all-gap-up frame its `BR_20` carries **20** `inf` values where this column reports NaN (fixed in #601) | measured, `docs/measure_g191_110.py` |
 | e | `brar` guards history at `verify_series(.., length)`, this port at `length + 1`: with exactly 20 bars, `brar` returns a DataFrame whose `BR_20` is non-NaN on **0** bars, this port returns `None` | measured |
-| f | `brar.py:38` reads `br = ar.shift(offset)`, so at a non-zero `offset` its `BR` column is its own `AR` column shifted TWICE. Measured at `offset=2`: `BR_20` equals `AR_20.shift(4)` on **1,477 of 1,477** shared bars, while this port's `offset=2` equals its own base shifted by 2 on **1,478 of 1,478** | measured |
+| f | `brar.py:38` reads `br = ar.shift(offset)`, so at a non-zero `offset` its `BR` column is its own `AR` column shifted TWICE. Measured at `offset=2`: `BR_20` equals `AR_20.shift(4)` on **1,477 of 1,477** shared bars, while this port's `offset=2` equals its own base shifted by 2 on **1,478 of 1,478** (fixed in #601) | measured |
 | g | `brar` exposes `scalar` (default 100) and `drift` (default 1) as parameters (`brar.py:6, 10, 17`); this port hardcodes `100` and `close.shift(1)`. So "`df.ta.brar(length=20)` reproduces this arithmetic" holds only at `scalar=100, drift=1`, and `brar(length=20, drift=2)` has no equivalent here at all | read in `brar.py:6, 10, 17` |
 
 (f) is a pre-existing `brar` bug, not something this port introduces or may fix — the

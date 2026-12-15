@@ -20,3 +20,13 @@ def test_gap_up_has_no_br_denominator():
     assert result["BR_26"].isna().all()
     assert (result["AR_26"].iloc[25:] == 200).all()
     assert (brar(*prices, fillna=0)["BR_26"] == 0).all()
+
+
+def test_infinite_ratios_become_nan_in_both_columns():
+    # AR: open - low alternates +1/-1, so every 2-bar denominator sums to 0 (+inf).
+    open_ = pd.Series(np.arange(10.) + 10)
+    dip = pd.Series([1., -1.] * 5)
+    assert brar(open_, open_ + 2, open_ - dip, open_ + 0.5, length=2)["AR_2"].isna().all()
+    # BR: a gap-up run with a negative scalar gives -inf, which must not survive either.
+    gaps = pd.Series(np.arange(60.) * 4 + 10)
+    assert brar(gaps, gaps + 2, gaps - 1, gaps + 1, scalar=-100)["BR_26"].isna().all()

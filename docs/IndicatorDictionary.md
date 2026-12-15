@@ -36,7 +36,7 @@ Three sets are all true of this package and are easy to confuse:
 |---|---|
 | registered in `Category` | the headline set: exactly what `df.ta.strategy()` and the category runs sweep; the category tables below list it |
 | callable as `df.ta.<name>()` | adds `beta`, `ht_trendline`, `hwma`, `mama`, `sarext`, `up_and_down_volume`, `volume_delta`, `vp`, which have an accessor but no `Category` entry, so a strategy run skips them |
-| callable as `ta.<name>()` only | `drawdown`, `ma` — no accessor either; call and join the result yourself |
+| callable as `ta.<name>()` only | `drawdown`, `g191_110`, `ma` — no accessor either; call and join the result yourself |
 
 No counts are printed here (#331: a retyped or generated total is a line every port rewrites). Count from the package: `python -c "import pandas_ta as ta; print(sum(map(len, ta.Category.values())))"`.
 
@@ -108,7 +108,6 @@ No counts are printed here (#331: a retyped or generated total is a line every p
 | `g191_003` | H/L/C | `length=None` | `G191_003_6` SF | 6 | Guotai Junan's (2017, "GTJA191") alpha `#3`, per issue #79. Each bar contributes the distance from its close to a DIRECTIONAL reference price: on an… |
 | `g191_022` | C | `bias_length=None`, `delay_length=None`, `smooth_length=None`, `smooth_weight=None` | `G191_022_6_3_12_1` SF | 19 | Guotai Junan's (2017, "GTJA191") alpha `#22`, per issue #82. The 6-day bias `(close - MEAN(close,6)) / MEAN(close,6)` -- where today's close sits… |
 | `g191_093` | O/L/C | `length=None` | `G191_093_20` SF | 20 | Guotai Junan's (2017, "GTJA191") alpha `#93`, per issue #62. On days the open did not fall from the prior day's open, contributes zero; on days it… |
-| `g191_110` | H/L/C | `length=None` | `G191_110_20` SF | 20 | Guotai Junan's (2017, "GTJA191") alpha `#110`, per issue #84. Over a trailing window, the total distance highs reached ABOVE the prior close divided… |
 | `g191_129` | C | `length=None` | `G191_129_12` SF | 12 | Guotai Junan's (2017, "GTJA191") alpha `#129`, per issue #75. On a down day (close below the prior close), the bar contributes the MAGNITUDE of its… |
 | `g191_146` | C | `smooth1_length=None`, `smooth1_weight=None`, `mean_length=None`, `smooth2_length=None`, `smooth2_weight=None` | `G191_146_61_2_20_60_2` SF | 120 | Guotai Junan's (2017, "GTJA191") alpha `#146`, per issue #52. The daily return's deviation from its own slow GTJA-recursive average (the "return… |
 | `g191_152` | C | `delay_length=None`, `smooth1_length=None`, `smooth1_weight=None`, `fast_length=None`, `slow_length=None`, `smooth2_length=None`, `smooth2_weight=None` | `G191_152_9_9_1_12_26_9_1` SF | 52 | Guotai Junan's (2017, "GTJA191") alpha `#152`, per issue #66. The 9-day close ratio `C/C9` is lagged by a bar and smoothed with GTJA's own recursive… |
@@ -612,7 +611,6 @@ Indicators whose every column is `SF`, `BIN`, or `ORD` — no transformation nee
 - `g191_003`
 - `g191_022`
 - `g191_093`
-- `g191_110`
 - `g191_129`
 - `g191_146`
 - `g191_152`

@@ -109,7 +109,7 @@ def _tsmax_misreading(high, low, close, length=LENGTH):
 
 def _scalar_on_the_numerator(high, low, close, length=LENGTH):
     """A THIRD parse of the `*100`, and the one the fork's own `brar` uses
-    (`pandas_ta/momentum/brar.py:32-33`): multiply the NUMERATOR by 100 and
+    (`pandas_ta/momentum/brar.py:33-34`): multiply the NUMERATOR by 100 and
     then divide, `(100*SUM(up)) / SUM(down)`. Algebraically identical to the
     shipped `100 * (SUM(up)/SUM(down))`, but a DIFFERENT float64 rounding --
     which is why this is measured rather than waved through."""
@@ -384,8 +384,9 @@ def main():
     # rather than listed from memory. (1) the inf: already printed on the
     # gap-up frame below. (2) the history guard: `brar` calls
     # `verify_series(.., length)` and this port `verify_series(.., length+1)`.
-    # (3) `brar.py:38` writes `br = ar.shift(offset)`, so at a non-zero
-    # offset its BR column is the AR column shifted TWICE.
+    # (3) at b3fcafb, `brar.py:38` wrote `br = ar.shift(offset)`, so at a
+    # non-zero offset its BR column was the AR column shifted TWICE (fixed
+    # in #601). (1) and (3) print what the installed `brar` does now.
     n20 = LENGTH
     br_short = brar(open_.iloc[:n20], high.iloc[:n20], low.iloc[:n20],
                     close.iloc[:n20], length=LENGTH)
@@ -401,7 +402,8 @@ def main():
     om = br_off["BR_20"].notna() & ar_twice.notna()
     print("brar at offset=2: its BR_20 equals its own AR_20 shifted 4 on "
           f"{int((br_off['BR_20'][om] == ar_twice[om]).sum())} of "
-          f"{int(om.sum())} shared bars (brar.py:38, `br = ar.shift(offset)`)")
+          f"{int(om.sum())} shared bars (all of them at b3fcafb, whose "
+          "brar.py:38 read `br = ar.shift(offset)`; fixed in #601)")
     port_off = g191_110(high, low, close, offset=2)
     pm2 = port_off.notna()
     print("port at offset=2: equals the base shifted by 2 on "
@@ -461,8 +463,8 @@ def main():
     r_out = g191_110(rh, rl, rc)
     g_br = brar(gc, gh, gl, gc, length=LENGTH)["BR_20"]
     print(f"brar BR_20 on the same frame: inf={int(np.isinf(g_br).sum())} "
-          f"nan={int(g_br.isna().sum())} of {len(g_br)} -- the port replaces "
-          "that inf with NaN, brar does not")
+          f"nan={int(g_br.isna().sum())} of {len(g_br)} (brar kept the inf "
+          "until #601; the port always mapped it to NaN)")
     print("same frame with one bar (index 30) dipping below its prior close: "
           f"fires={int(r_out.notna().sum())} of {len(r_out)} "
           f"first={int(r_out.notna().idxmax())} "
