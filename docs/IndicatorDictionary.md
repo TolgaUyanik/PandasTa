@@ -74,6 +74,7 @@ No counts are printed here (#331: a retyped or generated total is a line every p
 | `ht_trendmode` | C | — | `HT_TRENDMODE` BIN | 63 | 1 when the market is judged to be trending, 0 when it is judged to be cycling. Four tests, in TA-Lib's order: a SineWave crossing resets the trend… |
 | `msw_lead` | C | `length=None` | `MSW_LEAD_20` SF | 19 | The lead line of Ehlers' MESA Sine Wave indicator: the phase of the period-`length` discrete Fourier term of `close`, read as a sine 45 degrees (pi/4… |
 | `msw_sine` | C | `length=None` | `MSW_SINE_20` SF | 19 | The in-phase line of Ehlers' MESA Sine Wave indicator: the sine of the phase of the period-`length` discrete Fourier term of `close`. Ehlers' reading… |
+| `zcperiod` | C | `alpha=None`, `warmup=None`, `period_min=None`, `period_max=None` | `ZCPERIOD_HALF_A7` SF<br>`ZCPERIOD_QTR_A7` SF | 52 | The cycle period of the close, in bars, from how far apart the zero crossings of a highpassed close and of its bar-to-bar change are, held between… |
 
 ## momentum
 
@@ -586,6 +587,7 @@ Indicators whose every column is `SF`, `BIN`, or `ORD` — no transformation nee
 - `ht_trendmode`
 - `msw_lead`
 - `msw_sine`
+- `zcperiod`
 - `a101_007`
 - `a101_021`
 - `a101_023`

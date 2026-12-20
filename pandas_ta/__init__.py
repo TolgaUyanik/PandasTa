@@ -69,6 +69,7 @@ Category = {
         "ht_trendmode",
         "msw_lead",
         "msw_sine",
+        "zcperiod",
     ],
     "momentum": [
         "a101_007",
