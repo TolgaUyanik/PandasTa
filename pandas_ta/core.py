@@ -3530,6 +3530,11 @@ class AnalysisIndicators(BasePandasObject):
         result = tf_median_absdiff_20(close=close, length=length, offset=offset, **kwargs)
         return self._post_process(result, **kwargs)
 
+    def voa_10(self, length=None, offset=None, **kwargs):
+        close = self._get_column(kwargs.pop("close", "close"))
+        result = voa_10(close=close, length=length, offset=offset, **kwargs)
+        return self._post_process(result, **kwargs)
+
     def volvol(self, length=None, natr_length=None, mamode=None, offset=None, **kwargs):
         high = self._get_column(kwargs.pop("high", "high"))
         low = self._get_column(kwargs.pop("low", "low"))

@@ -468,6 +468,7 @@ Category = {
         "true_range",
         "ttr_snr_20",
         "ui",
+        "voa_10",
         "volvol",
         "wavepm",
         "wvma",
