@@ -493,6 +493,7 @@ No counts are printed here (#331: a retyped or generated total is a line every p
 | `ttr_snr_20` | H/L/C | `length=None` | `TTR_SNR_20` SF | 20 | The size of the net `length`-bar move, in units of that window's own Average True Range: a scale-free measure of how much of a window's volatility… |
 | `ui` | C | `length=None`, `scalar=None` | `UI_14` SF | 26 | The Ulcer Index by Peter Martin measures the downside volatility with the use of the Quadratic Mean, which has the effect of emphasising large… |
 | `volvol` | H/L/C | `length=None`, `natr_length=None`, `mamode=None` | `VOLVOL_20_14` SF | 32 | The rolling standard deviation of a rolling volatility series -- the vol-of-vol a trader means when a position's own risk is itself unstable. The… |
+| `vshk` | C | `half_life=None`, `length=None` | `VSHK_11_63` SF | 84 | How far the current short-memory volatility stands above (positive) or below (negative) its own three-month average, as a fraction of that average:… |
 | `wavepm` | C | `length=None`, `lookback=None` | `WAVEPM_14_100` SF | 112 | The 14-bar coefficient of variation of close, over its own root-mean-square across the last 100 bars, squashed by tanh into [0, 1). |
 | `wvma` | C/V | `lengths=None` | `WVMA_5` SF<br>`WVMA_10` SF<br>`WVMA_20` SF<br>`WVMA_30` SF<br>`WVMA_60` SF | 60 | qlib Alpha158's `WVMA$d`: the coefficient of variation of the volume-weighted absolute return, `Std(/close/Ref(close,1)-1/ * volume, d) /… |
 | `yang_zhang` | O/H/L/C | `length=None` | `YZVOL_20` SF | 20 | A range-based volatility estimator that adds the OVERNIGHT (close-to-open) jump to Rogers-Satchell, so it uses the full OHLC bar AND the gap at the… |
@@ -876,6 +877,7 @@ Indicators whose every column is `SF`, `BIN`, or `ORD` — no transformation nee
 - `ttr_snr_20`
 - `ui`
 - `volvol`
+- `vshk`
 - `wavepm`
 - `wvma`
 - `yang_zhang`
