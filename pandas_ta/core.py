@@ -3655,6 +3655,11 @@ class AnalysisIndicators(BasePandasObject):
         result = ui(close=close, length=length, scalar=scalar, offset=offset, **kwargs)
         return self._post_process(result, **kwargs)
 
+    def vshk(self, half_life=None, length=None, offset=None, **kwargs):
+        close = self._get_column(kwargs.pop("close", "close"))
+        result = vshk(close=close, half_life=half_life, length=length, offset=offset, **kwargs)
+        return self._post_process(result, **kwargs)
+
     def yang_zhang(self, length=None, offset=None, **kwargs):
         open_ = self._get_column(kwargs.pop("open", "open"))
         high = self._get_column(kwargs.pop("high", "high"))

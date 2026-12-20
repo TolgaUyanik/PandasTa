@@ -469,6 +469,7 @@ Category = {
         "ttr_snr_20",
         "ui",
         "volvol",
+        "vshk",
         "wavepm",
         "wvma",
         "yang_zhang",
