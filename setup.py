@@ -10,14 +10,15 @@ A whole session of fixes (11 missing accessors, the `mcgd` pandas-2 break, three
 module-shadowing imports, the `squeeze`/`squeeze_pro` offset crash, the `fvg`
 zone repair) would never have reached the engine.
 
-**Bump `__version__` on every merge**, or the same thing happens silently again.
+**Bump `__version__` on every merge**, or the same thing happens silently again
+(`ci.yml`, job `version`, fails on a PR into `dev` that does not).
 The local suffix (`+tu.N`) marks this as the fork build: PEP 440 orders
 `0.2.67b1+tu.1 > 0.2.67b0`, so `pip install -U` upgrades an existing upstream
 install rather than shrugging at it.
 """
 from setuptools import setup
 
-__version__ = "0.2.67b1+tu.1"
+__version__ = "0.2.67b1+tu.2"
 
 long_description = (
     "A fork of pandas-ta: a Python 3 Pandas extension with 400+ "
@@ -52,7 +53,8 @@ setup(
     download_url="https://github.com/TolgaUyanik/PandasTa.git",
     keywords=["technical analysis", "trading", "python3", "pandas",
               "machine learning", "feature engineering"],
-    license="MIT AND MPL-2.0",  # MPL-2.0 for the TradingView-derived files listed in NOTICE
+    # NOTICE lists the files: MPL-2.0 (TradingView-derived), and `mmar.py`, whose licence is unknown.
+    license="MIT AND MPL-2.0 AND LicenseRef-Unknown-mmar",
     python_requires=">=3.9",
     classifiers=[
         "Development Status :: 4 - Beta",
@@ -74,7 +76,8 @@ setup(
     ],
     # NOTE: no `package_data`. The old entry declared `{"data": ["data/*.csv"]}`
     # for a `data` package that does not exist in this tree.
-    install_requires=["pandas", "numpy"],
+    # The range CI tests. pandas 3 breaks the package (118 tests failed on 3.1.2, 2026-12-12).
+    install_requires=["pandas>=2.3.3,<3", "numpy>=1.26.4,<3"],
     extras_require={
         "dev": [
             "alphaVantage-api", "matplotlib", "mplfinance", "scipy",
