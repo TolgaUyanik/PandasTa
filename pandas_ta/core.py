@@ -1018,6 +1018,12 @@ class AnalysisIndicators(BasePandasObject):
         result = msw_sine(close=close, length=length, offset=offset, **kwargs)
         return self._post_process(result, **kwargs)
 
+    def zcperiod(self, alpha=None, warmup=None, period_min=None, period_max=None, offset=None, **kwargs):
+        close = self._get_column(kwargs.pop("close", "close"))
+        result = zcperiod(close=close, alpha=alpha, warmup=warmup, period_min=period_min,
+                          period_max=period_max, offset=offset, **kwargs)
+        return self._post_process(result, **kwargs)
+
     # Momentum
     def a101_007(self, adv_length=None, delta_length=None, ts_rank_length=None, offset=None, **kwargs):
         close = self._get_column(kwargs.pop("close", "close"))
@@ -3530,6 +3536,11 @@ class AnalysisIndicators(BasePandasObject):
         result = tf_median_absdiff_20(close=close, length=length, offset=offset, **kwargs)
         return self._post_process(result, **kwargs)
 
+    def voa_10(self, length=None, offset=None, **kwargs):
+        close = self._get_column(kwargs.pop("close", "close"))
+        result = voa_10(close=close, length=length, offset=offset, **kwargs)
+        return self._post_process(result, **kwargs)
+
     def volvol(self, length=None, natr_length=None, mamode=None, offset=None, **kwargs):
         high = self._get_column(kwargs.pop("high", "high"))
         low = self._get_column(kwargs.pop("low", "low"))
@@ -3653,6 +3664,11 @@ class AnalysisIndicators(BasePandasObject):
     def ui(self, length=None, scalar=None, offset=None, **kwargs):
         close = self._get_column(kwargs.pop("close", "close"))
         result = ui(close=close, length=length, scalar=scalar, offset=offset, **kwargs)
+        return self._post_process(result, **kwargs)
+
+    def vshk(self, half_life=None, length=None, offset=None, **kwargs):
+        close = self._get_column(kwargs.pop("close", "close"))
+        result = vshk(close=close, half_life=half_life, length=length, offset=offset, **kwargs)
         return self._post_process(result, **kwargs)
 
     def yang_zhang(self, length=None, offset=None, **kwargs):

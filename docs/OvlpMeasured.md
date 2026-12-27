@@ -12,8 +12,8 @@ source is not committed: a local copy for checking Gate A goes to
 `docs/pine/WmzTjacw-BH-Lib.pine`, which `.gitignore` (`docs/pine/*`) keeps out of the repo.
 
 **Status:** Gates A, B and D done by the contributor on synthetic frames. Gate F is not green
-locally (see Gate F). Gate C on real data, Gate E and the private repo's suite are owed to
-the owner.
+locally (see Gate F). Gate E: **SHIP**, measured 2026-12-15 (see Gate E). Gate C on real data
+and the private repo's suite are owed to the owner.
 
 | module | category | column | range |
 |---|---|---|---|
@@ -151,6 +151,23 @@ Owner-only. The issue asks for ρ against `RD_OUTSIDE_BAR` and `GAPM_40_20` in a
 the 687 comparators. Known risk (from the issue): OVLP may overlap with the fork's
 inside-bar and outside-bar flags and gap columns; if Gate E strikes the column, it is reverted and this file
 stays as the receipt.
+
+**Measured 2026-12-15 (run `ovlp`, ledger row in `docs/gate_e_ledger.csv`): SHIP.**
+`gate_e_overlap.py run --module pandas_ta.candles.ovlp --name ovlp`, importing the `pandas_ta`
+tree of `dev` at `3c6565f` (`pandas_ta_src_sha1` `fc2c389…`), canary bit-equal:
+
+| column | max \|ρ\| | against (set) | n | per-frame max median | compute_all max | verdict |
+|---|---|---|---|---|---|---|
+| `OVLP_1` | **0.6123** | `THERMO_pct_Pctl` (manifest) | 396,878 | 0.6152 (same, 89 frames) | 0.2761 vs `HIGHER_HIGH` | **SHIP** |
+
+`RD_OUTSIDE_BAR` and `GAPM_40_20` are not in the run's `top25.csv`, whose 25th entry is
+\|ρ\| 0.2011 (`Volume_Pctl`); whether both are among the 687 comparators was not checked.
+⚠ **Data:** the daily cache was empty on the machine that ran this, so the 89 frames and
+`XU100.IS` were re-downloaded from yfinance on 2026-12-15 and the comparator cache rebuilt
+(89 frames ending 2026-12-15, 403,745 pooled bars, data stamp `ddf1942…`). Earlier ledger
+rows used the 2026-09-30 build (398,849 bars), so this row's numbers are not bar-for-bar
+comparable with theirs. `OVLP_1` is non-NaN on 401,961 of the 403,745 bars and non-zero on
+364,514.
 
 ## Gate F — suites
 

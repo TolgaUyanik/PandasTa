@@ -59,6 +59,7 @@ Category = {
         "ht_trendmode",
         "msw_lead",
         "msw_sine",
+        "zcperiod",
     ],
     "momentum": [
         "a101_007",
@@ -458,7 +459,9 @@ Category = {
         "true_range",
         "ttr_snr_20",
         "ui",
+        "voa_10",
         "volvol",
+        "vshk",
         "wavepm",
         "wvma",
         "yang_zhang",
