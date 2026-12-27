@@ -493,6 +493,7 @@ No counts are printed here (#331: a retyped or generated total is a line every p
 | `true_range` | H/L/C | `drift=None` | `TRUERANGE_1` PX | 1 | An method to expand a classical range (high minus low) to include possible gap scenarios. |
 | `ttr_snr_20` | H/L/C | `length=None` | `TTR_SNR_20` SF | 20 | The size of the net `length`-bar move, in units of that window's own Average True Range: a scale-free measure of how much of a window's volatility… |
 | `ui` | C | `length=None`, `scalar=None` | `UI_14` SF | 26 | The Ulcer Index by Peter Martin measures the downside volatility with the use of the Quadratic Mean, which has the effect of emphasising large… |
+| `voa_10` | C | `length=None` | `VOA_10` SF | 11 | How much the daily log return keeps changing from one bar to the next, averaged over the last `length` bars: a risk reading that rises with direction… |
 | `volvol` | H/L/C | `length=None`, `natr_length=None`, `mamode=None` | `VOLVOL_20_14` SF | 32 | The rolling standard deviation of a rolling volatility series -- the vol-of-vol a trader means when a position's own risk is itself unstable. The… |
 | `vshk` | C | `half_life=None`, `length=None` | `VSHK_11_63` SF | 84 | How far the current short-memory volatility stands above (positive) or below (negative) its own three-month average, as a fraction of that average:… |
 | `wavepm` | C | `length=None`, `lookback=None` | `WAVEPM_14_100` SF | 112 | The 14-bar coefficient of variation of close, over its own root-mean-square across the last 100 bars, squashed by tanh into [0, 1). |
@@ -878,6 +879,7 @@ Indicators whose every column is `SF`, `BIN`, or `ORD` — no transformation nee
 - `tf_median_absdiff_20`
 - `ttr_snr_20`
 - `ui`
+- `voa_10`
 - `volvol`
 - `vshk`
 - `wavepm`
