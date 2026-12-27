@@ -8,9 +8,8 @@ copied. The source code was not read for this port; the definition is the issue'
 (Gate A is against that restatement).
 
 **Status: Gates B–D cleared on synthetic frames. Gate A cleared against the issue's restatement
-only; comparison with the Dekalog source is owed. Gate E is OWED** (owner-only harness; no row in
-`docs/gate_e_ledger.csv`, so `tests/test_gate_e_ledger.py` reports a "Gate E owed" skip on the way
-to `dev`). Nothing here tests predictive value: existence, not evidence.
+only; comparison with the Dekalog source is owed. Gate E: SHIP on both columns
+(2026-12-27, see Gate E).** Nothing here tests predictive value: existence, not evidence.
 
 Shipped: `pandas_ta/cycles/zcperiod.py`, two columns `ZCPERIOD_HALF_A7` and `ZCPERIOD_QTR_A7`
 (suffix = alpha in hundredths; a non-default warm-up or period bounds are appended). Tests:
@@ -72,7 +71,7 @@ source's author reports the function is "a bit more erratic" on real prices than
 x8 and x64: bit-identical. x10: max|diff| 8.19e-12; x3.7: 6.37e-12; NaN masks equal in all four.
 Both columns are non-constant (`0 < fires < n`, > 100 distinct values).
 
-## Overlap on synthetic frames (NOT Gate E; Gate E is owed)
+## Overlap on synthetic frames (NOT Gate E)
 
 Per-frame Spearman, first 100 bars dropped, against the other 474 `Category` accessors at their
 defaults. All ran on the 14 frames; 806 of the 843 returned columns were compared. The other 37 were
@@ -85,7 +84,22 @@ Highest per-frame median |ρ|: HALF 0.1502 (`G191_146_61_2_20_60_2`, n = 19,320)
 (range 0.6723–0.7531 over the 14 frames). The comparator maxima are under the 0.85
 equivalence line of `docs/EquivalentStrategies.md`, so it is not listed there.
 
+## Gate E — SHIP
+
+**Measured 2026-12-27 (run `zcperiod`, row in `docs/gate_e_ledger.csv`).**
+`gate_e_overlap.py run --module pandas_ta.cycles.zcperiod --name zcperiod`, importing `dev`'s `pandas_ta` tree
+(`pandas_ta_src_sha1` `206442d…`), canary bit-equal, 89 BIST daily frames, 403,745 pooled bars, 687
+comparators (data stamp `ddf1942…`, the 2026-12-15 cache build):
+
+| column | max \|ρ\| | against (set) | n | per-frame max median | verdict |
+|---|---|---|---|---|---|
+| `ZCPERIOD_HALF_A7` | **0.1620** | `MACD_Cross_Age` (manifest) | 398,996 | 0.1601 (`MACD_Cross_Age`) | **SHIP** |
+| `ZCPERIOD_QTR_A7` | **0.1070** | `chop` (compute_all) | 398,803 | 0.1052 (`chop`) | **SHIP** |
+
+Real-data clip shares, same 89 frames: HALF sits on the floor of 2 on 77,755 of 398,996 bars (19.5%) and on the
+ceiling of 100 on 108; QTR on the floor on 34,115 of 399,025 (8.5%) and on the ceiling on 1. Medians
+3.94 and 6.08 bars. One comparator, `squeeze_SQZ_NO`, was constant and left out of the max.
+
 ## Left owed
 
-Gate A line by line against the Dekalog source itself; Gate E on the 89 BIST frames against the 687 comparators; the real-data share of bars on the floor
-of 2 and ceiling of 100; whether alpha = 0.07 suits daily bars.
+Gate A line by line against the Dekalog source itself; whether alpha = 0.07 suits daily bars.
