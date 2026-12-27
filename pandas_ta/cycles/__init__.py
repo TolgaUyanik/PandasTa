@@ -10,3 +10,4 @@ from .ebsw import ebsw
 from .ht import ht
 from .msw_lead import msw_lead
 from .msw_sine import msw_sine
+from .zcperiod import zcperiod

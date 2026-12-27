@@ -1018,6 +1018,12 @@ class AnalysisIndicators(BasePandasObject):
         result = msw_sine(close=close, length=length, offset=offset, **kwargs)
         return self._post_process(result, **kwargs)
 
+    def zcperiod(self, alpha=None, warmup=None, period_min=None, period_max=None, offset=None, **kwargs):
+        close = self._get_column(kwargs.pop("close", "close"))
+        result = zcperiod(close=close, alpha=alpha, warmup=warmup, period_min=period_min,
+                          period_max=period_max, offset=offset, **kwargs)
+        return self._post_process(result, **kwargs)
+
     # Momentum
     def a101_007(self, adv_length=None, delta_length=None, ts_rank_length=None, offset=None, **kwargs):
         close = self._get_column(kwargs.pop("close", "close"))
