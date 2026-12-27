@@ -43,7 +43,7 @@ leaks 0 bars; the mutant (`.shift(-1)` before the final name write, `exec`'d fro
 | 4 | 65 | 93 | -0.5338 | 0.6859 |
 | 5 | 116 | 162 | -0.5706 | 1.5799 |
 
-Real-data counts belong to the owed Gate E.
+Real-data tail counts are not measured; Gate E below gives the non-NaN count.
 
 ## Gate D — scale-free
 
@@ -70,10 +70,19 @@ frames. 58 columns gave no usable rho on at least one frame.
 | not shipped: std(log return, 20) / its 63-bar mean | 0.9336 | 0.9013 | 0.9435 | 1316 |
 
 Read against the Gate E bands, the highest shipped median, 0.7647, would sit in DISCLOSE (0.76-0.80), under the
-STRUCK line at 0.90. That is a synthetic reading, not a verdict: the verdict is the owed Gate E. A later port of
+STRUCK line at 0.90. That is a synthetic reading, not a verdict: the verdict is Gate E below (SHIP). A later port of
 either unshipped form would restate this column.
 
-## Gate E — owed
+## Gate E — SHIP
 
-Not run here (private engine). No row in `docs/gate_e_ledger.csv`; the owner records it before the release into
-`main`. If the run is STRUCK the column is reverted or waived.
+**Measured 2026-12-27 (run `vshk`, row in `docs/gate_e_ledger.csv`).**
+`gate_e_overlap.py run --module pandas_ta.volatility.vshk --name vshk`, importing `dev`'s `pandas_ta` tree
+(`pandas_ta_src_sha1` `206442d…`), canary bit-equal, 89 BIST daily frames, 403,745 pooled bars, 687
+comparators (data stamp `ddf1942…`, the 2026-12-15 cache build):
+
+| column | max \|ρ\| | against (set) | n | per-frame max median | verdict |
+|---|---|---|---|---|---|
+| `VSHK_11_63` | **0.6849** | `natr_Pctl` (manifest) | 396,269 | 0.6948 (`natr_Pctl`) | **SHIP** |
+
+compute_all's own max is 0.6839 (`natr_percentile`). `VSHK_11_63` is non-NaN and non-zero on 396,269 bars. One
+comparator, `squeeze_SQZ_NO`, was constant on those rows and left out of the max.

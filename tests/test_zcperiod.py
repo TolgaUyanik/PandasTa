@@ -5,7 +5,7 @@ Source: Dekalog, Dekalog Blog, "Zero Crossing Frequency/Period Measuring
 Function" (2014-09-17) and "Inputs For Zero Crossing Function" (2014-09-19);
 no open licence, the mathematics is restated in the module, no code copied.
 The numbers quoted here are printed by `python docs/measure_zcperiod.py`
-(which runs this module's own mutants for the catch counts); the receipt is `docs/ZcperiodMeasured.md`. Gate E is OWED (owner-only harness).
+(which runs this module's own mutants for the catch counts); the receipt is `docs/ZcperiodMeasured.md`. Gate E: SHIP, 2026-12-27.
 
 What these tests pin, in order of how much it would hurt to lose them:
 

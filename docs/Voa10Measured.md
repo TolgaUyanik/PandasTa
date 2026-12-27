@@ -11,7 +11,7 @@ r_k   = ln(close_k / close_(k-1));  a_k = |r_k - r_(k-1)|
 VOA_t = (1/10) * sum_(k = t-9..t) a_k
 ```
 
-**Status: ships to `Category` (volatility); Gates A-D cleared here; Gates E and F owed.** One column,
+**Status: ships to `Category` (volatility); Gates A-D cleared here; Gate E: DISCLOSE (2026-12-27); Gate F owed.** One column,
 `VOA_10`, >= 0, log-return units, not annualised. `pandas_ta/volatility/voa_10.py`; tests
 `tests/test_voa_10.py` (20); numbers: `python docs/measure_voa_10.py` from the repo root.
 Environment: Python 3.11.18, pandas 2.3.3, numpy 1.26.4. Synthetic tick-rounded frames only, no
@@ -64,9 +64,23 @@ Thirteen hand-picked volatility-type indicators at `length=10`, top 3 and the se
 No comparator in this synthetic sweep reached a median |rho| of 0.85. Not compared: `covariance`,
 `long_run`, `short_run`, `trend_return`, `tsignals`, `xsignals` (they need inputs beyond OHLCV),
 `td_seq`, `tod_profile` (no non-constant column on these frames). `natr` sits close to the 0.76
-DISCLOSE line, so Gate E on the real frames decides.
+DISCLOSE line; Gate E on the real frames put it just above (below).
+
+## Gate E — DISCLOSE
+
+**Measured 2026-12-27 (run `voa_10`, row in `docs/gate_e_ledger.csv`).**
+`gate_e_overlap.py run --module pandas_ta.volatility.voa_10 --name voa_10`, importing `dev`'s `pandas_ta` tree
+(`pandas_ta_src_sha1` `206442d…`), canary bit-equal, 89 BIST daily frames, 403,745 pooled bars, 687
+comparators (data stamp `ddf1942…`, the 2026-12-15 cache build):
+
+| column | max \|ρ\| | against (set) | n | per-frame max median | verdict |
+|---|---|---|---|---|---|
+| `VOA_10` | **0.7750** | `natr` (compute_all) | 402,588 | 0.7689 (`natr`) | **DISCLOSE** |
+
+Disclosed overlap: `VOA_10` ranks bars much as `natr` does (per-frame |ρ| 0.6172 to 0.8454, no frame at
+or above 0.90). `Stop_2ATR_pct` in the manifest gives the same 0.7750. The next comparator is
+`Swing_Range_pct` at 0.6557. `VOA_10` is non-NaN on 402,766 bars and non-zero on 402,641.
 
 ## Owed
 
-- Gate E: not run here (private engine); no row in `docs/gate_e_ledger.csv`, the owner records it.
 - Gate F: neither this repo's full suite nor the private repo's has been run for this port.

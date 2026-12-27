@@ -18,7 +18,7 @@ install rather than shrugging at it.
 """
 from setuptools import setup
 
-__version__ = "0.2.67b1+tu.2"
+__version__ = "0.2.67b1+tu.3"
 
 long_description = (
     "A fork of pandas-ta: a Python 3 Pandas extension with 400+ "

@@ -29,8 +29,8 @@ file pins, in order of how much it would hurt to lose:
    not ship) and below -0.33 on the fixture: seed 0 has 516 defined bars of
    600, 54 above +1/3 and 81 below -1/3 (min -0.4608, max 2.5486); across
    seeds 0-5 every seed has both tails (54-159 above, 81-170 below). The
-   synthetic fixture has volatility regimes; real-data counts belong to the
-   owed Gate E.
+   synthetic fixture has volatility regimes; real-data tail counts are
+   not measured.
 5. **Zero variance is NaN**: a flat start moves the first value from bar 84 to
    bar 122, and a constant-growth close (true variance 0, float residue near
    1e-16) is NaN on all 400 bars. Both tests also show that the module without
