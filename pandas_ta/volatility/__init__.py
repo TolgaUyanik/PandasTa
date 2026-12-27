@@ -44,6 +44,7 @@ from .ttr_snr_20 import ttr_snr_20
 from .ui import ui
 from .voa_10 import voa_10
 from .volvol import volvol
+from .vshk import vshk
 from .wavepm import wavepm
 from .wvma import wvma
 from .yang_zhang import yang_zhang
